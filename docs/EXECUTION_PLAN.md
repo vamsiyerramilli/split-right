@@ -65,7 +65,7 @@ Dependencies flow top to bottom. Within a phase, tasks marked **parallel** can r
 **Parallel tracks**:
 
 **Track A — Backend**
-- [ ] Configure Supabase Auth phone provider with MSG91
+- [ ] Configure Supabase Auth phone provider with Twilio (for production); use Supabase phone testing with hardcoded OTPs during development
 - [ ] Implement `on-user-signup` Edge Function hook:
   - Normalise phone number to E.164
   - Create `users` row
