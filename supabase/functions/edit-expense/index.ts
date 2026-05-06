@@ -50,6 +50,7 @@ serve(async (req) => {
     expense_date: string
     notes?: string | null
     tag_id?: string | null
+    paid_by_contact_id?: string | null
     shares: Array<{
       user_id?: string
       contact_id?: string
@@ -63,7 +64,7 @@ serve(async (req) => {
     return jsonResponse({ error: 'Invalid JSON body' }, 400)
   }
 
-  const { expense_id, title, total_amount, currency, split_type, expense_date, notes, tag_id, shares } = body
+  const { expense_id, title, total_amount, currency, split_type, expense_date, notes, tag_id, paid_by_contact_id, shares } = body
 
   // --- Basic validation ---
   if (!expense_id) return jsonResponse({ error: 'expense_id is required' }, 400)
@@ -107,8 +108,9 @@ serve(async (req) => {
     return jsonResponse({ error: 'Forbidden: you are not the creator of this expense' }, 403)
   }
 
-  // Step 2: paid_by_user_id is immutable — always use original
-  const paidByUserId: string = expense.paid_by_user_id
+  // Step 2: payer is immutable — always use original values
+  const paidByUserId: string | null = expense.paid_by_user_id ?? null
+  const paidByContactId: string | null = expense.paid_by_contact_id ?? null
 
   // --- Step 3: Fetch original non-deleted expense_shares ---
   const { data: originalShares, error: sharesError } = await supabase
@@ -202,7 +204,8 @@ serve(async (req) => {
       share_amount: number
     }) => {
       // Skip the payer's own share — no ledger entry for payer
-      if (share.user_id === paidByUserId) return false
+      if (paidByUserId && share.user_id === paidByUserId) return false
+      if (paidByContactId && share.contact_id === paidByContactId) return false
       return true
     })
     .map((share: {
@@ -215,7 +218,7 @@ serve(async (req) => {
       from_user_id: share.user_id ?? null,
       from_contact_id: share.contact_id ?? null,
       to_user_id: paidByUserId,
-      to_contact_id: null,
+      to_contact_id: paidByContactId,
       amount: share.share_amount,
       currency,
       entry_type: 'expense_split',

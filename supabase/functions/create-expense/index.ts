@@ -21,7 +21,8 @@ interface ShareInput {
 }
 
 interface CreateExpenseRequest {
-  paid_by_user_id: string
+  paid_by_user_id?: string | null
+  paid_by_contact_id?: string | null
   title: string
   total_amount: number
   currency?: string
@@ -73,7 +74,8 @@ serve(async (req) => {
   }
 
   const {
-    paid_by_user_id,
+    paid_by_user_id = null,
+    paid_by_contact_id = null,
     title,
     total_amount,
     currency = 'INR',
@@ -86,9 +88,11 @@ serve(async (req) => {
 
   // --- Validation ---
 
-  // 1. paid_by_user_id must equal auth.uid()
-  if (!paid_by_user_id || paid_by_user_id !== callerUid) {
-    return jsonResponse({ error: 'paid_by_user_id must equal the authenticated user id' }, 400)
+  // 1. Exactly one payer field must be provided
+  const hasPaidByUser = !!paid_by_user_id
+  const hasPaidByContact = !!paid_by_contact_id
+  if (hasPaidByUser === hasPaidByContact) {
+    return jsonResponse({ error: 'Provide exactly one of paid_by_user_id or paid_by_contact_id' }, 400)
   }
 
   // 2. Required fields
@@ -118,7 +122,6 @@ serve(async (req) => {
     const hasUser = share.user_id != null && share.user_id !== ''
     const hasContact = share.contact_id != null && share.contact_id !== ''
 
-    // Each share must have exactly one of user_id / contact_id
     if (hasUser && hasContact) {
       return jsonResponse({ error: `shares[${i}]: provide exactly one of user_id or contact_id, not both` }, 400)
     }
@@ -143,7 +146,8 @@ serve(async (req) => {
   const { data: expenseData, error: expenseError } = await supabase
     .from('expenses')
     .insert({
-      paid_by_user_id,
+      paid_by_user_id: paid_by_user_id || null,
+      paid_by_contact_id: paid_by_contact_id || null,
       title: title.trim(),
       total_amount,
       currency,
@@ -185,14 +189,16 @@ serve(async (req) => {
   // --- Write 3: INSERT ledger_entries for non-payer participants ---
   const ledgerPayload = insertedShares
     .filter((share) => {
-      // Exclude the payer's own share from ledger entries
-      return share.user_id !== paid_by_user_id
+      // Skip the payer's own share — no debt owed to yourself
+      if (paid_by_user_id && share.user_id === paid_by_user_id) return false
+      if (paid_by_contact_id && share.contact_id === paid_by_contact_id) return false
+      return true
     })
     .map((share) => ({
       from_user_id: share.user_id || null,
       from_contact_id: share.contact_id || null,
-      to_user_id: paid_by_user_id,
-      to_contact_id: null,
+      to_user_id: paid_by_user_id || null,
+      to_contact_id: paid_by_contact_id || null,
       amount: share.share_amount,
       currency,
       entry_type: 'expense_split',
