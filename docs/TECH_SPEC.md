@@ -88,7 +88,8 @@ The human-readable record of what happened and why.
 | Column | Type | Constraints | Notes |
 |---|---|---|---|
 | `id` | uuid | PK | |
-| `paid_by_user_id` | uuid | NOT NULL FK → users | Always a registered user |
+| `paid_by_user_id` | uuid | FK → users, nullable | Set when payer is a registered user |
+| `paid_by_contact_id` | uuid | FK → user_contacts, nullable | Set when payer is an unregistered contact |
 | `title` | text | NOT NULL | |
 | `total_amount` | numeric(12,2) | NOT NULL | Always positive |
 | `currency` | char(3) | NOT NULL DEFAULT 'INR' | |
@@ -101,6 +102,8 @@ The human-readable record of what happened and why.
 | `created_at` | timestamptz | NOT NULL DEFAULT now() | |
 | `updated_at` | timestamptz | NOT NULL DEFAULT now() | |
 | `deleted_at` | timestamptz | | nullable — soft delete only |
+
+**Constraint**: exactly one of `paid_by_user_id` / `paid_by_contact_id` must be non-null (`num_nonnulls(...) = 1`).
 
 ---
 
@@ -290,7 +293,7 @@ On user confirmation: write `settlement` ledger entries in a single Postgres tra
 4. Trigger user_pair_summaries update
 ```
 
-Constraint: `paid_by_user_id` cannot change on edit.
+Constraint: the payer (`paid_by_user_id` / `paid_by_contact_id`) cannot change on edit.
 
 ---
 
@@ -357,9 +360,10 @@ The cream and near-black swap roles between modes — text in light mode becomes
 
 **Add expense — 2-screen flow**:
 ```
-Screen 1: Amount · Title · Who Paid
+Screen 1: Amount · Title · Split with · Paid by
 Screen 2: Split mode + inputs · Tag (optional) · Notes button · Receipt button (bottom, Splitwise-style)
 ```
+"Split with" appears before "Paid by" because it is changed on every expense; "Paid by" defaults to the current user and is only adjusted occasionally.
 
 **Ledger tab**: transaction history, grouped by date, filterable by person and tag.
 
@@ -484,7 +488,7 @@ All tables have RLS enabled. Policies:
 
 **`user_contacts`**: user can read/write rows where `owner_user_id = auth.uid()`.
 
-**`expenses`**: user can read expenses where they are `paid_by_user_id`, `created_by_user_id`, or appear in `expense_shares`.
+**`expenses`**: user can read expenses where they are `paid_by_user_id`, `created_by_user_id`, or appear in `expense_shares`. (Contact-payer expenses are still readable via `created_by_user_id` or share participation.)
 
 **`expense_shares`**: user can read shares for expenses they have access to.
 

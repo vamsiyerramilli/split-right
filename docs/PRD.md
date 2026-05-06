@@ -161,3 +161,7 @@ Tags section (~20% of screen height):
 | 16 | One tag per expense |
 | 17 | Contact display name: show registered user's own name if linked; show owner-entered name otherwise |
 | 18 | "Equal" is not a separate split mode — it is Percentage with equal values pre-filled. The three split modes are: Percentage, Amount, Shares |
+| 19 | Any participant can be the payer — not just the current user. If the payer is an unregistered contact, `paid_by_contact_id` is stored; if registered, `paid_by_user_id`. Exactly one must be set. |
+| 20 | "Split with" appears above "Paid by" on the add expense screen — split with is used every time; paid by defaults to Me and is only changed occasionally. |
+| 21 | Payer is NOT automatically added to the split. The user controls who is in the split; the payer may or may not be a participant (e.g. "Rahul paid for the group but he doesn't share in the cost"). |
+| 22 | Solo-expense warning shown when advancing to the split screen (not at save time) — so the user can still go back and add people. |
