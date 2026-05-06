@@ -58,6 +58,17 @@ class ContactsRepository {
         .eq('id', contactId);
   }
 
+  /// Updates the [phoneNumber] of the contact identified by [contactId].
+  Future<void> updatePhoneNumber({
+    required String contactId,
+    required String phoneNumber,
+  }) async {
+    await supabase
+        .from('user_contacts')
+        .update({'phone_number': phoneNumber})
+        .eq('id', contactId);
+  }
+
   /// Calls the `link-contact` Edge Function to set [linkedUserId] on the
   /// contact identified by [contactId].
   Future<void> linkContact({

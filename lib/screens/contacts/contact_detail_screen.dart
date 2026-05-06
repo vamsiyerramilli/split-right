@@ -24,6 +24,11 @@ class _ContactDetailScreenState
   final _nameController = TextEditingController();
   bool _savingName = false;
 
+  // Inline phone editing
+  bool _editingPhone = false;
+  final _phoneController = TextEditingController();
+  bool _savingPhone = false;
+
   // Link flow
   final _linkIdController = TextEditingController();
   bool _linking = false;
@@ -32,6 +37,7 @@ class _ContactDetailScreenState
   @override
   void dispose() {
     _nameController.dispose();
+    _phoneController.dispose();
     _linkIdController.dispose();
     super.dispose();
   }
@@ -64,6 +70,28 @@ class _ContactDetailScreenState
       if (mounted) setState(() => _editingName = false);
     } finally {
       if (mounted) setState(() => _savingName = false);
+    }
+  }
+
+  // ── Phone editing ────────────────────────────────────────────────────────────
+
+  void _startEditingPhone(Contact contact) {
+    _phoneController.text = contact.phoneNumber ?? '';
+    setState(() => _editingPhone = true);
+  }
+
+  Future<void> _savePhone() async {
+    final newPhone = _phoneController.text.trim();
+    if (newPhone.isEmpty) return;
+    setState(() => _savingPhone = true);
+    try {
+      await ref.read(contactsProvider.notifier).updatePhoneNumber(
+            contactId: widget.contactId,
+            phoneNumber: newPhone,
+          );
+      if (mounted) setState(() => _editingPhone = false);
+    } finally {
+      if (mounted) setState(() => _savingPhone = false);
     }
   }
 
@@ -276,20 +304,61 @@ class _ContactDetailScreenState
           ],
 
           // ── Phone section ──────────────────────────────────────────────
-          if (contact.phoneNumber != null) ...[
-            const _SectionHeader(label: 'Phone number'),
-            const SizedBox(height: 8),
-            _SectionCard(
-              child: Text(
-                contact.phoneNumber!,
-                style: const TextStyle(
-                  fontSize: 16,
-                  color: Color(0xFF1A1A1A),
-                ),
-              ),
-            ),
-            const SizedBox(height: 16),
-          ],
+          _SectionHeader(
+            label: 'Phone number',
+            trailing: !_editingPhone
+                ? IconButton(
+                    icon: const Icon(Icons.edit_outlined, size: 18),
+                    color: _primary,
+                    onPressed: () => _startEditingPhone(contact),
+                  )
+                : null,
+          ),
+          const SizedBox(height: 8),
+          _SectionCard(
+            child: _editingPhone
+                ? Row(
+                    children: [
+                      Expanded(
+                        child: TextField(
+                          controller: _phoneController,
+                          autofocus: true,
+                          keyboardType: TextInputType.phone,
+                          decoration: const InputDecoration(
+                            border: InputBorder.none,
+                            hintText: '+91XXXXXXXXXX',
+                          ),
+                        ),
+                      ),
+                      if (_savingPhone)
+                        const SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      else ...[
+                        TextButton(
+                          onPressed: () => setState(() => _editingPhone = false),
+                          child: const Text('Cancel'),
+                        ),
+                        TextButton(
+                          onPressed: _savePhone,
+                          child: Text('Save', style: TextStyle(color: _primary)),
+                        ),
+                      ],
+                    ],
+                  )
+                : Text(
+                    contact.phoneNumber ?? 'Not set',
+                    style: TextStyle(
+                      fontSize: 16,
+                      color: contact.phoneNumber != null
+                          ? const Color(0xFF1A1A1A)
+                          : const Color(0x661A1A1A),
+                    ),
+                  ),
+          ),
+          const SizedBox(height: 16),
 
           // ── Link status section ────────────────────────────────────────
           _buildLinkStatus(contact),

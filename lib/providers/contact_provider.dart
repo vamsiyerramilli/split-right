@@ -45,6 +45,22 @@ class ContactsNotifier extends AsyncNotifier<List<Contact>> {
     if (updated != null) state = AsyncData(updated);
   }
 
+  /// Updates the phone number of an existing contact in place.
+  Future<void> updatePhoneNumber({
+    required String contactId,
+    required String phoneNumber,
+  }) async {
+    await _repo.updatePhoneNumber(
+      contactId: contactId,
+      phoneNumber: phoneNumber,
+    );
+    final updated = state.valueOrNull?.map((c) {
+      if (c.id == contactId) return c.copyWith(phoneNumber: phoneNumber);
+      return c;
+    }).toList();
+    if (updated != null) state = AsyncData(updated);
+  }
+
   /// Removes a contact from the list.
   Future<void> deleteContact(String contactId) async {
     await _repo.deleteContact(contactId);
