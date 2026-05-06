@@ -7,10 +7,13 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../providers/auth_provider.dart' show authRepositoryProvider;
 import '../../repositories/auth_repository.dart';
+import '../../screens/account/contacts_screen.dart';
 import '../../screens/auth/onboarding_screen.dart';
 import '../../screens/auth/otp_screen.dart';
 import '../../screens/auth/phone_entry_screen.dart';
 import '../../screens/auth/welcome_screen.dart';
+import '../../screens/contacts/add_contact_screen.dart';
+import '../../screens/contacts/contact_detail_screen.dart';
 
 // ── Placeholder home screen ──────────────────────────────────────────────────
 
@@ -23,6 +26,11 @@ class HomeScreen extends ConsumerWidget {
       appBar: AppBar(
         title: const Text('Home'),
         actions: [
+          IconButton(
+            icon: const Icon(Icons.people_outline),
+            tooltip: 'Contacts',
+            onPressed: () => context.push('/account/contacts'),
+          ),
           IconButton(
             icon: const Icon(Icons.logout),
             onPressed: () => ref.read(authRepositoryProvider).signOut(),
@@ -110,6 +118,20 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/auth/welcome',
         builder: (context, state) => const WelcomeScreen(),
+      ),
+      GoRoute(
+        path: '/account/contacts',
+        builder: (context, state) => const ContactsScreen(),
+      ),
+      GoRoute(
+        path: '/contacts/new',
+        builder: (context, state) => const AddContactScreen(),
+      ),
+      GoRoute(
+        path: '/contacts/:id',
+        builder: (context, state) => ContactDetailScreen(
+          contactId: state.pathParameters['id']!,
+        ),
       ),
     ],
   );
