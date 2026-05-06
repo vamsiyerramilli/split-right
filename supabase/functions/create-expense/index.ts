@@ -103,7 +103,7 @@ serve(async (req) => {
   }
 
   // 3. split_type validation
-  const validSplitTypes = ['equal', 'percentage', 'amount']
+  const validSplitTypes = ['percentage', 'amount', 'shares']
   if (!split_type || !validSplitTypes.includes(split_type)) {
     return jsonResponse({ error: `split_type must be one of: ${validSplitTypes.join(', ')}` }, 400)
   }

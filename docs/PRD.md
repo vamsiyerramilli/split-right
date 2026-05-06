@@ -46,12 +46,12 @@ SplitRight is a focused reimagining of that core loop. No bloat, no paywalls, no
 - Add an expense with a title, amount, date, and optional note
 - Attach a receipt photo (optional)
 - Specify who paid
-- Split the expense in three modes:
-  - **Equal** — divided evenly among all participants
-  - **Percentage** — each person assigned a percentage
-  - **Amount** — each person assigned an exact amount
+- Split the expense in four modes:
+  - **Percentage** — each person assigned a percentage; defaults to equal distribution (e.g. 3 people → 33.33% each). Equal split is not a separate mode — it is percentage with pre-filled equal values. Calculated rupee amount shown below each input.
+  - **Amount** — each person assigned an exact rupee amount
+  - **Shares** — ratio-based split (e.g. 2 and 1 → first person pays ₹2/3, second pays ₹1/3); calculated rupee amount shown per person
 - Payer is included in the split by default; must explicitly exclude themselves
-- If amounts/percentages don't sum to total, app prompts: "Assign remaining ₹X to yourself?" If no, remainder is held as unaccounted and must be resolved before saving
+- If amounts/percentages/shares don't sum to total, app shows "₹X unassigned" warning and offers "Assign to me" shortcut
 - Expenses can be tagged with one tag (optional)
 - Expenses can exist outside any tag — directly between two or more people
 
@@ -135,6 +135,7 @@ Tags section (~20% of screen height):
 | Web app | Mobile-only; invite links point to app download |
 | Expense editing of `paid_by` | Treated as delete + recreate |
 | Debt simplification across tags | Tag-scoped only in V1 |
+| Expense comments / activity feed | Nice-to-have; deferred to v2 — adds read model complexity without unblocking any core job-to-be-done |
 
 ---
 
@@ -159,3 +160,4 @@ Tags section (~20% of screen height):
 | 15 | Expense editing uses reversal + correction entries — ledger is append-only |
 | 16 | One tag per expense |
 | 17 | Contact display name: show registered user's own name if linked; show owner-entered name otherwise |
+| 18 | "Equal" is not a separate split mode — it is Percentage with equal values pre-filled. The three split modes are: Percentage, Amount, Shares |

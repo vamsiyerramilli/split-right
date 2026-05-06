@@ -113,23 +113,28 @@ Dependencies flow top to bottom. Within a phase, tasks marked **parallel** can r
 **Parallel tracks**:
 
 **Track A — Backend**
-- [ ] `create-expense` Edge Function:
+- [x] `create-expense` Edge Function:
   - Validate split (amounts/percentages sum to total within rounding tolerance)
   - Atomic write: expense + expense_shares + ledger_entries
   - Trigger `user_pair_summaries` update
-- [ ] `edit-expense` Edge Function (reversal + correction)
-- [ ] `delete-expense` Edge Function (soft delete + reversal entries)
+- [x] `edit-expense` Edge Function (reversal + correction)
+- [x] `delete-expense` Edge Function (soft delete + reversal entries)
+- [ ] Migration 004: add 'shares' to `split_type` CHECK constraint (remove 'equal')
 
 **Track B — Flutter**
-- [ ] Add expense screen — two-screen flow:
+- [x] Add expense screen — two-screen flow:
   - Screen 1: amount input, title, who paid (participant selector)
-  - Screen 2: split mode selector + inputs (equal/percentage/amount), tag selector (optional), notes button + receipt button at bottom (Splitwise-style)
+  - Screen 2: split mode selector + inputs (percentage/amount), tag selector (optional), notes button + receipt button at bottom (Splitwise-style)
   - Unbalanced split prompt ("assign remainder to yourself?") on Screen 2
-- [ ] Expense detail screen (read view)
-- [ ] Edit expense screen (same two-screen flow, pre-filled)
-- [ ] `ExpenseRepository` + Riverpod provider
+- [x] Expense detail screen (read view)
+- [x] Edit expense screen (same two-screen flow, pre-filled)
+- [x] `ExpenseRepository` + Riverpod provider
+- [ ] **Fix**: Percentage split — compute `share_amount = total × (pct / 100)`; show calculated ₹ below each input
+- [ ] **Fix**: Collapse "Equal" mode — replace with Percentage pre-filled to equal values; remove separate Equal tab
+- [ ] **Add**: Shares split mode — per-participant weight input; show calculated ₹ (weight / sum × total) below each
+- [ ] **Add**: Tag autocomplete — query existing tags on keystroke, show suggestion list, create new on novel input
 
-**Exit criteria**: Can create an expense with all three split types. Edit and delete work. Ledger entries are correct.
+**Exit criteria**: Can create an expense with all three split types (percentage, amount, shares). Percentage mode shows calculated rupee amounts. Equal is pre-filled percentage, not a separate mode. Tag autocomplete works. Edit and delete work. Ledger entries are correct.
 
 ---
 

@@ -70,7 +70,7 @@ serve(async (req) => {
   if (!title || typeof title !== 'string') return jsonResponse({ error: 'title is required' }, 400)
   if (typeof total_amount !== 'number' || total_amount <= 0) return jsonResponse({ error: 'total_amount must be a positive number' }, 400)
   if (!currency || currency.length !== 3) return jsonResponse({ error: 'currency must be a 3-character code' }, 400)
-  if (!['equal', 'percentage', 'amount'].includes(split_type)) return jsonResponse({ error: 'split_type must be equal, percentage, or amount' }, 400)
+  if (!['percentage', 'amount', 'shares'].includes(split_type)) return jsonResponse({ error: 'split_type must be percentage, amount, or shares' }, 400)
   if (!expense_date) return jsonResponse({ error: 'expense_date is required' }, 400)
   if (!Array.isArray(shares) || shares.length === 0) return jsonResponse({ error: 'shares must be a non-empty array' }, 400)
 

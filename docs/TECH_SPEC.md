@@ -92,7 +92,7 @@ The human-readable record of what happened and why.
 | `title` | text | NOT NULL | |
 | `total_amount` | numeric(12,2) | NOT NULL | Always positive |
 | `currency` | char(3) | NOT NULL DEFAULT 'INR' | |
-| `split_type` | text | NOT NULL | 'equal' \| 'percentage' \| 'amount' |
+| `split_type` | text | NOT NULL | 'percentage' \| 'amount' \| 'shares' |
 | `tag_id` | uuid | FK → tags, nullable | One tag per expense |
 | `expense_date` | date | NOT NULL | |
 | `receipt_url` | text | | nullable |
@@ -115,7 +115,7 @@ The split breakdown — who owes what within a specific expense. Includes the pa
 | `user_id` | uuid | FK → users, nullable | Set if participant is registered |
 | `contact_id` | uuid | FK → user_contacts, nullable | Set if participant is unregistered |
 | `share_amount` | numeric(12,2) | NOT NULL | Always calculated and stored regardless of split type |
-| `share_percentage` | numeric(5,2) | | nullable — only populated for percentage splits, stored for display only |
+| `share_percentage` | numeric(5,2) | | nullable — dual use: stores the percentage value for 'percentage' splits, or the share weight (e.g. 2, 1) for 'shares' splits; stored for display/recompute only |
 | `created_at` | timestamptz | NOT NULL DEFAULT now() | |
 | `deleted_at` | timestamptz | | nullable — soft delete for edits |
 
@@ -135,6 +135,8 @@ Ephemeral labels for organising expenses. No accounting state — just a name.
 | `created_at` | timestamptz | NOT NULL DEFAULT now() | |
 
 **Constraint**: `UNIQUE(LOWER(name), created_by_user_id)` — tag names are case-insensitively unique per creator.
+
+**Tag autocomplete**: when the user types in the tag field during expense creation/editing, the client queries existing tags for that user (`ILIKE '%input%'`) and shows a suggestion list. Selecting a suggestion reuses the existing tag; typing a new name creates a new one on submit.
 
 ---
 
