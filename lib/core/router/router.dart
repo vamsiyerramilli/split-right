@@ -14,6 +14,9 @@ import '../../screens/auth/phone_entry_screen.dart';
 import '../../screens/auth/welcome_screen.dart';
 import '../../screens/contacts/add_contact_screen.dart';
 import '../../screens/contacts/contact_detail_screen.dart';
+import '../../screens/expense/add_expense_screen.dart';
+import '../../screens/expense/edit_expense_screen.dart';
+import '../../screens/expense/expense_detail_screen.dart';
 
 // ── Placeholder home screen ──────────────────────────────────────────────────
 
@@ -38,6 +41,12 @@ class HomeScreen extends ConsumerWidget {
         ],
       ),
       body: const Center(child: Text('Home')),
+      floatingActionButton: FloatingActionButton(
+        backgroundColor: const Color(0xFFFF850F),
+        foregroundColor: Colors.white,
+        onPressed: () => context.push('/expense/new'),
+        child: const Icon(Icons.add),
+      ),
     );
   }
 }
@@ -131,6 +140,22 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/contacts/:id',
         builder: (context, state) => ContactDetailScreen(
           contactId: state.pathParameters['id']!,
+        ),
+      ),
+      GoRoute(
+        path: '/expense/new',
+        builder: (context, state) => const AddExpenseScreen(),
+      ),
+      GoRoute(
+        path: '/expense/:id',
+        builder: (context, state) => ExpenseDetailScreen(
+          expenseId: state.pathParameters['id']!,
+        ),
+      ),
+      GoRoute(
+        path: '/expense/:id/edit',
+        builder: (context, state) => EditExpenseScreen(
+          expenseId: state.pathParameters['id']!,
         ),
       ),
     ],
