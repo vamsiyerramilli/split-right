@@ -49,6 +49,9 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
   final _titleController = TextEditingController();
   _Participant? _paidBy;
   List<_Participant> _splitWith = [];
+  // Persisted across forward/back navigation
+  Tag? _pendingTag;
+  String _pendingNotes = '';
 
   @override
   void initState() {
@@ -116,7 +119,15 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
       builder: (_) =>
           _SinglePickerSheet(title: 'Paid by', participants: _all(contacts), selected: _paidBy),
     );
-    if (selected != null) setState(() => _paidBy = selected);
+    if (selected != null) {
+      setState(() {
+        _paidBy = selected;
+        // Auto-add payer to split if not already present
+        if (!_splitWith.contains(selected)) {
+          _splitWith = [selected, ..._splitWith];
+        }
+      });
+    }
   }
 
   Future<void> _pickSplitWith(List<Contact> contacts) async {
@@ -129,15 +140,40 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
     if (selected != null) setState(() => _splitWith = selected);
   }
 
-  void _proceed() {
+  Future<void> _proceed() async {
     final amount = double.parse(_amountController.text);
     final title = _titleController.text.trim().isNotEmpty
         ? _titleController.text.trim()
         : _defaultTitle();
     final me = _me();
     final paidBy = _paidBy ?? me;
-    var participants = _splitWith.isEmpty ? [me] : _splitWith;
-    if (!participants.contains(paidBy)) participants = [paidBy, ...participants];
+    final participants = _splitWith.isEmpty ? [me] : _splitWith;
+
+    // Warn only when the only participant is the current user (no one else to split with)
+    final onlyMe = participants.length == 1 && participants.first.userId == me.userId;
+    if (onlyMe) {
+      final confirm = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: const Text('Just you?'),
+          content: const Text(
+              "You haven't added anyone else to split with. Continue solo, or go back to add people?"),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(false),
+              child: const Text('Add people'),
+            ),
+            ElevatedButton(
+              onPressed: () => Navigator.of(ctx).pop(true),
+              style: ElevatedButton.styleFrom(
+                  backgroundColor: _primary, foregroundColor: Colors.white),
+              child: const Text('Continue'),
+            ),
+          ],
+        ),
+      );
+      if (confirm != true || !mounted) return;
+    }
 
     Navigator.of(context).push(MaterialPageRoute<void>(
       builder: (_) => _SplitScreen(
@@ -145,6 +181,10 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
         title: title,
         paidBy: paidBy,
         participants: participants,
+        initialTag: _pendingTag,
+        initialNotes: _pendingNotes,
+        onTagChanged: (t) { _pendingTag = t; },
+        onNotesChanged: (n) { _pendingNotes = n; },
       ),
     ));
   }
@@ -204,16 +244,6 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
             const SizedBox(height: 24),
             ListTile(
               contentPadding: EdgeInsets.zero,
-              leading: const Icon(Icons.person_outline),
-              title: const Text('Paid by'),
-              trailing: TextButton(
-                onPressed: () => _pickPaidBy(contacts),
-                child: Text(paidBy.label, style: const TextStyle(color: _primary, fontSize: 15)),
-              ),
-            ),
-            const Divider(height: 1),
-            ListTile(
-              contentPadding: EdgeInsets.zero,
               leading: const Icon(Icons.group_outlined),
               title: const Text('Split with'),
               trailing: GestureDetector(
@@ -248,6 +278,16 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
                 ),
               ),
             ),
+            const Divider(height: 1),
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.person_outline),
+              title: const Text('Paid by'),
+              trailing: TextButton(
+                onPressed: () => _pickPaidBy(contacts),
+                child: Text(paidBy.label, style: const TextStyle(color: _primary, fontSize: 15)),
+              ),
+            ),
           ],
         ),
       ),
@@ -277,12 +317,20 @@ class _SplitScreen extends ConsumerStatefulWidget {
     required this.title,
     required this.paidBy,
     required this.participants,
+    this.initialTag,
+    this.initialNotes = '',
+    this.onTagChanged,
+    this.onNotesChanged,
   });
 
   final double totalAmount;
   final String title;
   final _Participant paidBy;
   final List<_Participant> participants;
+  final Tag? initialTag;
+  final String initialNotes;
+  final ValueChanged<Tag?>? onTagChanged;
+  final ValueChanged<String>? onNotesChanged;
 
   @override
   ConsumerState<_SplitScreen> createState() => _SplitScreenState();
@@ -306,6 +354,15 @@ class _SplitScreenState extends ConsumerState<_SplitScreen> {
     _prefillEqualPercentages();
     for (final c in _controllers) { c.addListener(_rebuild); }
     _tagController.addListener(_rebuild);
+    // Restore tag/notes from parent (survives back-navigation)
+    _selectedTag = widget.initialTag;
+    if (widget.initialNotes.isNotEmpty) {
+      _notesController.text = widget.initialNotes;
+      _showNotes = true;
+    }
+    _notesController.addListener(() {
+      widget.onNotesChanged?.call(_notesController.text);
+    });
   }
 
   void _rebuild() => setState(() {});
@@ -411,7 +468,8 @@ class _SplitScreenState extends ConsumerState<_SplitScreen> {
     try {
       final repo = ref.read(expensesRepositoryProvider);
       await repo.createExpense({
-        'paid_by_user_id': widget.paidBy.userId,
+        if (widget.paidBy.userId != null) 'paid_by_user_id': widget.paidBy.userId,
+        if (widget.paidBy.contactId != null) 'paid_by_contact_id': widget.paidBy.contactId,
         'title': widget.title,
         'total_amount': widget.totalAmount,
         'currency': 'INR',
@@ -446,10 +504,13 @@ class _SplitScreenState extends ConsumerState<_SplitScreen> {
           Chip(
             label: Text(_selectedTag!.name),
             deleteIcon: const Icon(Icons.close, size: 16),
-            onDeleted: () => setState(() {
-              _selectedTag = null;
-              _tagController.clear();
-            }),
+            onDeleted: () {
+              setState(() {
+                _selectedTag = null;
+                _tagController.clear();
+              });
+              widget.onTagChanged?.call(null);
+            },
             backgroundColor: _primary.withValues(alpha: 0.15),
           ),
         ],
@@ -493,10 +554,13 @@ class _SplitScreenState extends ConsumerState<_SplitScreen> {
                       dense: true,
                       leading: const Icon(Icons.label_outline, size: 16),
                       title: Text(tag.name),
-                      onTap: () => setState(() {
-                        _selectedTag = tag;
-                        _tagController.clear();
-                      }),
+                      onTap: () {
+                        setState(() {
+                          _selectedTag = tag;
+                          _tagController.clear();
+                        });
+                        widget.onTagChanged?.call(tag);
+                      },
                     )),
                 if (showCreate)
                   ListTile(
@@ -512,7 +576,10 @@ class _SplitScreenState extends ConsumerState<_SplitScreen> {
                       try {
                         final newTag =
                             await ref.read(tagsProvider.notifier).createTag(name);
-                        if (mounted) setState(() => _selectedTag = newTag);
+                        if (mounted) {
+                          setState(() => _selectedTag = newTag);
+                          widget.onTagChanged?.call(newTag);
+                        }
                       } catch (e) {
                         if (mounted) {
                           ScaffoldMessenger.of(context).showSnackBar(
