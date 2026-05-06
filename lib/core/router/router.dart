@@ -5,7 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-import '../../providers/auth_provider.dart';
+import '../../providers/auth_provider.dart' show authRepositoryProvider;
 import '../../repositories/auth_repository.dart';
 import '../../screens/auth/onboarding_screen.dart';
 import '../../screens/auth/otp_screen.dart';
@@ -62,41 +62,28 @@ final routerProvider = Provider<GoRouter>((ref) {
   return GoRouter(
     initialLocation: '/',
     refreshListenable: notifier,
-    redirect: (context, state) async {
+    // Synchronous redirect — no async to avoid race conditions with Supabase
+    // emitting multiple auth events on startup. Name check is handled by
+    // OnboardingScreen.initState (auto-skips to home if name already set).
+    redirect: (context, state) {
       final user = authRepository.getCurrentUser();
       final isAuthenticated = user != null;
       final location = state.uri.toString();
-
       final isAuthRoute = location.startsWith('/auth/');
 
       if (!isAuthenticated) {
-        // Always allow auth routes when not signed in.
         if (isAuthRoute) return null;
         return '/auth/phone';
       }
 
-      // Authenticated — check name.
-      // Allow /auth/onboarding and /auth/welcome to pass through so the user
-      // can complete the flow without being bounced in a loop.
+      // Let onboarding and welcome complete their flow without interference.
       if (location == '/auth/onboarding' || location == '/auth/welcome') {
         return null;
       }
 
-      // Fetch the name synchronously from the Riverpod cache if available,
-      // or await it.
-      String? name;
-      try {
-        name = await ref.read(userNameProvider.future);
-      } catch (_) {
-        name = null;
-      }
-
-      if (name == null || name.isEmpty) {
-        return '/auth/onboarding';
-      }
-
-      // Authenticated and has name — if still on an auth route, send home.
-      if (isAuthRoute) return '/';
+      // Authenticated user on a phone/otp route — send to onboarding.
+      // OnboardingScreen.initState will auto-skip to home if name is set.
+      if (isAuthRoute) return '/auth/onboarding';
 
       return null;
     },

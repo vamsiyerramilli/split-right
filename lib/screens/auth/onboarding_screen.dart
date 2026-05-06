@@ -19,6 +19,18 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   static const _primary = Color(0xFFFF850F);
 
   @override
+  void initState() {
+    super.initState();
+    // Returning users (session expired) already have a name — skip to home.
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      final name = await ref.read(authRepositoryProvider).fetchUserName();
+      if (mounted && name != null && name.isNotEmpty) {
+        context.go('/');
+      }
+    });
+  }
+
+  @override
   void dispose() {
     _controller.dispose();
     super.dispose();

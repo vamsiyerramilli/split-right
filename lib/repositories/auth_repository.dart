@@ -18,7 +18,7 @@ class AuthRepository {
   Future<void> updateName(String name) async {
     final userId = supabase.auth.currentUser?.id;
     if (userId == null) throw Exception('Not authenticated');
-    await supabase.from('users').upsert({'id': userId, 'name': name});
+    await supabase.from('users').update({'name': name}).eq('id', userId);
   }
 
   User? getCurrentUser() => supabase.auth.currentUser;

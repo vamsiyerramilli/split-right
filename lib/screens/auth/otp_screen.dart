@@ -5,7 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../providers/auth_provider.dart';
+import '../../providers/auth_provider.dart' show authRepositoryProvider;
 
 class OtpScreen extends ConsumerStatefulWidget {
   final String phone;
@@ -104,16 +104,8 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
 
       if (!mounted) return;
 
-      // Check if user has a name already.
-      final name = await ref.read(userNameProvider.future);
-
-      if (!mounted) return;
-
-      if (name == null || name.isEmpty) {
-        context.go('/auth/onboarding');
-      } else {
-        context.go('/');
-      }
+      // Always go to onboarding — it will auto-skip to home if name is already set.
+      context.go('/auth/onboarding');
     } catch (e) {
       if (mounted) {
         setState(() {
