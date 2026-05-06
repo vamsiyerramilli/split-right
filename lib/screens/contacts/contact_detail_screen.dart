@@ -1,0 +1,481 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../models/contact.dart';
+import '../../providers/contact_provider.dart';
+
+class ContactDetailScreen extends ConsumerStatefulWidget {
+  const ContactDetailScreen({super.key, required this.contactId});
+
+  final String contactId;
+
+  @override
+  ConsumerState<ContactDetailScreen> createState() =>
+      _ContactDetailScreenState();
+}
+
+class _ContactDetailScreenState
+    extends ConsumerState<ContactDetailScreen> {
+  static const _primary = Color(0xFFFF850F);
+
+  // Inline name editing
+  bool _editingName = false;
+  final _nameController = TextEditingController();
+  bool _savingName = false;
+
+  // Link flow
+  final _linkIdController = TextEditingController();
+  bool _linking = false;
+  String? _linkError;
+
+  @override
+  void dispose() {
+    _nameController.dispose();
+    _linkIdController.dispose();
+    super.dispose();
+  }
+
+  Contact? _findContact(List<Contact> contacts) {
+    try {
+      return contacts.firstWhere((c) => c.id == widget.contactId);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  // ── Name editing ────────────────────────────────────────────────────────────
+
+  void _startEditingName(Contact contact) {
+    _nameController.text = contact.displayName ?? '';
+    setState(() => _editingName = true);
+  }
+
+  Future<void> _saveName() async {
+    final newName = _nameController.text.trim();
+    if (newName.isEmpty) return;
+
+    setState(() => _savingName = true);
+    try {
+      await ref.read(contactsProvider.notifier).updateDisplayName(
+            contactId: widget.contactId,
+            displayName: newName,
+          );
+      if (mounted) setState(() => _editingName = false);
+    } finally {
+      if (mounted) setState(() => _savingName = false);
+    }
+  }
+
+  // ── Link contact ────────────────────────────────────────────────────────────
+
+  Future<void> _linkContact(Contact contact) async {
+    final linkedUserId = _linkIdController.text.trim();
+    if (linkedUserId.isEmpty) {
+      setState(() => _linkError = 'Please enter a user ID.');
+      return;
+    }
+
+    setState(() {
+      _linking = true;
+      _linkError = null;
+    });
+
+    try {
+      final repo = ref.read(contactsRepositoryProvider);
+      await repo.linkContact(
+        contactId: contact.id,
+        linkedUserId: linkedUserId,
+      );
+      // Refresh the full list so the linked user name is resolved.
+      ref.invalidate(contactsProvider);
+      if (mounted) {
+        _linkIdController.clear();
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Contact linked successfully.')),
+        );
+      }
+    } catch (e) {
+      if (mounted) setState(() => _linkError = e.toString());
+    } finally {
+      if (mounted) setState(() => _linking = false);
+    }
+  }
+
+  // ── Delete contact ──────────────────────────────────────────────────────────
+
+  Future<void> _confirmDelete(Contact contact) async {
+    final name = contact.resolvedName ?? 'this contact';
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Delete contact'),
+        content: Text('Remove $name from your contacts? This cannot be undone.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child:
+                const Text('Delete', style: TextStyle(color: Colors.red)),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed == true && mounted) {
+      await ref
+          .read(contactsProvider.notifier)
+          .deleteContact(contact.id);
+      if (mounted) context.pop();
+    }
+  }
+
+  // ── Build ───────────────────────────────────────────────────────────────────
+
+  @override
+  Widget build(BuildContext context) {
+    final contactsAsync = ref.watch(contactsProvider);
+
+    return contactsAsync.when(
+      loading: () => const Scaffold(
+        body: Center(child: CircularProgressIndicator()),
+      ),
+      error: (err, _) => Scaffold(
+        appBar: AppBar(),
+        body: Center(child: Text('Error: $err')),
+      ),
+      data: (contacts) {
+        final contact = _findContact(contacts);
+        if (contact == null) {
+          return Scaffold(
+            appBar: AppBar(title: const Text('Contact')),
+            body: const Center(child: Text('Contact not found.')),
+          );
+        }
+        return _buildScaffold(contact);
+      },
+    );
+  }
+
+  Widget _buildScaffold(Contact contact) {
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(contact.resolvedName ?? 'Unnamed contact'),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.delete_outline),
+            tooltip: 'Delete contact',
+            onPressed: () => _confirmDelete(contact),
+          ),
+        ],
+      ),
+      body: ListView(
+        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
+        children: [
+          // ── Balance placeholder ────────────────────────────────────────
+          _SectionCard(
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                const Text(
+                  'Balance',
+                  style: TextStyle(
+                    color: Color(0x991A1A1A),
+                    fontSize: 14,
+                  ),
+                ),
+                const Text(
+                  '₹0.00',
+                  style: TextStyle(
+                    color: Color(0x661A1A1A),
+                    fontSize: 20,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ],
+            ),
+          ),
+
+          const SizedBox(height: 16),
+
+          // ── Name section ───────────────────────────────────────────────
+          if (!contact.isLinked) ...[
+            _SectionHeader(
+              label: 'Name',
+              trailing: !_editingName
+                  ? IconButton(
+                      icon: const Icon(Icons.edit_outlined, size: 18),
+                      color: _primary,
+                      onPressed: () => _startEditingName(contact),
+                    )
+                  : null,
+            ),
+            const SizedBox(height: 8),
+            _SectionCard(
+              child: _editingName
+                  ? Row(
+                      children: [
+                        Expanded(
+                          child: TextField(
+                            controller: _nameController,
+                            autofocus: true,
+                            textCapitalization: TextCapitalization.words,
+                            decoration: const InputDecoration(
+                              border: InputBorder.none,
+                              hintText: 'Enter a name',
+                            ),
+                          ),
+                        ),
+                        if (_savingName)
+                          const SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        else ...[
+                          TextButton(
+                            onPressed: () =>
+                                setState(() => _editingName = false),
+                            child: const Text('Cancel'),
+                          ),
+                          TextButton(
+                            onPressed: _saveName,
+                            child: Text(
+                              'Save',
+                              style: TextStyle(color: _primary),
+                            ),
+                          ),
+                        ],
+                      ],
+                    )
+                  : Text(
+                      contact.displayName ?? 'Not set',
+                      style: const TextStyle(
+                        fontSize: 16,
+                        color: Color(0xFF1A1A1A),
+                      ),
+                    ),
+            ),
+            const SizedBox(height: 16),
+          ] else ...[
+            _SectionHeader(label: 'Name'),
+            const SizedBox(height: 8),
+            _SectionCard(
+              child: Text(
+                contact.linkedUserName ?? 'Unknown',
+                style: const TextStyle(
+                  fontSize: 16,
+                  color: Color(0xFF1A1A1A),
+                ),
+              ),
+            ),
+            const SizedBox(height: 16),
+          ],
+
+          // ── Phone section ──────────────────────────────────────────────
+          if (contact.phoneNumber != null) ...[
+            const _SectionHeader(label: 'Phone number'),
+            const SizedBox(height: 8),
+            _SectionCard(
+              child: Text(
+                contact.phoneNumber!,
+                style: const TextStyle(
+                  fontSize: 16,
+                  color: Color(0xFF1A1A1A),
+                ),
+              ),
+            ),
+            const SizedBox(height: 16),
+          ],
+
+          // ── Link status section ────────────────────────────────────────
+          _buildLinkStatus(contact),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildLinkStatus(Contact contact) {
+    if (contact.isLinked) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const _SectionHeader(label: 'Link status'),
+          const SizedBox(height: 8),
+          _SectionCard(
+            child: Row(
+              children: [
+                Icon(Icons.verified_user_outlined,
+                    color: Colors.green.shade600, size: 20),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Linked to SplitRight',
+                        style: TextStyle(
+                          color: Colors.green.shade700,
+                          fontWeight: FontWeight.w600,
+                          fontSize: 14,
+                        ),
+                      ),
+                      if (contact.linkedUserName != null)
+                        Text(
+                          contact.linkedUserName!,
+                          style: const TextStyle(
+                            color: Color(0x991A1A1A),
+                            fontSize: 13,
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      );
+    }
+
+    if (contact.phoneNumber == null) return const SizedBox.shrink();
+
+    // Not linked, has phone — show the link flow.
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const _SectionHeader(label: 'Link status'),
+        const SizedBox(height: 8),
+        _SectionCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'Not on SplitRight yet',
+                style: TextStyle(
+                  color: Color(0x991A1A1A),
+                  fontSize: 14,
+                ),
+              ),
+              const SizedBox(height: 12),
+              // Temporary: let user enter the linked user's UUID directly.
+              TextField(
+                controller: _linkIdController,
+                decoration: InputDecoration(
+                  labelText: 'User ID (temporary)',
+                  hintText: 'Enter the user\'s UUID',
+                  filled: true,
+                  fillColor: const Color(0xFFFFF8F0),
+                  contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 12, vertical: 12),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(10),
+                    borderSide:
+                        const BorderSide(color: Color(0xFFE0D8D0)),
+                  ),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(10),
+                    borderSide:
+                        const BorderSide(color: Color(0xFFE0D8D0)),
+                  ),
+                  focusedBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(10),
+                    borderSide: const BorderSide(
+                        color: Color(0xFFFF850F), width: 1.5),
+                  ),
+                ),
+                onChanged: (_) => setState(() => _linkError = null),
+              ),
+              if (_linkError != null) ...[
+                const SizedBox(height: 6),
+                Text(
+                  _linkError!,
+                  style: TextStyle(
+                      color: Colors.red.shade600, fontSize: 12),
+                ),
+              ],
+              const SizedBox(height: 12),
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton(
+                  onPressed:
+                      _linking ? null : () => _linkContact(contact),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFFFF850F),
+                    foregroundColor: Colors.white,
+                    disabledBackgroundColor:
+                        const Color(0xFFFF850F).withValues(alpha: 0.4),
+                    disabledForegroundColor: Colors.white,
+                    elevation: 0,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                  ),
+                  child: _linking
+                      ? const SizedBox(
+                          height: 18,
+                          width: 18,
+                          child: CircularProgressIndicator(
+                              strokeWidth: 2, color: Colors.white),
+                        )
+                      : const Text('Find & link'),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+// ── Shared UI components ──────────────────────────────────────────────────────
+
+class _SectionHeader extends StatelessWidget {
+  const _SectionHeader({required this.label, this.trailing});
+
+  final String label;
+  final Widget? trailing;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        Text(
+          label,
+          style: const TextStyle(
+            fontSize: 12,
+            fontWeight: FontWeight.w600,
+            color: Color(0x991A1A1A),
+            letterSpacing: 0.5,
+          ),
+        ),
+        ?trailing,
+      ],
+    );
+  }
+}
+
+class _SectionCard extends StatelessWidget {
+  const _SectionCard({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: const Color(0xFFE0D8D0)),
+      ),
+      child: child,
+    );
+  }
+}
