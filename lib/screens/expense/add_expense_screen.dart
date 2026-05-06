@@ -55,6 +55,13 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
     super.initState();
     _amountController.addListener(_rebuild);
     _titleController.addListener(_rebuild);
+    // Pre-select Me so the picker shows them checked by default
+    final user = supabase.auth.currentUser!;
+    final name = (user.userMetadata?['name'] as String?)?.trim();
+    _splitWith = [_Participant(
+      label: (name != null && name.isNotEmpty) ? name : 'Me',
+      userId: user.id,
+    )];
   }
 
   void _rebuild() => setState(() {});
@@ -68,7 +75,7 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
 
   bool get _canProceed {
     final amount = double.tryParse(_amountController.text) ?? 0;
-    return amount > 0 && _titleController.text.trim().isNotEmpty;
+    return amount > 0;
   }
 
   _Participant _me() {
@@ -109,7 +116,9 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
 
   void _proceed() {
     final amount = double.parse(_amountController.text);
-    final title = _titleController.text.trim();
+    final title = _titleController.text.trim().isNotEmpty
+        ? _titleController.text.trim()
+        : 'Expense';
     final me = _me();
     final paidBy = _paidBy ?? me;
     var participants = _splitWith.isEmpty ? [me] : _splitWith;
@@ -173,6 +182,7 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
               style: const TextStyle(fontSize: 18),
               decoration: const InputDecoration(
                 labelText: 'What was this for?',
+                hintText: 'Optional — defaults to "Expense"',
                 border: OutlineInputBorder(),
               ),
             ),
