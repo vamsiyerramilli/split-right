@@ -78,6 +78,21 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
     return amount > 0;
   }
 
+  String _defaultTitle() {
+    final hour = DateTime.now().hour;
+    final day = _dayName(DateTime.now().weekday);
+    if (hour >= 5 && hour < 11) return '$day morning expense';
+    if (hour >= 11 && hour < 14) return '$day lunch expense';
+    if (hour >= 14 && hour < 17) return '$day afternoon expense';
+    if (hour >= 17 && hour < 21) return '$day evening expense';
+    return '$day night expense';
+  }
+
+  String _dayName(int weekday) {
+    const days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+    return days[weekday - 1];
+  }
+
   _Participant _me() {
     final user = supabase.auth.currentUser!;
     final name = (user.userMetadata?['name'] as String?)?.trim();
@@ -118,7 +133,7 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
     final amount = double.parse(_amountController.text);
     final title = _titleController.text.trim().isNotEmpty
         ? _titleController.text.trim()
-        : 'Expense';
+        : _defaultTitle();
     final me = _me();
     final paidBy = _paidBy ?? me;
     var participants = _splitWith.isEmpty ? [me] : _splitWith;
@@ -182,7 +197,7 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
               style: const TextStyle(fontSize: 18),
               decoration: const InputDecoration(
                 labelText: 'What was this for?',
-                hintText: 'Optional — defaults to "Expense"',
+                hintText: 'Optional',
                 border: OutlineInputBorder(),
               ),
             ),
