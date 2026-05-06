@@ -1,0 +1,24 @@
+# Environment variables and secrets — never commit
+.env
+config.yaml
+
+# Flutter
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+build/
+*.iml
+*.ipr
+*.iws
+.idea/
+.vscode/
+
+# Supabase
+supabase/.branches/
+supabase/.temp/
+
+# macOS
+.DS_Store
+
+# Dependencies
+node_modules/
