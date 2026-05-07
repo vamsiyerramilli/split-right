@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/supabase/client.dart';
 import '../models/balance_summary.dart';
+import '../models/share_with_context.dart';
 import '../providers/contact_provider.dart';
 import '../repositories/ledger_repository.dart';
 
@@ -34,13 +35,20 @@ class HomeData {
   bool get isAllSettled => balances.isEmpty && tagBalances.isEmpty;
 }
 
+/// Cached share fetch — watched by homeDataProvider and tagMemberBalancesProvider.
+final sharesWithContextProvider =
+    FutureProvider<List<ShareWithContext>>((ref) async {
+  return LedgerRepository().fetchMySharesWithContext();
+});
+
 final homeDataProvider = FutureProvider<HomeData>((ref) async {
   final contacts = await ref.watch(contactsProvider.future);
   final myId = supabase.auth.currentUser!.id;
-  final entries = await LedgerRepository().fetchMyLedgerEntries();
+  final shares = await ref.watch(sharesWithContextProvider.future);
 
-  final balances = LedgerRepository.computeBalances(entries, myId, contacts);
-  final tagNetMap = LedgerRepository.computeTagBalances(entries, myId);
+  final balances =
+      LedgerRepository.computeBalancesFromShares(shares, myId, contacts);
+  final tagNetMap = LedgerRepository.computeTagBalancesFromShares(shares, myId);
 
   // Fetch tag names for any tags with outstanding balance
   List<TagBalance> tagBalances = [];
