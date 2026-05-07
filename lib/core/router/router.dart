@@ -17,9 +17,12 @@ import '../../screens/contacts/contact_detail_screen.dart';
 import '../../screens/expense/add_expense_screen.dart';
 import '../../screens/expense/edit_expense_screen.dart';
 import '../../screens/expense/expense_detail_screen.dart';
+import '../../models/settlement_context.dart';
 import '../../screens/home/home_screen.dart';
 import '../../screens/home/person_detail_screen.dart';
+import '../../screens/home/tag_detail_screen.dart';
 import '../../screens/ledger/ledger_screen.dart';
+import '../../screens/settlement/record_settlement_screen.dart';
 
 // ── Bottom-nav shell ──────────────────────────────────────────────────────────
 
@@ -167,6 +170,12 @@ final routerProvider = Provider<GoRouter>((ref) {
         ),
       ),
       GoRoute(
+        path: '/tag/:id',
+        builder: (context, state) => TagDetailScreen(
+          tagId: state.pathParameters['id']!,
+        ),
+      ),
+      GoRoute(
         path: '/account/contacts',
         builder: (context, state) => const ContactsScreen(),
       ),
@@ -194,6 +203,12 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/expense/:id/edit',
         builder: (context, state) => EditExpenseScreen(
           expenseId: state.pathParameters['id']!,
+        ),
+      ),
+      GoRoute(
+        path: '/settle',
+        builder: (context, state) => RecordSettlementScreen(
+          context: state.extra as SettlementContext,
         ),
       ),
     ],
