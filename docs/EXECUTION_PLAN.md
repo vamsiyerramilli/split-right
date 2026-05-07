@@ -168,6 +168,7 @@ Dependencies flow top to bottom. Within a phase, tasks marked **parallel** can r
   - Pull to refresh
 - [x] `HomeProvider` + `LedgerRepository` + `LedgerProvider`
 - [x] Provider invalidation: `homeDataProvider` and `ledgerEntriesProvider` invalidated after createExpense and deleteExpense
+- [x] **Fix**: `fetchEntriesForContact` queries both contact-ID and user-ID paths — required when a contact has registered (`linked_user_id` set) so that pre-registration entries (contact-ID columns) and post-registration entries (user-ID columns) are both shown in person detail
 - [ ] Supabase Realtime subscription on `ledger_entries` → refresh home data on new entry (deferred to Phase 9 / polish)
 - [ ] Offline: cached balances with "last updated" indicator (deferred to Phase 10)
 - [ ] Max 8 people shown by default with "show all" inline expand (deferred to Phase 10 / polish)
@@ -226,13 +227,19 @@ These items were intentionally deferred to avoid blocking Phase 6 progress.
 - [ ] Tag creation (inline during expense add)
 - [ ] Tag detail screen:
   - Expense list filtered by tag
-  - Member balances within tag
-  - Settlement suggestion card
-  - "Confirm & settle" flow
+  - Member balances within tag (pro-rated tag contributions per person)
+  - **Individual settle-up**: tap a member → record-settlement screen pre-filled with their tag-context balance (their pro-rated contribution to this tag)
+  - Simplified settlement suggestion card (minimum-transaction suggestion for the whole tag)
+  - "Confirm & settle" flow for the suggestion
 - [ ] Tags section on home screen
 - [ ] `TagsRepository` + provider
+- [ ] **Fix**: `computeTagBalances` — replace raw entry sum with per-person pro-rated computation:
+  - For each person: `tag_contribution = gross_tag_amount × (net_balance / gross_total)`
+  - Ensures tag balances go to zero when a person is fully settled
+  - Partial settlements distribute proportionally across all that person's tags
+  - See TECH_SPEC "Tag Balance Computation" for full algorithm
 
-**Exit criteria**: Tagging works. Simplified settlement suggestion is correct for multi-person scenarios. Confirmation writes correct ledger entries.
+**Exit criteria**: Tagging works. Simplified settlement suggestion is correct for multi-person scenarios. Confirmation writes correct ledger entries. Tag balances on home screen reflect settlements (zero when fully settled, proportionally reduced otherwise).
 
 ---
 
