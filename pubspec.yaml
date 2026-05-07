@@ -33,6 +33,10 @@ dependencies:
   intl: ^0.20.2
   phone_numbers_parser: ^8.1.0
 
+  # Push notifications
+  firebase_core: ^3.13.0
+  firebase_messaging: ^15.2.5
+
 dev_dependencies:
   flutter_test:
     sdk: flutter

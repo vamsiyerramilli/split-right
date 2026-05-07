@@ -1,16 +1,41 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:share_plus/share_plus.dart';
 
 import '../../providers/auth_provider.dart';
+import '../../repositories/invite_repository.dart';
 
 const _primary = Color(0xFFFF850F);
 
-class AccountScreen extends ConsumerWidget {
+class AccountScreen extends ConsumerStatefulWidget {
   const AccountScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<AccountScreen> createState() => _AccountScreenState();
+}
+
+class _AccountScreenState extends ConsumerState<AccountScreen> {
+  bool _inviteLoading = false;
+
+  Future<void> _inviteFriend() async {
+    setState(() => _inviteLoading = true);
+    try {
+      final url = await InviteRepository().generateInviteUrl();
+      if (!mounted) return;
+      await Share.share(url, subject: 'Join me on SplitRight');
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Could not generate invite link. Try again.')),
+      );
+    } finally {
+      if (mounted) setState(() => _inviteLoading = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final nameAsync = ref.watch(userNameProvider);
 
     return Scaffold(
@@ -53,6 +78,21 @@ class AccountScreen extends ConsumerWidget {
             title: const Text('Contacts'),
             trailing: const Icon(Icons.chevron_right),
             onTap: () => context.push('/account/contacts'),
+          ),
+          const Divider(height: 1, indent: 56),
+
+          // Invite a friend
+          ListTile(
+            leading: _inviteLoading
+                ? const SizedBox(
+                    width: 24,
+                    height: 24,
+                    child: CircularProgressIndicator(strokeWidth: 2.5, color: _primary),
+                  )
+                : const Icon(Icons.person_add_outlined),
+            title: const Text('Invite a friend'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: _inviteLoading ? null : _inviteFriend,
           ),
           const Divider(height: 1, indent: 56),
 

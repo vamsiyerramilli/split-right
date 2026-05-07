@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../repositories/auth_repository.dart';
+import '../../repositories/push_notification_repository.dart';
 import '../../screens/account/account_screen.dart';
 import '../../screens/account/contacts_screen.dart';
 import '../../screens/auth/onboarding_screen.dart';
@@ -26,11 +27,46 @@ import '../../screens/settlement/record_settlement_screen.dart';
 
 // ── Bottom-nav shell ──────────────────────────────────────────────────────────
 
-class _AppShell extends StatelessWidget {
+class _AppShell extends StatefulWidget {
   const _AppShell({required this.child});
   final Widget child;
 
+  @override
+  State<_AppShell> createState() => _AppShellState();
+}
+
+class _AppShellState extends State<_AppShell> {
   static const _primary = Color(0xFFFF850F);
+
+  @override
+  void initState() {
+    super.initState();
+    _setupNotificationHandlers();
+  }
+
+  void _setupNotificationHandlers() {
+    PushNotificationRepository().setupNotificationTapHandler((data) {
+      if (!mounted) return;
+      _handleNotificationTap(data);
+    });
+  }
+
+  void _handleNotificationTap(Map<String, dynamic> data) {
+    final type = data['type'] as String?;
+    final expenseId = data['expense_id'] as String?;
+    final fromUserId = data['from_user_id'] as String?;
+    final fromContactId = data['from_contact_id'] as String?;
+
+    if (type == 'expense_split') {
+      if (expenseId != null && expenseId.isNotEmpty) {
+        context.push('/expense/$expenseId');
+      } else if (fromContactId != null && fromContactId.isNotEmpty) {
+        context.push('/person/$fromContactId');
+      } else if (fromUserId != null && fromUserId.isNotEmpty) {
+        context.push('/person/$fromUserId');
+      }
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -39,7 +75,7 @@ class _AppShell extends StatelessWidget {
         location.startsWith('/ledger') ? 1 : location.startsWith('/account') ? 2 : 0;
 
     return Scaffold(
-      body: child,
+      body: widget.child,
       floatingActionButton: FloatingActionButton(
         backgroundColor: _primary,
         foregroundColor: Colors.white,
@@ -118,6 +154,9 @@ final routerProvider = Provider<GoRouter>((ref) {
       }
 
       if (isAuthRoute) return '/auth/onboarding';
+
+      // Authenticated users landing on an invite link go home
+      if (location.startsWith('/invite/')) return '/';
 
       return null;
     },
@@ -211,6 +250,40 @@ final routerProvider = Provider<GoRouter>((ref) {
           context: state.extra as SettlementContext,
         ),
       ),
+
+      // ── Invite deep link ──
+      GoRoute(
+        path: '/invite/:referrerId',
+        builder: (context, state) => const _InviteLandingScreen(),
+      ),
     ],
   );
 });
+
+// ── Invite landing screen ─────────────────────────────────────────────────────
+
+class _InviteLandingScreen extends StatefulWidget {
+  const _InviteLandingScreen();
+
+  @override
+  State<_InviteLandingScreen> createState() => _InviteLandingScreenState();
+}
+
+class _InviteLandingScreenState extends State<_InviteLandingScreen> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) context.go('/');
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return const Scaffold(
+      body: Center(
+        child: CircularProgressIndicator(color: Color(0xFFFF850F)),
+      ),
+    );
+  }
+}
