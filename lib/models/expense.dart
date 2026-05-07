@@ -3,7 +3,8 @@ import 'expense_share.dart';
 class Expense {
   const Expense({
     required this.id,
-    required this.paidByUserId,
+    this.paidByUserId,
+    this.paidByContactId,
     required this.title,
     required this.totalAmount,
     required this.currency,
@@ -19,7 +20,8 @@ class Expense {
   });
 
   final String id;
-  final String paidByUserId;
+  final String? paidByUserId;
+  final String? paidByContactId;
   final String title;
   final double totalAmount;
   final String currency;
@@ -37,7 +39,8 @@ class Expense {
     final rawShares = json['expense_shares'] as List<dynamic>?;
     return Expense(
       id: json['id'] as String,
-      paidByUserId: json['paid_by_user_id'] as String,
+      paidByUserId: json['paid_by_user_id'] as String?,
+      paidByContactId: json['paid_by_contact_id'] as String?,
       title: json['title'] as String,
       totalAmount: (json['total_amount'] as num).toDouble(),
       currency: json['currency'] as String? ?? 'INR',
@@ -60,7 +63,8 @@ class Expense {
 
   Expense copyWith({
     String? id,
-    String? paidByUserId,
+    Object? paidByUserId = _absent,
+    Object? paidByContactId = _absent,
     String? title,
     double? totalAmount,
     String? currency,
@@ -76,7 +80,8 @@ class Expense {
   }) {
     return Expense(
       id: id ?? this.id,
-      paidByUserId: paidByUserId ?? this.paidByUserId,
+      paidByUserId: paidByUserId == _absent ? this.paidByUserId : paidByUserId as String?,
+      paidByContactId: paidByContactId == _absent ? this.paidByContactId : paidByContactId as String?,
       title: title ?? this.title,
       totalAmount: totalAmount ?? this.totalAmount,
       currency: currency ?? this.currency,

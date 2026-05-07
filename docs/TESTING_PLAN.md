@@ -83,11 +83,12 @@ Example for `expense_test.dart`:
 test('fromJson parses all fields correctly', () {
   final json = {
     'id': 'uuid-1',
-    'paid_by_user_id': 'uuid-2',
+    'paid_by_user_id': 'uuid-2',   // nullable — null when contact paid
+    'paid_by_contact_id': null,
     'title': 'Dinner',
     'total_amount': '1200.00',
     'currency': 'INR',
-    'split_type': 'equal',
+    'split_type': 'percentage',
     'tag_id': null,
     'expense_date': '2025-05-01',
     'receipt_url': null,
@@ -95,13 +96,27 @@ test('fromJson parses all fields correctly', () {
     'created_by_user_id': 'uuid-2',
     'created_at': '2025-05-01T18:00:00Z',
     'updated_at': '2025-05-01T18:00:00Z',
-    'deleted_at': null,
   };
   final expense = Expense.fromJson(json);
   expect(expense.title, 'Dinner');
   expect(expense.totalAmount, 1200.00);
-  expect(expense.splitType, SplitType.equal);
+  expect(expense.splitType, 'percentage');
+  expect(expense.paidByUserId, 'uuid-2');
+  expect(expense.paidByContactId, isNull);
   expect(expense.tagId, isNull);
+});
+
+test('fromJson handles contact payer', () {
+  final json = {
+    'id': 'uuid-1',
+    'paid_by_user_id': null,
+    'paid_by_contact_id': 'contact-uuid-1',
+    'title': 'Groceries',
+    // ...remaining fields
+  };
+  final expense = Expense.fromJson(json);
+  expect(expense.paidByUserId, isNull);
+  expect(expense.paidByContactId, 'contact-uuid-1');
 });
 ```
 
@@ -738,23 +753,30 @@ Each model has a factory helper that returns a valid instance with sensible defa
 // test/fixtures/expense_fixtures.dart
 Expense makeExpense({
   String id = 'expense-uuid-1',
-  String paidByUserId = 'user-uuid-1',
+  String? paidByUserId = 'user-uuid-1',  // nullable — exactly one of paidByUserId/paidByContactId must be set
+  String? paidByContactId,
   String title = 'Test Expense',
   double totalAmount = 600.00,
-  String splitType = 'equal',
+  String splitType = 'percentage',
   String? tagId,
   DateTime? expenseDate,
 }) => Expense(
   id: id,
   paidByUserId: paidByUserId,
+  paidByContactId: paidByContactId,
   title: title,
   totalAmount: totalAmount,
-  splitType: SplitType.values.byName(splitType),
+  currency: 'INR',
+  splitType: splitType,
   tagId: tagId,
   expenseDate: expenseDate ?? DateTime(2025, 5, 1),
-  // ...remaining fields with defaults
+  createdByUserId: 'user-uuid-1',
+  createdAt: DateTime(2025, 5, 1),
+  updatedAt: DateTime(2025, 5, 1),
 );
 ```
+
+Note: `paidByUserId` and `paidByContactId` are mutually exclusive — exactly one must be non-null (matching the DB `num_nonnulls = 1` constraint). The default fixture sets `paidByUserId` and leaves `paidByContactId` null. To test a contact-payer expense, pass `paidByUserId: null, paidByContactId: 'contact-uuid-1'`.
 
 Provide factory helpers for: `User`, `Contact`, `Expense`, `ExpenseShare`, `LedgerEntry`, `Tag`, `BalanceSummary`.
 

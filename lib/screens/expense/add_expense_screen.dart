@@ -9,6 +9,8 @@ import '../../models/contact.dart';
 import '../../models/tag.dart';
 import '../../providers/contact_provider.dart';
 import '../../providers/expense_provider.dart';
+import '../../providers/home_provider.dart';
+import '../../providers/ledger_provider.dart';
 import '../../providers/tags_provider.dart';
 
 final _currencyFmt = NumberFormat.currency(locale: 'en_IN', symbol: '₹');
@@ -480,6 +482,9 @@ class _SplitScreenState extends ConsumerState<_SplitScreen> {
         if (_notesController.text.trim().isNotEmpty)
           'notes': _notesController.text.trim(),
       });
+      ref.invalidate(homeDataProvider);
+      ref.invalidate(ledgerEntriesProvider);
+      ref.invalidate(contactLedgerProvider);
       if (mounted) {
         ScaffoldMessenger.of(context)
             .showSnackBar(const SnackBar(content: Text('Expense added!')));

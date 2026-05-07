@@ -151,22 +151,42 @@ Dependencies flow top to bottom. Within a phase, tasks marked **parallel** can r
 - [ ] Ledger tab endpoint: all ledger entries for logged-in user, grouped by date, filterable by person and tag
 
 **Track B — Flutter**
-- [ ] Home screen:
-  - Swipeable summary cards (net / you owe / owed to you) — `#FFF8F0` bg, `#FF850F` accents
-  - People section: max 8 balance tiles, "show all" expands inline
-  - Tags section: balance tiles, "show all" expands inline
+- [x] Home screen:
+  - Swipeable summary cards (net / you owe / owed to you) — orange background, white text
+  - People section: balance tiles with tap → person detail
+  - Tags section: balance tiles per tag with outstanding net balance
   - Pull to refresh
-  - Offline: cached balances with "last updated" indicator
-- [ ] Ledger screen:
+  - "All settled up" empty state
+- [x] Ledger screen:
   - Full transaction history grouped by date
-  - Filter bar: by person, by tag
-- [ ] Person detail screen:
+  - Tap entry → expense detail (when entry has an associated expense)
+  - [ ] Filter bar: by person, by tag (deferred to later)
+- [x] Person detail screen:
+  - Balance header (positive/negative label, amount in black)
   - Ledger history with that person, grouped by date
-  - Running balance shown
-- [ ] `HomeProvider` + `LedgerRepository` + `LedgerProvider`
-- [ ] Supabase Realtime subscription on `ledger_entries` → refresh home data on new entry
+  - Tap entry → expense detail
+  - Pull to refresh
+- [x] `HomeProvider` + `LedgerRepository` + `LedgerProvider`
+- [x] Provider invalidation: `homeDataProvider` and `ledgerEntriesProvider` invalidated after createExpense and deleteExpense
+- [ ] Supabase Realtime subscription on `ledger_entries` → refresh home data on new entry (deferred to Phase 9 / polish)
+- [ ] Offline: cached balances with "last updated" indicator (deferred to Phase 10)
+- [ ] Max 8 people shown by default with "show all" inline expand (deferred to Phase 10 / polish)
 
-**Exit criteria**: Home screen and ledger tab show correct data. Realtime update fires when another user adds an expense. Offline mode shows cached data.
+**Exit criteria**: Home screen and ledger tab show correct data. Balances refresh after adding or deleting an expense. Realtime update fires when another user adds an expense. Offline mode shows cached data.
+
+---
+
+## Phase 6.5 — Expense Creation Polish (deferred from Phase 5/6)
+
+These items were intentionally deferred to avoid blocking Phase 6 progress.
+
+- [ ] Inline "Create new contact" option inside the Split With multi-picker sheet — so users can add a new contact without leaving the add-expense flow
+- [ ] Inline "Create new contact" option inside the Paid By single-picker sheet — same, for the payer picker
+- [ ] New contacts created inline must appear in both pickers immediately (shared contacts state)
+- [ ] Max 8 people / tags on home screen with "show all" inline expand
+- [ ] Ledger tab filter bar: by person, by tag
+
+**Note**: The pickers are in `add_expense_screen.dart` (`_SinglePickerSheet`, `_MultiPickerSheet`). New contacts should be created via the existing `ContactsRepository.add()` call and the `contactsProvider` invalidated so both pickers reflect the new contact.
 
 ---
 
@@ -239,6 +259,11 @@ Dependencies flow top to bottom. Within a phase, tasks marked **parallel** can r
 
 ## Phase 10 — Polish & Launch Prep
 
+- [ ] Immutable ledger history: all entries are permanent in the UI
+  - Edited expenses: show original row (struck through) + corrected row, with an "edited" chip
+  - Deleted expenses: show original row (struck through) at ₹0 with a "deleted" label
+  - Group original + reversal + correction entries visually under the same expense
+  - Verify that soft-deleted expenses still return their title via the `expenses(title)` join so struck-through rows are labelled correctly
 - [ ] Error states: empty home screen, failed loads, network errors
 - [ ] Loading skeletons on home screen and lists
 - [ ] Haptic feedback on key actions (settle, add expense)

@@ -5,8 +5,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-import '../../providers/auth_provider.dart' show authRepositoryProvider;
 import '../../repositories/auth_repository.dart';
+import '../../screens/account/account_screen.dart';
 import '../../screens/account/contacts_screen.dart';
 import '../../screens/auth/onboarding_screen.dart';
 import '../../screens/auth/otp_screen.dart';
@@ -17,43 +17,63 @@ import '../../screens/contacts/contact_detail_screen.dart';
 import '../../screens/expense/add_expense_screen.dart';
 import '../../screens/expense/edit_expense_screen.dart';
 import '../../screens/expense/expense_detail_screen.dart';
+import '../../screens/home/home_screen.dart';
+import '../../screens/home/person_detail_screen.dart';
+import '../../screens/ledger/ledger_screen.dart';
 
-// ── Placeholder home screen ──────────────────────────────────────────────────
+// ── Bottom-nav shell ──────────────────────────────────────────────────────────
 
-class HomeScreen extends ConsumerWidget {
-  const HomeScreen({super.key});
+class _AppShell extends StatelessWidget {
+  const _AppShell({required this.child});
+  final Widget child;
+
+  static const _primary = Color(0xFFFF850F);
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
+    final location = GoRouterState.of(context).uri.toString();
+    final currentIndex =
+        location.startsWith('/ledger') ? 1 : location.startsWith('/account') ? 2 : 0;
+
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Home'),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.people_outline),
-            tooltip: 'Contacts',
-            onPressed: () => context.push('/account/contacts'),
-          ),
-          IconButton(
-            icon: const Icon(Icons.logout),
-            onPressed: () => ref.read(authRepositoryProvider).signOut(),
-          ),
-        ],
-      ),
-      body: const Center(child: Text('Home')),
+      body: child,
       floatingActionButton: FloatingActionButton(
-        backgroundColor: const Color(0xFFFF850F),
+        backgroundColor: _primary,
         foregroundColor: Colors.white,
         onPressed: () => context.push('/expense/new'),
         child: const Icon(Icons.add),
+      ),
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: currentIndex,
+        onDestinationSelected: (i) {
+          if (i == 0) context.go('/');
+          if (i == 1) context.go('/ledger');
+          if (i == 2) context.go('/account');
+        },
+        destinations: const [
+          NavigationDestination(
+            icon: Icon(Icons.home_outlined),
+            selectedIcon: Icon(Icons.home),
+            label: 'Home',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.receipt_long_outlined),
+            selectedIcon: Icon(Icons.receipt_long),
+            label: 'Ledger',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.person_outline),
+            selectedIcon: Icon(Icons.person),
+            label: 'Account',
+          ),
+        ],
       ),
     );
   }
 }
 
-// ── Auth refresh listenable ──────────────────────────────────────────────────
+// ── Auth refresh listenable ───────────────────────────────────────────────────
 
-/// Notifies GoRouter whenever auth state changes so the redirect runs again.
 class _AuthChangeNotifier extends ChangeNotifier {
   _AuthChangeNotifier(Stream<AuthState> stream) {
     _subscription = stream.listen((_) => notifyListeners());
@@ -68,7 +88,7 @@ class _AuthChangeNotifier extends ChangeNotifier {
   }
 }
 
-// ── Router provider ──────────────────────────────────────────────────────────
+// ── Router provider ───────────────────────────────────────────────────────────
 
 final routerProvider = Provider<GoRouter>((ref) {
   final notifier = _AuthChangeNotifier(
@@ -79,9 +99,6 @@ final routerProvider = Provider<GoRouter>((ref) {
   return GoRouter(
     initialLocation: '/',
     refreshListenable: notifier,
-    // Synchronous redirect — no async to avoid race conditions with Supabase
-    // emitting multiple auth events on startup. Name check is handled by
-    // OnboardingScreen.initState (auto-skips to home if name already set).
     redirect: (context, state) {
       final user = authRepository.getCurrentUser();
       final isAuthenticated = user != null;
@@ -93,22 +110,35 @@ final routerProvider = Provider<GoRouter>((ref) {
         return '/auth/phone';
       }
 
-      // Let onboarding and welcome complete their flow without interference.
       if (location == '/auth/onboarding' || location == '/auth/welcome') {
         return null;
       }
 
-      // Authenticated user on a phone/otp route — send to onboarding.
-      // OnboardingScreen.initState will auto-skip to home if name is set.
       if (isAuthRoute) return '/auth/onboarding';
 
       return null;
     },
     routes: [
-      GoRoute(
-        path: '/',
-        builder: (context, state) => const HomeScreen(),
+      // ── Shell: tabs with bottom nav + FAB ──
+      ShellRoute(
+        builder: (context, state, child) => _AppShell(child: child),
+        routes: [
+          GoRoute(
+            path: '/',
+            builder: (context, state) => const HomeScreen(),
+          ),
+          GoRoute(
+            path: '/ledger',
+            builder: (context, state) => const LedgerScreen(),
+          ),
+          GoRoute(
+            path: '/account',
+            builder: (context, state) => const AccountScreen(),
+          ),
+        ],
       ),
+
+      // ── Auth screens (no bottom nav) ──
       GoRoute(
         path: '/auth/phone',
         builder: (context, state) => const PhoneEntryScreen(),
@@ -127,6 +157,14 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/auth/welcome',
         builder: (context, state) => const WelcomeScreen(),
+      ),
+
+      // ── Full-screen routes (no bottom nav) ──
+      GoRoute(
+        path: '/person/:id',
+        builder: (context, state) => PersonDetailScreen(
+          personId: state.pathParameters['id']!,
+        ),
       ),
       GoRoute(
         path: '/account/contacts',

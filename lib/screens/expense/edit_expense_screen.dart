@@ -10,6 +10,8 @@ import '../../models/expense.dart';
 import '../../models/tag.dart';
 import '../../providers/contact_provider.dart';
 import '../../providers/expense_provider.dart';
+import '../../providers/home_provider.dart';
+import '../../providers/ledger_provider.dart';
 import '../../providers/tags_provider.dart';
 
 final _currencyFmt = NumberFormat.currency(locale: 'en_IN', symbol: '₹');
@@ -508,10 +510,13 @@ class _EditSplitScreenState extends ConsumerState<_EditSplitScreen> {
           'notes': _notesController.text.trim(),
       });
       ref.invalidate(expenseDetailProvider(widget.expense.id));
+      ref.invalidate(homeDataProvider);
+      ref.invalidate(ledgerEntriesProvider);
+      ref.invalidate(contactLedgerProvider);
       if (mounted) {
         ScaffoldMessenger.of(context)
             .showSnackBar(const SnackBar(content: Text('Expense updated!')));
-        context.go('/expense/${widget.expense.id}');
+        context.pop();
       }
     } catch (e) {
       if (mounted) {

@@ -8,6 +8,10 @@ import '../../models/expense_share.dart';
 import '../../providers/contact_provider.dart';
 import '../../providers/expense_provider.dart';
 import '../../models/contact.dart';
+import '../../models/tag.dart';
+import '../../providers/home_provider.dart';
+import '../../providers/ledger_provider.dart';
+import '../../providers/tags_provider.dart';
 
 const _primary = Color(0xFFFF850F);
 
@@ -27,6 +31,7 @@ class ExpenseDetailScreen extends ConsumerWidget {
     final expenseAsync = ref.watch(expenseDetailProvider(expenseId));
     final contactsAsync = ref.watch(contactsProvider);
     final contacts = contactsAsync.valueOrNull ?? [];
+    final tags = ref.watch(tagsProvider).valueOrNull ?? [];
 
     return expenseAsync.when(
       loading: () => Scaffold(
@@ -67,6 +72,9 @@ class ExpenseDetailScreen extends ConsumerWidget {
           try {
             final repo = ref.read(expensesRepositoryProvider);
             await repo.deleteExpense(expense.id);
+            ref.invalidate(homeDataProvider);
+            ref.invalidate(ledgerEntriesProvider);
+            ref.invalidate(contactLedgerProvider);
             if (context.mounted) {
               ScaffoldMessenger.of(context).showSnackBar(
                 const SnackBar(content: Text('Expense deleted')),
@@ -102,12 +110,22 @@ class ExpenseDetailScreen extends ConsumerWidget {
         }
 
         String resolvePaidByLabel() {
-          if (expense.paidByUserId == currentUserId) return 'You';
-          final contact = contacts.cast<Contact?>().firstWhere(
-            (c) => c?.linkedUserId == expense.paidByUserId,
-            orElse: () => null,
-          );
-          return contact?.resolvedName ?? 'Someone';
+          if (expense.paidByUserId != null) {
+            if (expense.paidByUserId == currentUserId) return 'You';
+            final contact = contacts.cast<Contact?>().firstWhere(
+              (c) => c?.linkedUserId == expense.paidByUserId,
+              orElse: () => null,
+            );
+            return contact?.resolvedName ?? 'Someone';
+          }
+          if (expense.paidByContactId != null) {
+            final contact = contacts.cast<Contact?>().firstWhere(
+              (c) => c?.id == expense.paidByContactId,
+              orElse: () => null,
+            );
+            return contact?.resolvedName ?? 'Contact';
+          }
+          return 'Unknown';
         }
 
         return Scaffold(
@@ -292,8 +310,14 @@ class ExpenseDetailScreen extends ConsumerWidget {
                   Chip(
                     avatar: const Icon(Icons.label_outline,
                         size: 16, color: _primary),
-                    label: Text(expense.tagId!,
-                        style: const TextStyle(fontSize: 12)),
+                    label: Text(
+                      (tags.cast<Tag?>().firstWhere(
+                            (t) => t?.id == expense.tagId,
+                            orElse: () => null,
+                          )?.name) ??
+                          '…',
+                      style: const TextStyle(fontSize: 12),
+                    ),
                     backgroundColor: _primary.withValues(alpha: 0.1),
                   ),
                 ],

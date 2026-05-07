@@ -136,6 +136,8 @@ Tags section (~20% of screen height):
 | Expense editing of `paid_by` | Treated as delete + recreate |
 | Debt simplification across tags | Tag-scoped only in V1 |
 | Expense comments / activity feed | Nice-to-have; deferred to v2 — adds read model complexity without unblocking any core job-to-be-done |
+| Inline contact creation inside pickers | Deferred — contacts must be added via the Contacts screen before appearing in the Split With / Paid By pickers during expense creation |
+| Immutable ledger history in UI | All transactions are permanent in the UI — edits show old + new amounts, deletes show a ₹0 reversal row. Deferred to Phase 10 polish. |
 
 ---
 

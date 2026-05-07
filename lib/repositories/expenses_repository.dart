@@ -1,3 +1,5 @@
+import 'package:supabase_flutter/supabase_flutter.dart' show HttpMethod;
+
 import '../core/supabase/client.dart';
 import '../models/expense.dart';
 
@@ -17,6 +19,7 @@ class ExpensesRepository {
     await supabase.functions.invoke(
       'edit-expense',
       body: payload,
+      method: HttpMethod.patch,
     );
   }
 
@@ -25,6 +28,7 @@ class ExpensesRepository {
     await supabase.functions.invoke(
       'delete-expense',
       body: {'expense_id': expenseId},
+      method: HttpMethod.delete,
     );
   }
 
