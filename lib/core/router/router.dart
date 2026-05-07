@@ -9,6 +9,8 @@ import '../../repositories/auth_repository.dart';
 import '../../repositories/push_notification_repository.dart';
 import '../../screens/account/account_screen.dart';
 import '../../screens/account/contacts_screen.dart';
+import '../../screens/account/edit_profile_screen.dart';
+import '../../screens/account/notification_prefs_screen.dart';
 import '../../screens/auth/onboarding_screen.dart';
 import '../../screens/auth/otp_screen.dart';
 import '../../screens/auth/phone_entry_screen.dart';
@@ -249,6 +251,14 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (context, state) => RecordSettlementScreen(
           context: state.extra as SettlementContext,
         ),
+      ),
+      GoRoute(
+        path: '/account/edit-profile',
+        builder: (context, state) => const EditProfileScreen(),
+      ),
+      GoRoute(
+        path: '/account/notifications',
+        builder: (context, state) => const NotificationPrefsScreen(),
       ),
 
       // ── Invite deep link ──

@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../providers/auth_provider.dart';
+import '../../providers/theme_provider.dart';
 import '../../repositories/invite_repository.dart';
 
 const _primary = Color(0xFFFF850F);
@@ -37,6 +39,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
   @override
   Widget build(BuildContext context) {
     final nameAsync = ref.watch(userNameProvider);
+    final isDark = ref.watch(themeModeProvider) == ThemeMode.dark;
 
     return Scaffold(
       appBar: AppBar(
@@ -47,24 +50,50 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
         children: [
           // Profile header
           nameAsync.when(
-            loading: () => const SizedBox(height: 80, child: Center(child: CircularProgressIndicator(color: _primary))),
+            loading: () => const SizedBox(
+                height: 80,
+                child: Center(child: CircularProgressIndicator(color: _primary))),
             error: (e, _) => const SizedBox.shrink(),
             data: (name) => Padding(
               padding: const EdgeInsets.fromLTRB(20, 24, 20, 16),
               child: Row(
                 children: [
                   CircleAvatar(
-                    radius: 28,
+                    radius: 32,
                     backgroundColor: _primary,
                     child: Text(
-                      name != null && name.isNotEmpty ? name[0].toUpperCase() : '?',
-                      style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.bold),
+                      name != null && name.isNotEmpty
+                          ? name[0].toUpperCase()
+                          : '?',
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 24,
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
                   ),
                   const SizedBox(width: 16),
-                  Text(
-                    name ?? 'Your account',
-                    style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w600),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        name ?? 'Your account',
+                        style: Theme.of(context)
+                            .textTheme
+                            .titleLarge
+                            ?.copyWith(fontWeight: FontWeight.w600),
+                      ),
+                      TextButton(
+                        onPressed: () => context.push('/account/edit-profile'),
+                        style: TextButton.styleFrom(
+                          padding: EdgeInsets.zero,
+                          minimumSize: Size.zero,
+                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                          foregroundColor: _primary,
+                        ),
+                        child: const Text('Edit name'),
+                      ),
+                    ],
                   ),
                 ],
               ),
@@ -87,7 +116,8 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
                 ? const SizedBox(
                     width: 24,
                     height: 24,
-                    child: CircularProgressIndicator(strokeWidth: 2.5, color: _primary),
+                    child: CircularProgressIndicator(
+                        strokeWidth: 2.5, color: _primary),
                   )
                 : const Icon(Icons.person_add_outlined),
             title: const Text('Invite a friend'),
@@ -95,6 +125,44 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
             onTap: _inviteLoading ? null : _inviteFriend,
           ),
           const Divider(height: 1, indent: 56),
+
+          // Notifications
+          ListTile(
+            leading: const Icon(Icons.notifications_outlined),
+            title: const Text('Notifications'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => context.push('/account/notifications'),
+          ),
+          const Divider(height: 1, indent: 56),
+
+          // Dark mode
+          ListTile(
+            leading: const Icon(Icons.dark_mode_outlined),
+            title: const Text('Dark mode'),
+            trailing: Switch(
+              value: isDark,
+              onChanged: (_) =>
+                  ref.read(themeModeProvider.notifier).toggle(),
+              activeThumbColor: _primary,
+            ),
+          ),
+          const Divider(height: 1, indent: 56),
+
+          // About
+          FutureBuilder<PackageInfo>(
+            future: PackageInfo.fromPlatform(),
+            builder: (context, snapshot) {
+              final version = snapshot.hasData
+                  ? 'Version ${snapshot.data!.version}'
+                  : '';
+              return ListTile(
+                leading: const Icon(Icons.info_outline),
+                title: const Text('About'),
+                subtitle: version.isNotEmpty ? Text(version) : null,
+              );
+            },
+          ),
+          const Divider(height: 1),
 
           // Sign out
           ListTile(
@@ -112,7 +180,8 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
                     ),
                     TextButton(
                       onPressed: () => Navigator.of(ctx).pop(true),
-                      child: const Text('Sign out', style: TextStyle(color: Colors.red)),
+                      child: const Text('Sign out',
+                          style: TextStyle(color: Colors.red)),
                     ),
                   ],
                 ),

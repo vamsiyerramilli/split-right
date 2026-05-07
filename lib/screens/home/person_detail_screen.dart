@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import '../../core/supabase/client.dart';
+import '../../core/widgets/skeleton.dart';
 import '../../models/balance_summary.dart';
 import '../../models/ledger_entry.dart';
 import '../../models/settlement_context.dart';
@@ -56,8 +57,29 @@ class PersonDetailScreen extends ConsumerWidget {
           // Transaction history
           Expanded(
             child: ledgerAsync.when(
-              loading: () => const Center(child: CircularProgressIndicator(color: _primary)),
-              error: (e, _) => Center(child: Text('Error: $e')),
+              loading: () => const _PersonDetailSkeleton(),
+              error: (e, _) => Center(
+                child: Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(Icons.error_outline, size: 48, color: Colors.red),
+                      const SizedBox(height: 12),
+                      Text('Failed to load', style: Theme.of(context).textTheme.titleMedium),
+                      const SizedBox(height: 20),
+                      ElevatedButton(
+                        onPressed: () => ref.refresh(contactLedgerProvider(personId)),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: _primary,
+                          foregroundColor: Colors.white,
+                        ),
+                        child: const Text('Retry'),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
               data: (entries) {
                 final reversedShareIds = entries
                     .where((e) => e.entryType == 'expense_reversal' && e.expenseShareId != null)
@@ -314,7 +336,7 @@ class _EmptyHistory extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(Icons.receipt_long_outlined, size: 56, color: Colors.grey.shade400),
+          Icon(Icons.receipt_outlined, size: 48, color: Colors.grey.shade400),
           const SizedBox(height: 12),
           Text('No transactions yet',
               style: Theme.of(context)
@@ -323,6 +345,39 @@ class _EmptyHistory extends StatelessWidget {
                   ?.copyWith(fontWeight: FontWeight.w600)),
         ],
       ),
+    );
+  }
+}
+
+// ── Person detail skeleton ────────────────────────────────────────────────────
+
+class _PersonDetailSkeleton extends StatelessWidget {
+  const _PersonDetailSkeleton();
+
+  @override
+  Widget build(BuildContext context) {
+    return ListView(
+      physics: const NeverScrollableScrollPhysics(),
+      children: [
+        // 3 list tile skeletons
+        ...List.generate(
+          3,
+          (_) => const Padding(
+            padding: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            child: Row(
+              children: [
+                Skeleton(width: 40, height: 40, borderRadius: 20),
+                SizedBox(width: 12),
+                Expanded(
+                  child: Skeleton(width: 160, height: 14),
+                ),
+                SizedBox(width: 12),
+                Skeleton(width: 70, height: 14),
+              ],
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import '../../core/supabase/client.dart';
+import '../../core/widgets/skeleton.dart';
 import '../../models/ledger_entry.dart';
 import '../../providers/ledger_provider.dart';
 
@@ -108,7 +109,7 @@ class LedgerScreen extends ConsumerWidget {
         centerTitle: false,
       ),
       body: ledgerAsync.when(
-        loading: () => const Center(child: CircularProgressIndicator(color: _primary)),
+        loading: () => const _LedgerSkeleton(),
         error: (e, _) => Center(
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -294,8 +295,55 @@ class _EmptyLedger extends StatelessWidget {
           const SizedBox(height: 4),
           Text('Add an expense to get started',
               style: TextStyle(color: Colors.grey.shade600)),
+          const SizedBox(height: 24),
+          ElevatedButton(
+            onPressed: () => context.push('/expense/new'),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: _primary,
+              foregroundColor: Colors.white,
+            ),
+            child: const Text('Add expense'),
+          ),
         ],
       ),
+    );
+  }
+}
+
+// ── Ledger skeleton ───────────────────────────────────────────────────────────
+
+class _LedgerSkeleton extends StatelessWidget {
+  const _LedgerSkeleton();
+
+  @override
+  Widget build(BuildContext context) {
+    return ListView(
+      physics: const NeverScrollableScrollPhysics(),
+      children: [
+        // Date header skeleton
+        const Padding(
+          padding: EdgeInsets.fromLTRB(16, 20, 16, 6),
+          child: Skeleton(width: 80, height: 11),
+        ),
+        // 4 list tile skeletons
+        ...List.generate(
+          4,
+          (_) => const Padding(
+            padding: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            child: Row(
+              children: [
+                Skeleton(width: 40, height: 40, borderRadius: 20),
+                SizedBox(width: 12),
+                Expanded(
+                  child: Skeleton(width: 160, height: 14),
+                ),
+                SizedBox(width: 12),
+                Skeleton(width: 70, height: 14),
+              ],
+            ),
+          ),
+        ),
+      ],
     );
   }
 }
