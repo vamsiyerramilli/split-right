@@ -20,7 +20,7 @@ class ContactsScreen extends ConsumerWidget {
         title: const Text('Contacts'),
         actions: [
           IconButton(
-            icon: const Icon(Icons.upload_outlined),
+            icon: const Icon(Icons.download_outlined),
             tooltip: 'Import from phone',
             onPressed: () => Navigator.of(context).push(
               MaterialPageRoute(builder: (_) => const ImportContactsScreen()),

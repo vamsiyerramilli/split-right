@@ -917,32 +917,42 @@ class _SinglePickerSheetState extends State<_SinglePickerSheet> {
 
   @override
   Widget build(BuildContext context) {
-    return SafeArea(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Padding(
-            padding: const EdgeInsets.all(16),
-            child: Text(widget.title,
-                style: const TextStyle(
-                    fontSize: 18, fontWeight: FontWeight.bold)),
-          ),
-          const Divider(height: 1),
-          ..._participants.map((p) => ListTile(
-                title: Text(p.label),
-                trailing: widget.selected == p
-                    ? const Icon(Icons.check, color: _primary)
-                    : null,
-                onTap: () => Navigator.of(context).pop(p),
-              )),
-          ListTile(
-            leading: const Icon(Icons.person_add_outlined, color: _primary),
-            title: const Text('Add new contact',
-                style: TextStyle(color: _primary)),
-            onTap: _addNewContact,
-          ),
-          const SizedBox(height: 8),
-        ],
+    return DraggableScrollableSheet(
+      expand: false,
+      initialChildSize: 0.5,
+      maxChildSize: 0.9,
+      builder: (ctx, scrollController) => SafeArea(
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.all(16),
+              child: Text(widget.title,
+                  style: const TextStyle(
+                      fontSize: 18, fontWeight: FontWeight.bold)),
+            ),
+            const Divider(height: 1),
+            Expanded(
+              child: ListView(
+                controller: scrollController,
+                children: [
+                  ..._participants.map((p) => ListTile(
+                        title: Text(p.label),
+                        trailing: widget.selected == p
+                            ? const Icon(Icons.check, color: _primary)
+                            : null,
+                        onTap: () => Navigator.of(context).pop(p),
+                      )),
+                  ListTile(
+                    leading: const Icon(Icons.person_add_outlined, color: _primary),
+                    title: const Text('Add new contact',
+                        style: TextStyle(color: _primary)),
+                    onTap: _addNewContact,
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

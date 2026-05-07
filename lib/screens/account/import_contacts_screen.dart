@@ -1,6 +1,7 @@
+import 'package:contacts_service/contacts_service.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_contacts/flutter_contacts.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:permission_handler/permission_handler.dart';
 
 import '../../providers/contact_provider.dart';
 import '../../repositories/contacts_repository.dart';
@@ -28,23 +29,23 @@ class _ImportContactsScreenState extends ConsumerState<ImportContactsScreen> {
   }
 
   Future<void> _loadContacts() async {
-    final hasPermission = await FlutterContacts.requestPermission(readonly: true);
-    if (!hasPermission) {
-      setState(() {
-        _loading = false;
-        _permissionDenied = true;
-      });
+    final status = await Permission.contacts.request();
+    if (!status.isGranted) {
+      setState(() { _loading = false; _permissionDenied = true; });
       return;
     }
-    final contacts = await FlutterContacts.getContacts(withProperties: true);
-    // Only include contacts that have at least one phone number
-    final withPhone = contacts.where((c) => c.phones.isNotEmpty).toList();
-    // Sort alphabetically
-    withPhone.sort((a, b) => (a.displayName).compareTo(b.displayName));
-    setState(() {
-      _phoneContacts = withPhone;
-      _loading = false;
-    });
+    try {
+      final contacts = await ContactsService.getContacts(
+        withThumbnails: false,
+        orderByGivenName: true,
+      );
+      final withPhone = contacts
+          .where((c) => c.phones != null && c.phones!.isNotEmpty)
+          .toList();
+      setState(() { _phoneContacts = withPhone; _loading = false; });
+    } catch (_) {
+      setState(() { _loading = false; _permissionDenied = true; });
+    }
   }
 
   Future<void> _import() async {
@@ -55,12 +56,10 @@ class _ImportContactsScreenState extends ConsumerState<ImportContactsScreen> {
     int imported = 0;
 
     for (final contact in toImport) {
-      final phone = contact.phones.first.normalizedNumber.isNotEmpty
-          ? contact.phones.first.normalizedNumber
-          : contact.phones.first.number;
+      final phone = contact.phones!.first.value;
       try {
         await ContactsRepository().addContact(
-          displayName: contact.displayName.isNotEmpty ? contact.displayName : null,
+          displayName: (contact.displayName?.isNotEmpty == true) ? contact.displayName : null,
           phoneNumber: phone,
         );
         imported++;
@@ -140,7 +139,6 @@ class _ImportContactsScreenState extends ConsumerState<ImportContactsScreen> {
 
     return Column(
       children: [
-        // Select all / deselect all
         CheckboxListTile(
           value: _selected.length == _phoneContacts.length,
           tristate: true,
@@ -166,10 +164,9 @@ class _ImportContactsScreenState extends ConsumerState<ImportContactsScreen> {
             separatorBuilder: (_, _) => const Divider(height: 1, indent: 72),
             itemBuilder: (context, i) {
               final contact = _phoneContacts[i];
-              final phone = contact.phones.first.number;
-              final initial = contact.displayName.isNotEmpty
-                  ? contact.displayName[0].toUpperCase()
-                  : '?';
+              final phone = contact.phones!.first.value ?? '';
+              final name = contact.displayName ?? '';
+              final initial = name.isNotEmpty ? name[0].toUpperCase() : '?';
               return CheckboxListTile(
                 value: _selected.contains(i),
                 activeColor: _primary,
@@ -180,7 +177,7 @@ class _ImportContactsScreenState extends ConsumerState<ImportContactsScreen> {
                     style: const TextStyle(color: _primary, fontWeight: FontWeight.bold),
                   ),
                 ),
-                title: Text(contact.displayName),
+                title: Text(name.isNotEmpty ? name : 'Unknown'),
                 subtitle: Text(phone, style: const TextStyle(fontSize: 12)),
                 onChanged: (_) {
                   setState(() {
