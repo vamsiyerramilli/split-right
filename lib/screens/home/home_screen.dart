@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
+import '../../core/widgets/skeleton.dart';
 import '../../models/balance_summary.dart';
 import '../../providers/home_provider.dart';
 
@@ -24,7 +25,7 @@ class HomeScreen extends ConsumerWidget {
         centerTitle: false,
       ),
       body: homeAsync.when(
-        loading: () => const Center(child: CircularProgressIndicator(color: _primary)),
+        loading: () => const _HomeScreenSkeleton(),
         error: (e, _) => Center(
           child: Padding(
             padding: const EdgeInsets.all(24),
@@ -324,15 +325,86 @@ class _AllSettledState extends StatelessWidget {
           Icon(Icons.check_circle_outline, size: 56, color: Colors.green.shade400),
           const SizedBox(height: 12),
           Text(
-            'All settled up',
+            "You're all settled up",
             style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600),
           ),
           const SizedBox(height: 4),
           Text(
-            'No outstanding balances',
+            'Add an expense to track a split',
             style: TextStyle(color: Colors.grey.shade600),
           ),
+          const SizedBox(height: 24),
+          ElevatedButton(
+            onPressed: () => context.push('/expense/new'),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: _primary,
+              foregroundColor: Colors.white,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+            ),
+            child: const Text('Add expense'),
+          ),
         ],
+      ),
+    );
+  }
+}
+
+// ── Home screen skeleton ──────────────────────────────────────────────────────
+
+class _HomeScreenSkeleton extends StatelessWidget {
+  const _HomeScreenSkeleton();
+
+  @override
+  Widget build(BuildContext context) {
+    return ListView(
+      physics: const NeverScrollableScrollPhysics(),
+      children: [
+        // Balance summary card skeleton
+        const Padding(
+          padding: EdgeInsets.all(16),
+          child: Skeleton(height: 120, width: double.infinity, borderRadius: 16),
+        ),
+        // PEOPLE section header skeleton
+        const Padding(
+          padding: EdgeInsets.fromLTRB(20, 16, 20, 8),
+          child: Skeleton(width: 80, height: 12),
+        ),
+        // 3 list tile skeletons
+        ..._buildListTileSkeletons(3),
+        // TAGS section header skeleton
+        const Padding(
+          padding: EdgeInsets.fromLTRB(20, 16, 20, 8),
+          child: Skeleton(width: 80, height: 12),
+        ),
+        // 2 list tile skeletons
+        ..._buildListTileSkeletons(2),
+      ],
+    );
+  }
+
+  static List<Widget> _buildListTileSkeletons(int count) {
+    return List.generate(
+      count,
+      (_) => const Padding(
+        padding: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        child: Row(
+          children: [
+            Skeleton(width: 40, height: 40, borderRadius: 20),
+            SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Skeleton(width: 140, height: 14),
+                  SizedBox(height: 6),
+                  Skeleton(width: 80, height: 11),
+                ],
+              ),
+            ),
+            SizedBox(width: 12),
+            Skeleton(width: 60, height: 14),
+          ],
+        ),
       ),
     );
   }

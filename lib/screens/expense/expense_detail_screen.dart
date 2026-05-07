@@ -40,7 +40,30 @@ class ExpenseDetailScreen extends ConsumerWidget {
       ),
       error: (e, _) => Scaffold(
         appBar: AppBar(title: const Text('Expense')),
-        body: Center(child: Text('Error: $e')),
+        body: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(Icons.error_outline, size: 48, color: Colors.red),
+                const SizedBox(height: 12),
+                Text('Failed to load', style: Theme.of(context).textTheme.titleMedium),
+                const SizedBox(height: 8),
+                Text('$e', textAlign: TextAlign.center, style: const TextStyle(color: Colors.grey)),
+                const SizedBox(height: 20),
+                ElevatedButton(
+                  onPressed: () => context.pop(),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: _primary,
+                    foregroundColor: Colors.white,
+                  ),
+                  child: const Text('Go back'),
+                ),
+              ],
+            ),
+          ),
+        ),
       ),
       data: (expense) {
         final currentUserId = supabase.auth.currentUser?.id;
