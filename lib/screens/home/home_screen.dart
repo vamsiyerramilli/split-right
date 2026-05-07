@@ -289,15 +289,22 @@ class _TagBalanceTile extends StatelessWidget {
     final label = tagBalance.theyOweMe ? 'net owed to you' : 'net you owe';
 
     return ListTile(
+      onTap: () => context.push('/tag/${tagBalance.tagId}'),
       leading: CircleAvatar(
         backgroundColor: _primary.withValues(alpha: 0.15),
         child: const Icon(Icons.label_outline, color: _primary, size: 20),
       ),
       title: Text(tagBalance.tagName, style: const TextStyle(fontWeight: FontWeight.w500)),
       subtitle: Text(label, style: TextStyle(fontSize: 12, color: color)),
-      trailing: Text(
-        _fmt(tagBalance.absBalance),
-        style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: color),
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            _fmt(tagBalance.absBalance),
+            style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: color),
+          ),
+          const Icon(Icons.chevron_right, color: Colors.grey, size: 18),
+        ],
       ),
     );
   }

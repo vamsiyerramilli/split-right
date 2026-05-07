@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 import '../../core/supabase/client.dart';
 import '../../models/balance_summary.dart';
 import '../../models/ledger_entry.dart';
+import '../../models/settlement_context.dart';
 import '../../providers/contact_provider.dart';
 import '../../providers/home_provider.dart';
 import '../../providers/ledger_provider.dart';
@@ -41,7 +42,16 @@ class PersonDetailScreen extends ConsumerWidget {
       body: Column(
         children: [
           // Balance header
-          _BalanceHeader(balance: balance, displayName: displayName),
+          _BalanceHeader(
+            balance: balance,
+            displayName: displayName,
+            onSettle: balance != null && balance.absBalance >= 0.01
+                ? () => context.push(
+                      '/settle',
+                      extra: SettlementContext(balance: balance),
+                    )
+                : null,
+          ),
 
           // Transaction history
           Expanded(
@@ -115,9 +125,14 @@ class PersonDetailScreen extends ConsumerWidget {
 // ── Balance header ────────────────────────────────────────────────────────────
 
 class _BalanceHeader extends StatelessWidget {
-  const _BalanceHeader({required this.balance, required this.displayName});
+  const _BalanceHeader({
+    required this.balance,
+    required this.displayName,
+    this.onSettle,
+  });
   final BalanceSummary? balance;
   final String displayName;
+  final VoidCallback? onSettle;
 
   @override
   Widget build(BuildContext context) {
@@ -148,7 +163,7 @@ class _BalanceHeader extends StatelessWidget {
     return Container(
       width: double.infinity,
       color: const Color(0xFFFFF8F0),
-      padding: const EdgeInsets.symmetric(vertical: 20),
+      padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
       child: Column(
         children: [
           Text(message, style: TextStyle(color: labelColor, fontSize: 14)),
@@ -160,6 +175,19 @@ class _BalanceHeader extends StatelessWidget {
               fontSize: 32,
               fontWeight: FontWeight.bold,
             ),
+          ),
+          const SizedBox(height: 12),
+          ElevatedButton(
+            onPressed: onSettle,
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFFFF850F),
+              foregroundColor: Colors.white,
+              padding:
+                  const EdgeInsets.symmetric(horizontal: 32, vertical: 10),
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(20)),
+            ),
+            child: const Text('Settle up'),
           ),
         ],
       ),
@@ -212,22 +240,39 @@ class _EntryTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Settlements/write-offs are displayed neutrally — their from/to direction
+    // is inverted vs expense_splits so iOwe logic does not apply to them.
+    if (entry.isSettlement || entry.isWriteOff) {
+      final icon = entry.isWriteOff
+          ? Icons.do_not_disturb_outlined
+          : Icons.handshake_outlined;
+      final title = entry.isWriteOff
+          ? (entry.note ?? 'Write-off')
+          : (entry.note ?? 'Settlement');
+      return ListTile(
+        leading: CircleAvatar(
+          backgroundColor: Colors.grey.shade100,
+          child: Icon(icon, color: Colors.grey.shade600, size: 20),
+        ),
+        title: Text(title, style: const TextStyle(fontWeight: FontWeight.w500)),
+        subtitle: Text(
+          entry.isWriteOff ? 'Forgiven' : 'Settled',
+          style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+        ),
+        trailing: Text(
+          _fmt(entry.amount),
+          style: TextStyle(
+              fontWeight: FontWeight.bold,
+              color: Colors.grey.shade700,
+              fontSize: 15),
+        ),
+      );
+    }
+
     final iOwe = entry.fromUserId == myId;
     final color = iOwe ? Colors.red.shade700 : Colors.green.shade700;
     final sign = iOwe ? '−' : '+';
-
-    final String title;
-    final IconData icon;
-    if (entry.isSettlement) {
-      title = entry.note ?? 'Settlement';
-      icon = Icons.handshake_outlined;
-    } else if (entry.isWriteOff) {
-      title = entry.note ?? 'Write-off';
-      icon = Icons.do_not_disturb_outlined;
-    } else {
-      title = entry.expenseTitle ?? 'Expense';
-      icon = Icons.receipt_outlined;
-    }
+    final title = entry.expenseTitle ?? 'Expense';
 
     return ListTile(
       onTap: entry.expenseId != null
@@ -235,7 +280,7 @@ class _EntryTile extends StatelessWidget {
           : null,
       leading: CircleAvatar(
         backgroundColor: color.withValues(alpha: 0.1),
-        child: Icon(icon, color: color, size: 20),
+        child: Icon(Icons.receipt_outlined, color: color, size: 20),
       ),
       title: Text(title, style: const TextStyle(fontWeight: FontWeight.w500)),
       subtitle: Text(
@@ -247,7 +292,8 @@ class _EntryTile extends StatelessWidget {
         children: [
           Text(
             '$sign ${_fmt(entry.amount)}',
-            style: TextStyle(fontWeight: FontWeight.bold, color: color, fontSize: 15),
+            style:
+                TextStyle(fontWeight: FontWeight.bold, color: color, fontSize: 15),
           ),
           if (entry.expenseId != null)
             const Icon(Icons.chevron_right, color: Colors.grey, size: 18),

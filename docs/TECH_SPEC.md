@@ -255,6 +255,43 @@ Positive = A owes B. Negative = B owes A.
 
 For unregistered contacts, the same query runs but uses `from_contact_id` / `to_contact_id` columns. When `linked_user_id` is set on the contact, the registered user ID is used instead.
 
+**Linked contact query — both paths required**: When fetching entries for a specific person (e.g., person detail screen), both the contact-ID path and the user-ID path must be queried. Entries written before the contact registered used `from_contact_id` / `to_contact_id`; entries after registration use `from_user_id` / `to_user_id`. Querying only one path produces an incomplete history and causes the person detail balance to differ from the home screen balance (which uses `fetchMyLedgerEntries` — a broader query that catches both paths via `from_user_id = me OR to_user_id = me`).
+
+```dart
+// Correct query for a contact who may be linked
+.or([
+  'and(from_contact_id.eq.$contactId,to_user_id.eq.$myId)',
+  'and(from_user_id.eq.$myId,to_contact_id.eq.$contactId)',
+  if linkedUserId != null:
+    'and(from_user_id.eq.$linkedUserId,to_user_id.eq.$myId)',
+    'and(from_user_id.eq.$myId,to_user_id.eq.$linkedUserId)',
+].join(','))
+```
+
+### Tag Balance Computation
+
+Tag balances must account for settlements even though settlement entries carry no `tag_id`. The correct approach is a two-pass per-person pro-ration:
+
+```
+For each person P with a non-zero net balance:
+  1. gross_tag[tag] = sum of P's expense_split amounts for each tag (net of reversals)
+  2. gross_total    = sum of all P's expense_split amounts (net of reversals, across all tags + untagged)
+  3. settlement_ratio = net_balance[P] / gross_total   (= 1.0 if no settlements, 0.0 if fully settled)
+  4. tag_contribution[P][tag] = gross_tag[tag] × settlement_ratio
+
+Final tag balance = sum of tag_contribution[P][tag] across all persons P
+```
+
+**Why pro-ration works**:
+- **Full settlement** (net = 0, ratio = 0): every tag contribution from that person → 0 ✓
+- **No settlement** (net = gross, ratio = 1): tag balance = gross expense amounts ✓
+- **Partial, single tag**: ratio scales the one tag down proportionally ✓
+- **Partial, multiple tags** (a person owes from expenses with different tags): settlement distributes proportionally based on each tag's share of their gross total — no "which tag?" prompt needed ✓
+
+This computation runs entirely client-side in `LedgerRepository.computeTagBalances`. The settlement entries are already in the `fetchMyLedgerEntries` result (they carry `from_user_id = me` or `to_user_id = me`) and reduce the `net_balance` used in step 3.
+
+**Future direction — FIFO attribution**: Pro-rating approximates settlement attribution. A more principled alternative is FIFO: settlements are applied against the oldest expense first, consuming it fully before moving to the next. This gives deterministic per-expense settlement state (each expense is either fully paid, partially paid, or unpaid) and makes tag attribution exact rather than approximate. Deferred to v2.
+
 ### Simplified Settlement (per tag)
 
 Runs as a stateless read + compute in an Edge Function. Nothing is written until the user confirms.

@@ -1,4 +1,5 @@
 import '../core/supabase/client.dart';
+import '../models/expense.dart';
 import '../models/tag.dart';
 
 class TagsRepository {
@@ -28,5 +29,41 @@ class TagsRepository {
         .select()
         .single();
     return Tag.fromJson(row);
+  }
+
+  /// Fetches all non-deleted expenses for a tag, newest first.
+  Future<List<Expense>> fetchExpensesForTag(String tagId) async {
+    final rows = await supabase
+        .from('expenses')
+        .select('*, expense_shares(*)')
+        .eq('tag_id', tagId)
+        .isFilter('deleted_at', null)
+        .order('expense_date', ascending: false);
+    return (rows as List)
+        .cast<Map<String, dynamic>>()
+        .map(Expense.fromJson)
+        .toList();
+  }
+
+  /// Calls the suggest-settlement edge function and returns transfer list.
+  Future<List<Map<String, dynamic>>> suggestSettlement(String tagId) async {
+    final response = await supabase.functions.invoke(
+      'suggest-settlement',
+      body: {'tag_id': tagId},
+    );
+    final data = response.data as Map<String, dynamic>;
+    return (data['transfers'] as List).cast<Map<String, dynamic>>();
+  }
+
+  /// Calls the confirm-settlement edge function with a list of transfers.
+  /// [tagId] is required so the server can scope FIFO attribution to that tag.
+  Future<void> confirmSettlement(
+    List<Map<String, dynamic>> transfers,
+    String tagId,
+  ) async {
+    await supabase.functions.invoke(
+      'confirm-settlement',
+      body: {'transfers': transfers, 'tag_id': tagId},
+    );
   }
 }

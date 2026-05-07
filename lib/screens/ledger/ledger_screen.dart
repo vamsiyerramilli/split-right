@@ -11,6 +11,89 @@ final _currencyFmt = NumberFormat.currency(locale: 'en_IN', symbol: '₹');
 String _fmt(double v) => _currencyFmt.format(v);
 const _primary = Color(0xFFFF850F);
 
+// One display row in the ledger — either an aggregated expense or a
+// settlement/write-off.
+class _LedgerRow {
+  const _LedgerRow({
+    required this.title,
+    required this.amount,
+    required this.iOwe,
+    required this.date,
+    required this.isSettlement,
+    required this.isWriteOff,
+    this.expenseId,
+    this.tagName,
+    this.note,
+  });
+
+  final String title;
+  final double amount;
+  final bool iOwe;
+  final DateTime date;
+  final bool isSettlement;
+  final bool isWriteOff;
+  final String? expenseId;
+  final String? tagName;
+  final String? note;
+}
+
+// Collapses ledger_entries into one row per expense (summing amounts) and
+// keeps settlement / write-off entries as individual rows.
+List<_LedgerRow> _buildRows(List<LedgerEntry> entries, String myId) {
+  final reversedShareIds = entries
+      .where((e) => e.entryType == 'expense_reversal' && e.expenseShareId != null)
+      .map((e) => e.expenseShareId!)
+      .toSet();
+
+  // expense_id → accumulated row data
+  final Map<String, ({String title, double amount, bool iOwe, DateTime date, String? tagName})> expMap = {};
+  final List<_LedgerRow> nonExpense = [];
+
+  for (final e in entries) {
+    if (e.entryType == 'expense_reversal') continue;
+    if (e.entryType == 'expense_split' &&
+        e.expenseShareId != null &&
+        reversedShareIds.contains(e.expenseShareId)) {
+      continue;
+    }
+
+    if (e.entryType == 'expense_split' && e.expenseId != null) {
+      final iOwe = e.fromUserId == myId;
+      final existing = expMap[e.expenseId!];
+      expMap[e.expenseId!] = (
+        title: e.expenseTitle ?? 'Expense',
+        amount: (existing?.amount ?? 0) + e.amount,
+        iOwe: iOwe,
+        date: existing?.date ?? e.recordedAt,
+        tagName: e.expenseTagName ?? existing?.tagName,
+      );
+    } else if (e.isSettlement || e.isWriteOff) {
+      nonExpense.add(_LedgerRow(
+        title: e.note ?? (e.isWriteOff ? 'Write-off' : 'Settlement'),
+        amount: e.amount,
+        iOwe: false,
+        date: e.recordedAt,
+        isSettlement: e.isSettlement,
+        isWriteOff: e.isWriteOff,
+        note: e.note,
+      ));
+    }
+  }
+
+  final expenseRows = expMap.entries.map((kv) => _LedgerRow(
+        title: kv.value.title,
+        amount: kv.value.amount,
+        iOwe: kv.value.iOwe,
+        date: kv.value.date,
+        isSettlement: false,
+        isWriteOff: false,
+        expenseId: kv.key,
+        tagName: kv.value.tagName,
+      ));
+
+  return [...expenseRows, ...nonExpense]..sort((a, b) => b.date.compareTo(a.date));
+}
+
 class LedgerScreen extends ConsumerWidget {
   const LedgerScreen({super.key});
 
@@ -44,31 +127,15 @@ class LedgerScreen extends ConsumerWidget {
           ),
         ),
         data: (entries) {
-          // Match reversals to their originals via expense_share_id.
-          // This correctly handles both delete (all splits reversed → disappear)
-          // and edit (old splits reversed + new splits added → only new splits show).
-          final reversedShareIds = entries
-              .where((e) => e.entryType == 'expense_reversal' && e.expenseShareId != null)
-              .map((e) => e.expenseShareId!)
-              .toSet();
-          final visible = entries.where((e) {
-            if (e.entryType == 'expense_reversal') return false;
-            if (e.entryType == 'expense_split' &&
-                e.expenseShareId != null &&
-                reversedShareIds.contains(e.expenseShareId)) {
-              return false;
-            }
-            return true;
-          }).toList();
+          final rows = _buildRows(entries, myId);
 
-          if (visible.isEmpty) {
+          if (rows.isEmpty) {
             return const _EmptyLedger();
           }
 
-          final groups = _groupByDate(visible);
+          final groups = _groupByDate(rows);
           final dates = groups.keys.toList()..sort((a, b) => b.compareTo(a));
 
-          // Build a flat list: [header, entry, entry, ..., header, entry, ...]
           final items = <Object>[];
           for (final date in dates) {
             items.add(date);
@@ -84,7 +151,7 @@ class LedgerScreen extends ConsumerWidget {
               itemBuilder: (context, i) {
                 final item = items[i];
                 if (item is DateTime) return _DateHeader(date: item);
-                return _LedgerEntryTile(entry: item as LedgerEntry, myId: myId);
+                return _RowTile(row: item as _LedgerRow);
               },
             ),
           );
@@ -93,11 +160,11 @@ class LedgerScreen extends ConsumerWidget {
     );
   }
 
-  static Map<DateTime, List<LedgerEntry>> _groupByDate(List<LedgerEntry> entries) {
-    final groups = <DateTime, List<LedgerEntry>>{};
-    for (final e in entries) {
-      final day = DateTime(e.recordedAt.year, e.recordedAt.month, e.recordedAt.day);
-      groups.putIfAbsent(day, () => []).add(e);
+  static Map<DateTime, List<_LedgerRow>> _groupByDate(List<_LedgerRow> rows) {
+    final groups = <DateTime, List<_LedgerRow>>{};
+    for (final r in rows) {
+      final day = DateTime(r.date.year, r.date.month, r.date.day);
+      groups.putIfAbsent(day, () => []).add(r);
     }
     return groups;
   }
@@ -139,53 +206,66 @@ class _DateHeader extends StatelessWidget {
   }
 }
 
-// ── Entry tile ────────────────────────────────────────────────────────────────
+// ── Row tile ──────────────────────────────────────────────────────────────────
 
-class _LedgerEntryTile extends StatelessWidget {
-  const _LedgerEntryTile({required this.entry, required this.myId});
-  final LedgerEntry entry;
-  final String myId;
+class _RowTile extends StatelessWidget {
+  const _RowTile({required this.row});
+  final _LedgerRow row;
 
   @override
   Widget build(BuildContext context) {
-    final iOwe = entry.fromUserId == myId;
-    final color = iOwe ? Colors.red.shade700 : Colors.green.shade700;
-    final sign = iOwe ? '−' : '+';
-
-    final String title;
-    final IconData icon;
-    if (entry.isSettlement) {
-      title = entry.note ?? 'Settlement';
-      icon = Icons.handshake_outlined;
-    } else if (entry.isWriteOff) {
-      title = entry.note ?? 'Write-off';
-      icon = Icons.do_not_disturb_outlined;
-    } else {
-      title = entry.expenseTitle ?? 'Expense';
-      icon = Icons.receipt_outlined;
+    if (row.isSettlement || row.isWriteOff) {
+      final icon = row.isWriteOff
+          ? Icons.do_not_disturb_outlined
+          : Icons.handshake_outlined;
+      return ListTile(
+        leading: CircleAvatar(
+          backgroundColor: Colors.grey.shade100,
+          child: Icon(icon, color: Colors.grey.shade600, size: 20),
+        ),
+        title: Text(row.title, style: const TextStyle(fontWeight: FontWeight.w500)),
+        subtitle: Text(
+          row.isWriteOff ? 'Forgiven' : 'Settled',
+          style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+        ),
+        trailing: Text(
+          _fmt(row.amount),
+          style: TextStyle(
+              fontWeight: FontWeight.bold,
+              color: Colors.grey.shade700,
+              fontSize: 15),
+        ),
+      );
     }
 
+    final color = row.iOwe ? Colors.red.shade700 : Colors.green.shade700;
+    final sign = row.iOwe ? '−' : '+';
+    final subtitleParts = [
+      row.iOwe ? 'You owe' : 'Owed to you',
+      if (row.tagName != null) row.tagName!,
+    ];
+
     return ListTile(
-      onTap: entry.expenseId != null
-          ? () => context.push('/expense/${entry.expenseId}')
+      onTap: row.expenseId != null
+          ? () => context.push('/expense/${row.expenseId}')
           : null,
       leading: CircleAvatar(
         backgroundColor: color.withValues(alpha: 0.1),
-        child: Icon(icon, color: color, size: 20),
+        child: Icon(Icons.receipt_outlined, color: color, size: 20),
       ),
-      title: Text(title, style: const TextStyle(fontWeight: FontWeight.w500)),
+      title: Text(row.title, style: const TextStyle(fontWeight: FontWeight.w500)),
       subtitle: Text(
-        iOwe ? 'You owe' : 'Owed to you',
+        subtitleParts.join(' · '),
         style: TextStyle(fontSize: 12, color: color),
       ),
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           Text(
-            '$sign ${_fmt(entry.amount)}',
+            '$sign ${_fmt(row.amount)}',
             style: TextStyle(fontWeight: FontWeight.bold, color: color, fontSize: 15),
           ),
-          if (entry.expenseId != null)
+          if (row.expenseId != null)
             const Icon(Icons.chevron_right, color: Colors.grey, size: 18),
         ],
       ),
@@ -207,7 +287,10 @@ class _EmptyLedger extends StatelessWidget {
           Icon(Icons.receipt_long_outlined, size: 56, color: Colors.grey.shade400),
           const SizedBox(height: 12),
           Text('No transactions yet',
-              style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600)),
+              style: Theme.of(context)
+                  .textTheme
+                  .titleMedium
+                  ?.copyWith(fontWeight: FontWeight.w600)),
           const SizedBox(height: 4),
           Text('Add an expense to get started',
               style: TextStyle(color: Colors.grey.shade600)),

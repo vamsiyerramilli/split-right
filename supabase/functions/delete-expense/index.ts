@@ -90,9 +90,31 @@ serve(async (req) => {
     return jsonResponse({ error: 'Failed to fetch ledger entries' }, 500)
   }
 
-  // --- Step 4: Write expense_reversal entries for each original split ---
-  if (originalLedgerEntries && originalLedgerEntries.length > 0) {
-    const reversalEntries = originalLedgerEntries.map((entry: {
+  // Fetch existing reversals to avoid re-reversing already-reversed splits
+  const { data: existingReversals, error: reversalsError } = await supabase
+    .from('ledger_entries')
+    .select('expense_share_id')
+    .eq('expense_id', expense_id)
+    .eq('entry_type', 'expense_reversal')
+
+  if (reversalsError) {
+    return jsonResponse({ error: 'Failed to fetch existing reversals' }, 500)
+  }
+
+  const alreadyReversedShareIds = new Set(
+    (existingReversals ?? [])
+      .map((r: { expense_share_id: string | null }) => r.expense_share_id)
+      .filter(Boolean) as string[]
+  )
+
+  // --- Step 4: Write expense_reversal entries for each unreversed split ---
+  const unreversedEntries = (originalLedgerEntries ?? []).filter(
+    (e: { expense_share_id: string | null }) =>
+      e.expense_share_id == null || !alreadyReversedShareIds.has(e.expense_share_id)
+  )
+
+  if (unreversedEntries.length > 0) {
+    const reversalEntries = unreversedEntries.map((entry: {
       from_user_id: string | null
       from_contact_id: string | null
       to_user_id: string | null

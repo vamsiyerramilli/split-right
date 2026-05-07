@@ -67,15 +67,29 @@ SplitRight is a focused reimagining of that core loop. No bloat, no paywalls, no
 - One tag per expense
 - Tags naturally fade once their balances are settled — no permanent "dead groups"
 
+**Tag detail screen** shows:
+- All expenses tagged with this tag
+- Each member's outstanding balance *within this tag context* (pro-rated from their global person balance — see Settlement section)
+- Two settlement flows available from this screen:
+  1. **Individual settle-up**: tap any member to go to the record-settlement screen pre-filled with their tag-context balance. Settles person-to-person (no tag on the ledger entry); their tag balance updates via pro-rating automatically.
+  2. **Simplified settlement**: app suggests the minimum number of transactions to zero out all balances within the tag. "Confirm & settle" writes all suggested entries at once.
+
 ### Settlement
 - Running ledger model: every transaction (expense split or repayment) is a ledger entry that moves the balance
 - Balance between two people is always global — spans all tags and direct expenses
-- Three ways to log a settlement:
-  - From an expense view (shortcut for that expense's amount)
-  - From a person's balance view (any amount against their total)
-  - From a tag view (any amount, within tag context)
+- Three entry points to log a settlement:
+  - From an expense view (pre-fills that expense's share amount)
+  - From a person's balance view (pre-fills their total outstanding balance)
+  - From a tag detail view — tap an individual member (pre-fills their pro-rated tag contribution for that tag)
 - **Write-off**: creditor can forgive a debt (partial or full) without money changing hands — logged as a distinct entry type, displayed separately in history
 - All settlements are manual in V1 — marked by the user after payment happens outside the app
+
+**Tag balance and settlements**: A tag's outstanding balance is derived from the person's settlement ratio, not from tagging the settlement itself. When a person's debt is partially or fully settled:
+  - Their gross expense amount per tag is computed (sum of unreverted expense splits with that tag)
+  - Their settlement ratio is: `net_balance / gross_total`
+  - Each tag balance = `gross_tag_amount × settlement_ratio`
+  - **Single tag case**: settlement maps 1:1 — if all of a person's expenses share one tag, their tag balance equals their person balance exactly
+  - **Multiple tags case** (one expense = one tag, but a person can owe across several differently-tagged expenses): settlement is distributed proportionally across tags based on each tag's share of that person's gross total. This is an automatic pro-ration — no UX needed from the user
 
 ### Simplified Settlement (per tag)
 - Within a tag, the app computes the minimum number of transactions to zero out all balances
@@ -138,6 +152,7 @@ Tags section (~20% of screen height):
 | Expense comments / activity feed | Nice-to-have; deferred to v2 — adds read model complexity without unblocking any core job-to-be-done |
 | Inline contact creation inside pickers | Deferred — contacts must be added via the Contacts screen before appearing in the Split With / Paid By pickers during expense creation |
 | Immutable ledger history in UI | All transactions are permanent in the UI — edits show old + new amounts, deletes show a ₹0 reversal row. Deferred to Phase 10 polish. |
+| Tag-level settlement attribution via settlement entry | Settlements carry no tag; tag balances are derived via pro-rating against the person's settlement ratio. No "which tag?" UX prompt needed. V2 candidate: FIFO settlement attribution (oldest expense settled first), which would give deterministic per-tag attribution without pro-rating approximation. |
 
 ---
 
@@ -167,3 +182,5 @@ Tags section (~20% of screen height):
 | 20 | "Split with" appears above "Paid by" on the add expense screen — split with is used every time; paid by defaults to Me and is only changed occasionally. |
 | 21 | Payer is NOT automatically added to the split. The user controls who is in the split; the payer may or may not be a participant (e.g. "Rahul paid for the group but he doesn't share in the cost"). |
 | 22 | Solo-expense warning shown when advancing to the split screen (not at save time) — so the user can still go back and add people. |
+| 23 | Person detail entries include both contact-ID and user-ID path ledger entries. When a contact registers (linked_user_id set), older entries used the contact-ID columns; newer entries use user-ID columns. Both must be fetched to show a complete, accurate history and avoid balance mismatches between the home screen and the person detail screen. |
+| 24 | Tag balance is settlement-aware via pro-rating: each tag's outstanding balance = gross_tag_amount × (net_person_balance / gross_person_total). If a person is fully settled, all their tags show zero. Partial settlements distribute proportionally across all their tags. |

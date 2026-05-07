@@ -15,6 +15,7 @@ class LedgerEntry {
     this.note,
     this.expenseTitle,
     this.expenseTagId,
+    this.expenseTagName,
   });
 
   final String id;
@@ -39,12 +40,16 @@ class LedgerEntry {
   /// Joined from expenses.tag_id — used for home-screen tag balance computation.
   final String? expenseTagId;
 
+  /// Joined from expenses.tags.name — used for display in the ledger screen.
+  final String? expenseTagName;
+
   bool get isExpense => entryType == 'expense_split' || entryType == 'expense_reversal';
   bool get isSettlement => entryType == 'settlement';
   bool get isWriteOff => entryType == 'write_off';
 
   factory LedgerEntry.fromJson(Map<String, dynamic> json) {
     final expense = json['expenses'] as Map<String, dynamic>?;
+    final tag = expense?['tags'] as Map<String, dynamic>?;
     return LedgerEntry(
       id: json['id'] as String,
       fromUserId: json['from_user_id'] as String?,
@@ -61,6 +66,7 @@ class LedgerEntry {
       note: json['note'] as String?,
       expenseTitle: expense?['title'] as String?,
       expenseTagId: expense?['tag_id'] as String?,
+      expenseTagName: tag?['name'] as String?,
     );
   }
 }
