@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../providers/auth_provider.dart';
+import '../../repositories/push_notification_repository.dart';
 
 class OnboardingScreen extends ConsumerStatefulWidget {
   const OnboardingScreen({super.key});
@@ -49,6 +50,8 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       await ref.read(authRepositoryProvider).updateName(name);
       // Invalidate userNameProvider so the router refreshes.
       ref.invalidate(userNameProvider);
+      // Register push token in background — non-blocking
+      PushNotificationRepository().registerToken();
       if (mounted) {
         context.go('/auth/welcome');
       }
