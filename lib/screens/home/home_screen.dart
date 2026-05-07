@@ -12,11 +12,20 @@ String _fmt(double v) => _currencyFmt.format(v);
 
 const _primary = Color(0xFFFF850F);
 
-class HomeScreen extends ConsumerWidget {
+class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends ConsumerState<HomeScreen> {
+  bool _showAllPeople = false;
+  bool _showAllTags = false;
+  bool _showSettled = false;
+
+  @override
+  Widget build(BuildContext context) {
     final homeAsync = ref.watch(homeDataProvider);
 
     return Scaffold(
@@ -60,6 +69,7 @@ class HomeScreen extends ConsumerWidget {
                   child: _AllSettledState(),
                 )
               else ...[
+                // ── People section ──────────────────────────────────────────
                 if (data.balances.isNotEmpty) ...[
                   SliverToBoxAdapter(
                     child: Padding(
@@ -76,10 +86,77 @@ class HomeScreen extends ConsumerWidget {
                   SliverList(
                     delegate: SliverChildBuilderDelegate(
                       (context, i) => _BalanceTile(balance: data.balances[i]),
-                      childCount: data.balances.length,
+                      childCount: _showAllPeople
+                          ? data.balances.length
+                          : data.balances.length.clamp(0, 8),
                     ),
                   ),
+                  if (data.balances.length > 8)
+                    SliverToBoxAdapter(
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                        child: Align(
+                          alignment: Alignment.centerLeft,
+                          child: TextButton(
+                            style: TextButton.styleFrom(
+                              foregroundColor: Colors.grey.shade600,
+                              padding: EdgeInsets.zero,
+                              minimumSize: Size.zero,
+                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                              textStyle: const TextStyle(fontSize: 13),
+                            ),
+                            onPressed: () => setState(() => _showAllPeople = !_showAllPeople),
+                            child: Text(_showAllPeople
+                                ? 'Show less'
+                                : 'Show all (${data.balances.length})'),
+                          ),
+                        ),
+                      ),
+                    ),
                 ],
+
+                // ── Settled section ─────────────────────────────────────────
+                if (data.settledBalances.isNotEmpty) ...[
+                  SliverToBoxAdapter(
+                    child: InkWell(
+                      onTap: () => setState(() => _showSettled = !_showSettled),
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
+                        child: Row(
+                          children: [
+                            Text(
+                              'Settled (${data.settledBalances.length})',
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .titleSmall
+                                  ?.copyWith(color: Colors.grey.shade600, letterSpacing: 0.5),
+                            ),
+                            const SizedBox(width: 4),
+                            Icon(
+                              _showSettled
+                                  ? Icons.expand_less
+                                  : Icons.expand_more,
+                              size: 18,
+                              color: Colors.grey.shade600,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                  if (_showSettled)
+                    SliverList(
+                      delegate: SliverChildBuilderDelegate(
+                        (context, i) => _BalanceTile(
+                          balance: data.settledBalances[i],
+                          isSettled: true,
+                        ),
+                        childCount: data.settledBalances.length,
+                      ),
+                    ),
+                ],
+
+                // ── Tags section ────────────────────────────────────────────
                 if (data.tagBalances.isNotEmpty) ...[
                   SliverToBoxAdapter(
                     child: Padding(
@@ -96,9 +173,31 @@ class HomeScreen extends ConsumerWidget {
                   SliverList(
                     delegate: SliverChildBuilderDelegate(
                       (context, i) => _TagBalanceTile(tagBalance: data.tagBalances[i]),
-                      childCount: data.tagBalances.length,
+                      childCount: _showAllTags
+                          ? data.tagBalances.length
+                          : data.tagBalances.length.clamp(0, 4),
                     ),
                   ),
+                  if (data.tagBalances.length > 4)
+                    SliverToBoxAdapter(
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                        child: Align(
+                          alignment: Alignment.centerLeft,
+                          child: TextButton(
+                            style: TextButton.styleFrom(
+                              foregroundColor: Colors.grey.shade600,
+                              padding: EdgeInsets.zero,
+                              minimumSize: Size.zero,
+                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                              textStyle: const TextStyle(fontSize: 13),
+                            ),
+                            onPressed: () => setState(() => _showAllTags = !_showAllTags),
+                            child: Text(_showAllTags ? 'Show less' : 'Show all'),
+                          ),
+                        ),
+                      ),
+                    ),
                 ],
               ],
             ],
@@ -238,15 +337,49 @@ class _SummaryCard extends StatelessWidget {
 // ── Balance tile ──────────────────────────────────────────────────────────────
 
 class _BalanceTile extends StatelessWidget {
-  const _BalanceTile({required this.balance});
+  const _BalanceTile({required this.balance, this.isSettled = false});
   final BalanceSummary balance;
+  final bool isSettled;
 
   @override
   Widget build(BuildContext context) {
     final name = balance.displayName;
     final initial = name.isNotEmpty ? name[0].toUpperCase() : '?';
+
+    if (isSettled) {
+      return ListTile(
+        onTap: () {
+          final id = balance.contactId ?? balance.userId;
+          if (id != null) context.push('/person/$id');
+        },
+        leading: CircleAvatar(
+          backgroundColor: Colors.grey.shade200,
+          child: Text(initial, style: TextStyle(color: Colors.grey.shade500, fontWeight: FontWeight.bold)),
+        ),
+        title: Text(name, style: TextStyle(fontWeight: FontWeight.w500, color: Colors.grey.shade600)),
+        subtitle: Text('settled', style: TextStyle(fontSize: 12, color: Colors.grey.shade500)),
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              _fmt(0),
+              style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.grey.shade500),
+            ),
+            const SizedBox(width: 4),
+            Icon(Icons.chevron_right, color: Colors.grey.shade400),
+          ],
+        ),
+      );
+    }
+
     final color = balance.theyOweMe ? Colors.green.shade700 : Colors.red.shade700;
     final label = balance.theyOweMe ? 'owes you' : 'you owe';
+
+    String subtitleText = label;
+    if (balance.oldestShareDate != null) {
+      final days = DateTime.now().difference(balance.oldestShareDate!).inDays;
+      subtitleText = '$label · ${days}d';
+    }
 
     return ListTile(
       onTap: () {
@@ -258,7 +391,7 @@ class _BalanceTile extends StatelessWidget {
         child: Text(initial, style: const TextStyle(color: _primary, fontWeight: FontWeight.bold)),
       ),
       title: Text(name, style: const TextStyle(fontWeight: FontWeight.w500)),
-      subtitle: Text(label, style: TextStyle(fontSize: 12, color: color)),
+      subtitle: Text(subtitleText, style: TextStyle(fontSize: 12, color: color)),
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
         children: [

@@ -12,6 +12,7 @@ import '../../providers/expense_provider.dart';
 import '../../providers/home_provider.dart';
 import '../../providers/ledger_provider.dart';
 import '../../providers/tags_provider.dart';
+import '../../repositories/contacts_repository.dart';
 
 final _currencyFmt = NumberFormat.currency(locale: 'en_IN', symbol: '₹');
 String _fmt(double v) => _currencyFmt.format(v);
@@ -121,6 +122,7 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
       builder: (_) =>
           _SinglePickerSheet(title: 'Paid by', participants: _all(contacts), selected: _paidBy),
     );
+    ref.invalidate(contactsProvider);
     if (selected != null) {
       setState(() {
         _paidBy = selected;
@@ -139,6 +141,7 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
       builder: (_) =>
           _MultiPickerSheet(title: 'Split with', participants: _all(contacts), selected: _splitWith),
     );
+    ref.invalidate(contactsProvider);
     if (selected != null) setState(() => _splitWith = selected);
   }
 
@@ -482,6 +485,7 @@ class _SplitScreenState extends ConsumerState<_SplitScreen> {
         if (_notesController.text.trim().isNotEmpty)
           'notes': _notesController.text.trim(),
       });
+      ref.invalidate(sharesWithContextProvider);
       ref.invalidate(homeDataProvider);
       ref.invalidate(ledgerEntriesProvider);
       ref.invalidate(contactLedgerProvider);
@@ -694,22 +698,10 @@ class _SplitScreenState extends ConsumerState<_SplitScreen> {
             ],
 
             const SizedBox(height: 24),
-            Row(
-              children: [
-                OutlinedButton.icon(
-                  onPressed: () => setState(() => _showNotes = !_showNotes),
-                  icon: const Icon(Icons.notes, size: 18),
-                  label: Text(_showNotes ? 'Hide notes' : 'Notes'),
-                ),
-                const SizedBox(width: 12),
-                OutlinedButton.icon(
-                  onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('Coming soon')),
-                  ),
-                  icon: const Icon(Icons.receipt_outlined, size: 18),
-                  label: const Text('Receipt'),
-                ),
-              ],
+            OutlinedButton.icon(
+              onPressed: () => setState(() => _showNotes = !_showNotes),
+              icon: const Icon(Icons.notes, size: 18),
+              label: Text(_showNotes ? 'Hide notes' : 'Notes'),
             ),
           ],
         ),
@@ -852,7 +844,7 @@ class _ParticipantRow extends StatelessWidget {
   }
 }
 
-class _SinglePickerSheet extends StatelessWidget {
+class _SinglePickerSheet extends StatefulWidget {
   const _SinglePickerSheet({
     required this.title,
     required this.participants,
@@ -864,6 +856,66 @@ class _SinglePickerSheet extends StatelessWidget {
   final _Participant? selected;
 
   @override
+  State<_SinglePickerSheet> createState() => _SinglePickerSheetState();
+}
+
+class _SinglePickerSheetState extends State<_SinglePickerSheet> {
+  late List<_Participant> _participants;
+
+  @override
+  void initState() {
+    super.initState();
+    _participants = List.of(widget.participants);
+  }
+
+  Future<void> _addNewContact() async {
+    final nameController = TextEditingController();
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          title: const Text('New contact'),
+          content: TextField(
+            controller: nameController,
+            autofocus: true,
+            decoration: const InputDecoration(hintText: 'Name'),
+            onChanged: (_) => setDialogState(() {}),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(false),
+              child: const Text('Cancel'),
+            ),
+            TextButton(
+              onPressed: nameController.text.trim().isEmpty
+                  ? null
+                  : () => Navigator.of(ctx).pop(true),
+              child: const Text('Add'),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    if (confirmed != true || !mounted) return;
+    final name = nameController.text.trim();
+    if (name.isEmpty) return;
+
+    try {
+      final contact = await ContactsRepository()
+          .addContact(displayName: name, phoneNumber: null);
+      final newParticipant = _Participant(label: name, contactId: contact.id);
+      setState(() => _participants.add(newParticipant));
+      if (mounted) Navigator.of(context).pop(newParticipant);
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('Failed to add contact: $e')));
+      }
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
     return SafeArea(
       child: Column(
@@ -871,18 +923,24 @@ class _SinglePickerSheet extends StatelessWidget {
         children: [
           Padding(
             padding: const EdgeInsets.all(16),
-            child: Text(title,
+            child: Text(widget.title,
                 style: const TextStyle(
                     fontSize: 18, fontWeight: FontWeight.bold)),
           ),
           const Divider(height: 1),
-          ...participants.map((p) => ListTile(
+          ..._participants.map((p) => ListTile(
                 title: Text(p.label),
-                trailing: selected == p
+                trailing: widget.selected == p
                     ? const Icon(Icons.check, color: _primary)
                     : null,
                 onTap: () => Navigator.of(context).pop(p),
               )),
+          ListTile(
+            leading: const Icon(Icons.person_add_outlined, color: _primary),
+            title: const Text('Add new contact',
+                style: TextStyle(color: _primary)),
+            onTap: _addNewContact,
+          ),
           const SizedBox(height: 8),
         ],
       ),
@@ -907,11 +965,62 @@ class _MultiPickerSheet extends StatefulWidget {
 
 class _MultiPickerSheetState extends State<_MultiPickerSheet> {
   late List<_Participant> _selected;
+  late List<_Participant> _participants;
 
   @override
   void initState() {
     super.initState();
     _selected = List.of(widget.selected);
+    _participants = List.of(widget.participants);
+  }
+
+  Future<void> _addNewContact() async {
+    final nameController = TextEditingController();
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          title: const Text('New contact'),
+          content: TextField(
+            controller: nameController,
+            autofocus: true,
+            decoration: const InputDecoration(hintText: 'Name'),
+            onChanged: (_) => setDialogState(() {}),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(false),
+              child: const Text('Cancel'),
+            ),
+            TextButton(
+              onPressed: nameController.text.trim().isEmpty
+                  ? null
+                  : () => Navigator.of(ctx).pop(true),
+              child: const Text('Add'),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    if (confirmed != true || !mounted) return;
+    final name = nameController.text.trim();
+    if (name.isEmpty) return;
+
+    try {
+      final contact = await ContactsRepository()
+          .addContact(displayName: name, phoneNumber: null);
+      final newParticipant = _Participant(label: name, contactId: contact.id);
+      setState(() {
+        _participants.add(newParticipant);
+        _selected.add(newParticipant);
+      });
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('Failed to add contact: $e')));
+      }
+    }
   }
 
   @override
@@ -947,21 +1056,30 @@ class _MultiPickerSheetState extends State<_MultiPickerSheet> {
             Expanded(
               child: ListView(
                 controller: scrollController,
-                children: widget.participants.map((p) {
-                  final checked = _selected.contains(p);
-                  return CheckboxListTile(
-                    value: checked,
-                    title: Text(p.label),
-                    activeColor: _primary,
-                    onChanged: (_) => setState(() {
-                      if (checked) {
-                        _selected.remove(p);
-                      } else {
-                        _selected.add(p);
-                      }
-                    }),
-                  );
-                }).toList(),
+                children: [
+                  ..._participants.map((p) {
+                    final checked = _selected.contains(p);
+                    return CheckboxListTile(
+                      value: checked,
+                      title: Text(p.label),
+                      activeColor: _primary,
+                      onChanged: (_) => setState(() {
+                        if (checked) {
+                          _selected.remove(p);
+                        } else {
+                          _selected.add(p);
+                        }
+                      }),
+                    );
+                  }),
+                  ListTile(
+                    leading: const Icon(Icons.person_add_outlined,
+                        color: _primary),
+                    title: const Text('Add new contact',
+                        style: TextStyle(color: _primary)),
+                    onTap: _addNewContact,
+                  ),
+                ],
               ),
             ),
           ],

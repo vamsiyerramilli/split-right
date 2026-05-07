@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../models/contact.dart';
 import '../../providers/contact_provider.dart';
+import 'import_contacts_screen.dart';
 
 class ContactsScreen extends ConsumerWidget {
   const ContactsScreen({super.key});
@@ -18,6 +19,13 @@ class ContactsScreen extends ConsumerWidget {
       appBar: AppBar(
         title: const Text('Contacts'),
         actions: [
+          IconButton(
+            icon: const Icon(Icons.upload_outlined),
+            tooltip: 'Import from phone',
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const ImportContactsScreen()),
+            ),
+          ),
           IconButton(
             icon: const Icon(Icons.add),
             tooltip: 'Add contact',

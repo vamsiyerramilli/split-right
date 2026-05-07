@@ -5,6 +5,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../core/supabase/client.dart';
+import '../../providers/home_provider.dart';
+import '../../providers/ledger_provider.dart';
 import '../../repositories/auth_repository.dart';
 import '../../repositories/push_notification_repository.dart';
 import '../../screens/account/account_screen.dart';
@@ -29,21 +32,57 @@ import '../../screens/settlement/record_settlement_screen.dart';
 
 // ── Bottom-nav shell ──────────────────────────────────────────────────────────
 
-class _AppShell extends StatefulWidget {
+class _AppShell extends ConsumerStatefulWidget {
   const _AppShell({required this.child});
   final Widget child;
 
   @override
-  State<_AppShell> createState() => _AppShellState();
+  ConsumerState<_AppShell> createState() => _AppShellState();
 }
 
-class _AppShellState extends State<_AppShell> {
+class _AppShellState extends ConsumerState<_AppShell> {
   static const _primary = Color(0xFFFF850F);
+
+  RealtimeChannel? _ledgerChannel;
 
   @override
   void initState() {
     super.initState();
     _setupNotificationHandlers();
+    _setupRealtimeSubscription();
+  }
+
+  void _setupRealtimeSubscription() {
+    final myId = supabase.auth.currentUser?.id;
+    if (myId == null) return;
+
+    _ledgerChannel = supabase
+        .channel('ledger-$myId')
+        .onPostgresChanges(
+          event: PostgresChangeEvent.insert,
+          schema: 'public',
+          table: 'ledger_entries',
+          filter: PostgresChangeFilter(
+            type: PostgresChangeFilterType.eq,
+            column: 'to_user_id',
+            value: myId,
+          ),
+          callback: (_) => _refreshHomeData(),
+        )
+        .subscribe();
+  }
+
+  void _refreshHomeData() {
+    if (!mounted) return;
+    ref.invalidate(sharesWithContextProvider);
+    ref.invalidate(homeDataProvider);
+    ref.invalidate(ledgerEntriesProvider);
+  }
+
+  @override
+  void dispose() {
+    _ledgerChannel?.unsubscribe();
+    super.dispose();
   }
 
   void _setupNotificationHandlers() {
@@ -248,6 +287,8 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: '/settle',
+        redirect: (context, state) =>
+            state.extra is SettlementContext ? null : '/',
         builder: (context, state) => RecordSettlementScreen(
           context: state.extra as SettlementContext,
         ),

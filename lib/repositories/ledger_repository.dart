@@ -405,6 +405,8 @@ class LedgerRepository {
 
   /// Per-person net balance from shares.
   /// Positive = they owe me. Negative = I owe them.
+  /// Also populates [BalanceSummary.oldestShareDate] with the oldest
+  /// outstanding expense date for each active person.
   static List<BalanceSummary> computeBalancesFromShares(
     List<ShareWithContext> shares,
     String myUserId,
@@ -412,6 +414,8 @@ class LedgerRepository {
   ) {
     final Map<String, double> contactNet = {};
     final Map<String, double> userNet = {};
+    final Map<String, DateTime> contactOldest = {};
+    final Map<String, DateTime> userOldest = {};
 
     for (final s in shares) {
       final outstanding = s.outstanding;
@@ -420,21 +424,37 @@ class LedgerRepository {
       if (s.payerUserId == myUserId) {
         // Participant owes me.
         if (s.participantContactId != null) {
-          contactNet[s.participantContactId!] =
-              (contactNet[s.participantContactId!] ?? 0) + outstanding;
+          final id = s.participantContactId!;
+          contactNet[id] = (contactNet[id] ?? 0) + outstanding;
+          if (contactOldest[id] == null ||
+              s.expenseDate.isBefore(contactOldest[id]!)) {
+            contactOldest[id] = s.expenseDate;
+          }
         } else if (s.participantUserId != null &&
             s.participantUserId != myUserId) {
-          userNet[s.participantUserId!] =
-              (userNet[s.participantUserId!] ?? 0) + outstanding;
+          final id = s.participantUserId!;
+          userNet[id] = (userNet[id] ?? 0) + outstanding;
+          if (userOldest[id] == null ||
+              s.expenseDate.isBefore(userOldest[id]!)) {
+            userOldest[id] = s.expenseDate;
+          }
         }
       } else if (s.participantUserId == myUserId) {
         // I owe the payer.
         if (s.payerContactId != null) {
-          contactNet[s.payerContactId!] =
-              (contactNet[s.payerContactId!] ?? 0) - outstanding;
+          final id = s.payerContactId!;
+          contactNet[id] = (contactNet[id] ?? 0) - outstanding;
+          if (contactOldest[id] == null ||
+              s.expenseDate.isBefore(contactOldest[id]!)) {
+            contactOldest[id] = s.expenseDate;
+          }
         } else if (s.payerUserId != null) {
-          userNet[s.payerUserId!] =
-              (userNet[s.payerUserId!] ?? 0) - outstanding;
+          final id = s.payerUserId!;
+          userNet[id] = (userNet[id] ?? 0) - outstanding;
+          if (userOldest[id] == null ||
+              s.expenseDate.isBefore(userOldest[id]!)) {
+            userOldest[id] = s.expenseDate;
+          }
         }
       }
     }
@@ -454,6 +474,7 @@ class LedgerRepository {
         contactId: kv.key,
         displayName: contact?.resolvedName ?? 'Unknown',
         netBalance: kv.value,
+        oldestShareDate: contactOldest[kv.key],
       ));
     }
 
@@ -465,10 +486,104 @@ class LedgerRepository {
         contactId: contact?.id,
         displayName: contact?.resolvedName ?? 'Unknown user',
         netBalance: kv.value,
+        oldestShareDate: userOldest[kv.key],
       ));
     }
 
     summaries.sort((a, b) => b.absBalance.compareTo(a.absBalance));
+    return summaries;
+  }
+
+  /// People who appear in any share but whose net outstanding is < 0.01 —
+  /// i.e. fully settled contacts/users.
+  ///
+  /// Active people (returned by [computeBalancesFromShares]) are excluded.
+  static List<BalanceSummary> computeSettledBalancesFromShares(
+    List<ShareWithContext> shares,
+    String myUserId,
+    List<Contact> contacts,
+  ) {
+    // Collect all contact/user IDs seen in any share involving me.
+    final Set<String> allContactIds = {};
+    final Set<String> allUserIds = {};
+
+    for (final s in shares) {
+      if (s.payerUserId == myUserId) {
+        if (s.participantContactId != null) {
+          allContactIds.add(s.participantContactId!);
+        } else if (s.participantUserId != null &&
+            s.participantUserId != myUserId) {
+          allUserIds.add(s.participantUserId!);
+        }
+      } else if (s.participantUserId == myUserId) {
+        if (s.payerContactId != null) {
+          allContactIds.add(s.payerContactId!);
+        } else if (s.payerUserId != null) {
+          allUserIds.add(s.payerUserId!);
+        }
+      }
+    }
+
+    // Compute net outstanding for all seen people.
+    final Map<String, double> contactNet = {};
+    final Map<String, double> userNet = {};
+
+    for (final s in shares) {
+      final outstanding = s.outstanding;
+      if (outstanding < 0.01) continue;
+
+      if (s.payerUserId == myUserId) {
+        if (s.participantContactId != null) {
+          final id = s.participantContactId!;
+          contactNet[id] = (contactNet[id] ?? 0) + outstanding;
+        } else if (s.participantUserId != null &&
+            s.participantUserId != myUserId) {
+          final id = s.participantUserId!;
+          userNet[id] = (userNet[id] ?? 0) + outstanding;
+        }
+      } else if (s.participantUserId == myUserId) {
+        if (s.payerContactId != null) {
+          final id = s.payerContactId!;
+          contactNet[id] = (contactNet[id] ?? 0) - outstanding;
+        } else if (s.payerUserId != null) {
+          final id = s.payerUserId!;
+          userNet[id] = (userNet[id] ?? 0) - outstanding;
+        }
+      }
+    }
+
+    final contactById = {for (final c in contacts) c.id: c};
+    final linkedContactByUserId = {
+      for (final c in contacts)
+        if (c.linkedUserId != null) c.linkedUserId!: c,
+    };
+
+    final summaries = <BalanceSummary>[];
+
+    // Contact IDs that are seen but not active (net < 0.01).
+    for (final id in allContactIds) {
+      if ((contactNet[id] ?? 0).abs() >= 0.01) continue;
+      final contact = contactById[id];
+      summaries.add(BalanceSummary(
+        contactId: id,
+        displayName: contact?.resolvedName ?? 'Unknown',
+        netBalance: 0,
+      ));
+    }
+
+    // User IDs that are seen but not active.
+    for (final id in allUserIds) {
+      if ((userNet[id] ?? 0).abs() >= 0.01) continue;
+      final contact = linkedContactByUserId[id];
+      summaries.add(BalanceSummary(
+        userId: id,
+        contactId: contact?.id,
+        displayName: contact?.resolvedName ?? 'Unknown user',
+        netBalance: 0,
+      ));
+    }
+
+    summaries.sort((a, b) => a.displayName.compareTo(b.displayName));
     return summaries;
   }
 

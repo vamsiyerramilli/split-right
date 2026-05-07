@@ -24,9 +24,11 @@ class HomeData {
     required this.totalNet,
     required this.totalOwedToMe,
     required this.totalIOwe,
+    this.settledBalances = const [],
   });
 
   final List<BalanceSummary> balances;
+  final List<BalanceSummary> settledBalances;
   final List<TagBalance> tagBalances;
   final double totalOwedToMe;
   final double totalIOwe;
@@ -48,6 +50,8 @@ final homeDataProvider = FutureProvider<HomeData>((ref) async {
 
   final balances =
       LedgerRepository.computeBalancesFromShares(shares, myId, contacts);
+  final settledBalances =
+      LedgerRepository.computeSettledBalancesFromShares(shares, myId, contacts);
   final tagNetMap = LedgerRepository.computeTagBalancesFromShares(shares, myId);
 
   // Fetch tag names for any tags with outstanding balance
@@ -77,6 +81,7 @@ final homeDataProvider = FutureProvider<HomeData>((ref) async {
 
   return HomeData(
     balances: balances,
+    settledBalances: settledBalances,
     tagBalances: tagBalances,
     totalOwedToMe: owedToMe,
     totalIOwe: iOwe,

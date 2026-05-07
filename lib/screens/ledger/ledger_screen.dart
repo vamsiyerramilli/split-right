@@ -95,11 +95,27 @@ List<_LedgerRow> _buildRows(List<LedgerEntry> entries, String myId) {
   return [...expenseRows, ...nonExpense]..sort((a, b) => b.date.compareTo(a.date));
 }
 
-class LedgerScreen extends ConsumerWidget {
+class LedgerScreen extends ConsumerStatefulWidget {
   const LedgerScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<LedgerScreen> createState() => _LedgerScreenState();
+}
+
+class _LedgerScreenState extends ConsumerState<LedgerScreen> {
+  String? _selectedTag; // null = "All"
+
+  static Map<DateTime, List<_LedgerRow>> _groupByDate(List<_LedgerRow> rows) {
+    final groups = <DateTime, List<_LedgerRow>>{};
+    for (final r in rows) {
+      final day = DateTime(r.date.year, r.date.month, r.date.day);
+      groups.putIfAbsent(day, () => []).add(r);
+    }
+    return groups;
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final ledgerAsync = ref.watch(ledgerEntriesProvider);
     final myId = supabase.auth.currentUser?.id ?? '';
 
@@ -134,40 +150,85 @@ class LedgerScreen extends ConsumerWidget {
             return const _EmptyLedger();
           }
 
-          final groups = _groupByDate(rows);
-          final dates = groups.keys.toList()..sort((a, b) => b.compareTo(a));
+          final tagNames = rows
+              .map((r) => r.tagName)
+              .whereType<String>()
+              .toSet()
+              .toList()
+            ..sort();
 
-          final items = <Object>[];
-          for (final date in dates) {
-            items.add(date);
-            items.addAll(groups[date]!);
+          final filteredRows = _selectedTag == null
+              ? rows
+              : rows.where((r) => r.tagName == _selectedTag).toList();
+
+          Widget listContent;
+          if (filteredRows.isEmpty) {
+            listContent = const Center(child: Text('No entries for this tag'));
+          } else {
+            final groups = _groupByDate(filteredRows);
+            final dates = groups.keys.toList()..sort((a, b) => b.compareTo(a));
+
+            final items = <Object>[];
+            for (final date in dates) {
+              items.add(date);
+              items.addAll(groups[date]!);
+            }
+
+            listContent = RefreshIndicator(
+              color: _primary,
+              onRefresh: () => ref.refresh(ledgerEntriesProvider.future),
+              child: ListView.builder(
+                physics: const AlwaysScrollableScrollPhysics(),
+                itemCount: items.length,
+                itemBuilder: (context, i) {
+                  final item = items[i];
+                  if (item is DateTime) return _DateHeader(date: item);
+                  return _RowTile(row: item as _LedgerRow);
+                },
+              ),
+            );
           }
 
-          return RefreshIndicator(
-            color: _primary,
-            onRefresh: () => ref.refresh(ledgerEntriesProvider.future),
-            child: ListView.builder(
-              physics: const AlwaysScrollableScrollPhysics(),
-              itemCount: items.length,
-              itemBuilder: (context, i) {
-                final item = items[i];
-                if (item is DateTime) return _DateHeader(date: item);
-                return _RowTile(row: item as _LedgerRow);
-              },
-            ),
+          return Column(
+            children: [
+              if (tagNames.isNotEmpty)
+                SizedBox(
+                  height: 48,
+                  child: ListView(
+                    scrollDirection: Axis.horizontal,
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 12, vertical: 8),
+                    children: [
+                      FilterChip(
+                        label: const Text('All'),
+                        selected: _selectedTag == null,
+                        onSelected: (_) =>
+                            setState(() => _selectedTag = null),
+                        selectedColor: _primary.withValues(alpha: 0.15),
+                        checkmarkColor: _primary,
+                      ),
+                      const SizedBox(width: 8),
+                      ...tagNames.map((tag) => Padding(
+                            padding: const EdgeInsets.only(right: 8),
+                            child: FilterChip(
+                              label: Text(tag),
+                              selected: _selectedTag == tag,
+                              onSelected: (_) =>
+                                  setState(() => _selectedTag = tag),
+                              selectedColor:
+                                  _primary.withValues(alpha: 0.15),
+                              checkmarkColor: _primary,
+                            ),
+                          )),
+                    ],
+                  ),
+                ),
+              Expanded(child: listContent),
+            ],
           );
         },
       ),
     );
-  }
-
-  static Map<DateTime, List<_LedgerRow>> _groupByDate(List<_LedgerRow> rows) {
-    final groups = <DateTime, List<_LedgerRow>>{};
-    for (final r in rows) {
-      final day = DateTime(r.date.year, r.date.month, r.date.day);
-      groups.putIfAbsent(day, () => []).add(r);
-    }
-    return groups;
   }
 }
 
