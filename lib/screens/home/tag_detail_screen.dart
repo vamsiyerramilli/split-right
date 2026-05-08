@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import '../../core/supabase/client.dart';
+import '../../core/theme/theme.dart';
 import '../../models/balance_summary.dart';
 import '../../models/expense.dart';
 import '../../models/settlement_context.dart';
@@ -111,7 +112,7 @@ class _TagBalanceHeader extends StatelessWidget {
     if (tagBalance == null || tagBalance!.absBalance < 0.01) {
       return Container(
         width: double.infinity,
-        color: Color(0xFFE8F5E9),
+        color: AppColors.highlights,
         padding: const EdgeInsets.symmetric(vertical: 20),
         child: Column(
           children: [
@@ -135,7 +136,7 @@ class _TagBalanceHeader extends StatelessWidget {
 
     return Container(
       width: double.infinity,
-      color: const Color(0xFFFAEFC8),
+      color: AppColors.highlights,
       padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
       child: Column(
         children: [
@@ -171,13 +172,13 @@ class _MemberTile extends StatelessWidget {
     return ListTile(
       onTap: onTap,
       leading: CircleAvatar(
-        backgroundColor: _primary.withValues(alpha: 0.15),
+        backgroundColor: AppColors.highlights,
         child: Text(
           member.displayName.isNotEmpty
               ? member.displayName[0].toUpperCase()
               : '?',
           style: const TextStyle(
-              color: _primary, fontWeight: FontWeight.bold),
+              color: AppColors.primary, fontWeight: FontWeight.bold),
         ),
       ),
       title:
@@ -445,8 +446,8 @@ class _SettlementSheetState extends ConsumerState<_SettlementSheet> {
                   child: ElevatedButton(
                     onPressed: _confirming ? null : _confirm,
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: _primary,
-                      foregroundColor: Colors.white,
+                      backgroundColor: AppColors.primary,
+                      foregroundColor: AppColors.textOnDark,
                       minimumSize: const Size.fromHeight(48),
                       shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(10)),
@@ -482,8 +483,8 @@ class _ExpenseRow extends StatelessWidget {
     return ListTile(
       onTap: () => context.push('/expense/${expense.id}'),
       leading: CircleAvatar(
-        backgroundColor: _primary.withValues(alpha: 0.1),
-        child: const Icon(Icons.receipt_outlined, color: _primary, size: 20),
+        backgroundColor: AppColors.highlights,
+        child: const Icon(Icons.receipt_outlined, color: AppColors.primary, size: 20),
       ),
       title: Text(expense.title,
           style: const TextStyle(fontWeight: FontWeight.w500)),

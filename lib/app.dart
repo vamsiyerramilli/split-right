@@ -21,8 +21,14 @@ class SplitRightApp extends ConsumerWidget {
         colorScheme: ColorScheme.fromSeed(
           seedColor: AppColors.primary,
           brightness: Brightness.light,
-        ).copyWith(surface: AppColors.surface),
+        ).copyWith(
+          surface: AppColors.surface,
+          onSurface: AppColors.generalText,
+        ),
         scaffoldBackgroundColor: AppColors.surface,
+        navigationBarTheme: const NavigationBarThemeData(
+          indicatorColor: AppColors.highlights,
+        ),
         useMaterial3: true,
       ),
       darkTheme: ThemeData(

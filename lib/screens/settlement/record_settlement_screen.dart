@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import '../../core/supabase/client.dart';
+import '../../core/theme/theme.dart';
 import '../../models/balance_summary.dart';
 import '../../models/settlement_context.dart';
 import '../../providers/home_provider.dart';
@@ -146,7 +147,7 @@ class _RecordSettlementScreenState
               width: double.infinity,
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
-                color: const Color(0xFFFAEFC8),
+                color: AppColors.highlights,
                 borderRadius: BorderRadius.circular(12),
                 border: Border.all(color: const Color(0xFFE0D8D0)),
               ),
@@ -268,8 +269,8 @@ class _RecordSettlementScreenState
         child: ElevatedButton(
           onPressed: _canSubmit ? _submit : null,
           style: ElevatedButton.styleFrom(
-            backgroundColor: _primary,
-            foregroundColor: Colors.white,
+            backgroundColor: AppColors.primary,
+            foregroundColor: AppColors.textOnDark,
             minimumSize: const Size.fromHeight(52),
             shape:
                 RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),

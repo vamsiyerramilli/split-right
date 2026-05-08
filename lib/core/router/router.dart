@@ -124,7 +124,7 @@ class _AppShellState extends ConsumerState<_AppShell> {
         child: const Icon(Icons.add),
       ),
       bottomNavigationBar: NavigationBar(
-        backgroundColor: const Color(0xFFFAEFC8),
+        backgroundColor: const Color(0xFFFEFBF0),
         selectedIndex: currentIndex,
         onDestinationSelected: (i) {
           if (i == 0) context.go('/');

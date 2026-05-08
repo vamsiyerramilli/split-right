@@ -13,7 +13,7 @@ class Skeleton extends StatelessWidget {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final base = isDark ? const Color(0xFF2A2A2A) : const Color(0xFFE8DFC8);
-    final highlight = isDark ? const Color(0xFF3A3A3A) : const Color(0xFFFAEFC8);
+    final highlight = isDark ? const Color(0xFF3A3A3A) : const Color(0xFFFEFBF0);
 
     return Shimmer.fromColors(
       baseColor: base,

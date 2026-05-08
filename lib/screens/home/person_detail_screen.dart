@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import '../../core/supabase/client.dart';
+import '../../core/theme/theme.dart';
 import '../../core/widgets/skeleton.dart';
 import '../../models/balance_summary.dart';
 import '../../models/ledger_entry.dart';
@@ -161,7 +162,7 @@ class _BalanceHeader extends StatelessWidget {
     if (balance == null || balance!.absBalance < 0.01) {
       return Container(
         width: double.infinity,
-        color: Color(0xFFE8F5E9),
+        color: AppColors.highlights,
         padding: const EdgeInsets.symmetric(vertical: 20),
         child: Column(
           children: [
@@ -184,7 +185,7 @@ class _BalanceHeader extends StatelessWidget {
 
     return Container(
       width: double.infinity,
-      color: const Color(0xFFFAEFC8),
+      color: AppColors.highlights,
       padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
       child: Column(
         children: [

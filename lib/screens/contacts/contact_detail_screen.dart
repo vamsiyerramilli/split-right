@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/theme/theme.dart';
 import '../../models/contact.dart';
 import '../../providers/contact_provider.dart';
 
@@ -481,7 +482,7 @@ class _ContactDetailScreenState
                   labelText: 'User ID (temporary)',
                   hintText: 'Enter the user\'s UUID',
                   filled: true,
-                  fillColor: const Color(0xFFFAEFC8),
+                  fillColor: AppColors.highlights,
                   contentPadding: const EdgeInsets.symmetric(
                       horizontal: 12, vertical: 12),
                   border: OutlineInputBorder(
@@ -517,11 +518,11 @@ class _ContactDetailScreenState
                   onPressed:
                       _linking ? null : () => _linkContact(contact),
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF61428A),
-                    foregroundColor: Colors.white,
+                    backgroundColor: AppColors.primary,
+                    foregroundColor: AppColors.textOnDark,
                     disabledBackgroundColor:
-                        const Color(0xFF61428A).withValues(alpha: 0.4),
-                    disabledForegroundColor: Colors.white,
+                        AppColors.primary.withValues(alpha: 0.4),
+                    disabledForegroundColor: AppColors.textOnDark,
                     elevation: 0,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(10),

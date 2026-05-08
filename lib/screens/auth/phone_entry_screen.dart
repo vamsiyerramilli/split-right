@@ -62,7 +62,7 @@ class _PhoneEntryScreenState extends ConsumerState<PhoneEntryScreen> {
     final isValid = _controller.text.trim().length == 10;
 
     return Scaffold(
-      backgroundColor: const Color(0xFFFAEFC8),
+      backgroundColor: const Color(0xFFFEFBF0),
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 40),

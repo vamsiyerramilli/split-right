@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/theme/theme.dart';
 import '../../models/contact.dart';
 import '../../providers/contact_provider.dart';
 import 'import_contacts_screen.dart';
@@ -112,8 +113,6 @@ class _ContactTile extends StatelessWidget {
   final VoidCallback onTap;
   final VoidCallback onDelete;
 
-  static const _primary = Color(0xFF61428A);
-
   @override
   Widget build(BuildContext context) {
     final resolvedName = contact.resolvedName;
@@ -138,8 +137,8 @@ class _ContactTile extends StatelessWidget {
       child: ListTile(
         onTap: onTap,
         leading: CircleAvatar(
-          backgroundColor: _primary,
-          foregroundColor: Colors.white,
+          backgroundColor: AppColors.highlights,
+          foregroundColor: AppColors.primary,
           child: Text(
             initial,
             style: const TextStyle(fontWeight: FontWeight.bold),
@@ -182,9 +181,9 @@ class _ContactTile extends StatelessWidget {
           padding:
               const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
           decoration: BoxDecoration(
-            color: Color(0xFFE8F5E9),
+            color: AppColors.highlights,
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: Color(0xFF8EC491)),
+            border: Border.all(color: AppColors.primary),
           ),
           child: Text(
             'Linked',

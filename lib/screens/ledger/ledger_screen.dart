@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import '../../core/supabase/client.dart';
+import '../../core/theme/theme.dart';
 import '../../core/widgets/skeleton.dart';
 import '../../models/ledger_entry.dart';
 import '../../providers/ledger_provider.dart';
@@ -204,8 +205,14 @@ class _LedgerScreenState extends ConsumerState<LedgerScreen> {
                         selected: _selectedTag == null,
                         onSelected: (_) =>
                             setState(() => _selectedTag = null),
-                        selectedColor: _primary.withValues(alpha: 0.15),
-                        checkmarkColor: _primary,
+                        selectedColor: AppColors.primary,
+                        checkmarkColor: AppColors.textOnDark,
+                        backgroundColor: AppColors.highlights,
+                        labelStyle: TextStyle(
+                          color: _selectedTag == null
+                              ? AppColors.textOnDark
+                              : AppColors.generalText,
+                        ),
                       ),
                       const SizedBox(width: 8),
                       ...tagNames.map((tag) => Padding(
@@ -215,9 +222,14 @@ class _LedgerScreenState extends ConsumerState<LedgerScreen> {
                               selected: _selectedTag == tag,
                               onSelected: (_) =>
                                   setState(() => _selectedTag = tag),
-                              selectedColor:
-                                  _primary.withValues(alpha: 0.15),
-                              checkmarkColor: _primary,
+                              selectedColor: AppColors.primary,
+                              checkmarkColor: AppColors.textOnDark,
+                              backgroundColor: AppColors.highlights,
+                              labelStyle: TextStyle(
+                                color: _selectedTag == tag
+                                    ? AppColors.textOnDark
+                                    : AppColors.generalText,
+                              ),
                             ),
                           )),
                     ],
@@ -260,7 +272,7 @@ class _DateHeader extends StatelessWidget {
         style: TextStyle(
           fontSize: 12,
           fontWeight: FontWeight.w600,
-          color: Colors.grey.shade600,
+          color: AppColors.generalText,
           letterSpacing: 0.5,
         ),
       ),

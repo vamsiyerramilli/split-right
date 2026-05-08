@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
+import '../../core/theme/theme.dart';
 import '../../core/widgets/skeleton.dart';
 import '../../models/balance_summary.dart';
 import '../../providers/home_provider.dart';
@@ -79,7 +80,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                         style: Theme.of(context)
                             .textTheme
                             .titleSmall
-                            ?.copyWith(color: Colors.grey.shade600, letterSpacing: 0.5),
+                            ?.copyWith(color: AppColors.generalText, letterSpacing: 0.5),
                       ),
                     ),
                   ),
@@ -99,7 +100,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                           alignment: Alignment.centerLeft,
                           child: TextButton(
                             style: TextButton.styleFrom(
-                              foregroundColor: Colors.grey.shade600,
+                              foregroundColor: AppColors.primary,
                               padding: EdgeInsets.zero,
                               minimumSize: Size.zero,
                               tapTargetSize: MaterialTapTargetSize.shrinkWrap,
@@ -129,7 +130,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                               style: Theme.of(context)
                                   .textTheme
                                   .titleSmall
-                                  ?.copyWith(color: Colors.grey.shade600, letterSpacing: 0.5),
+                                  ?.copyWith(color: AppColors.generalText, letterSpacing: 0.5),
                             ),
                             const SizedBox(width: 4),
                             Icon(
@@ -137,7 +138,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                   ? Icons.expand_less
                                   : Icons.expand_more,
                               size: 18,
-                              color: Colors.grey.shade600,
+                              color: AppColors.generalText,
                             ),
                           ],
                         ),
@@ -166,7 +167,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                         style: Theme.of(context)
                             .textTheme
                             .titleSmall
-                            ?.copyWith(color: Colors.grey.shade600, letterSpacing: 0.5),
+                            ?.copyWith(color: AppColors.generalText, letterSpacing: 0.5),
                       ),
                     ),
                   ),
@@ -186,7 +187,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                           alignment: Alignment.centerLeft,
                           child: TextButton(
                             style: TextButton.styleFrom(
-                              foregroundColor: Colors.grey.shade600,
+                              foregroundColor: AppColors.primary,
                               padding: EdgeInsets.zero,
                               minimumSize: Size.zero,
                               tapTargetSize: MaterialTapTargetSize.shrinkWrap,
@@ -210,84 +211,40 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
 // ── Summary cards ─────────────────────────────────────────────────────────────
 
-class _SummaryCards extends StatefulWidget {
+class _SummaryCards extends StatelessWidget {
   const _SummaryCards({required this.data});
   final HomeData data;
 
   @override
-  State<_SummaryCards> createState() => _SummaryCardsState();
-}
-
-class _SummaryCardsState extends State<_SummaryCards> {
-  int _page = 0;
-  final _controller = PageController();
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) {
-    final cards = [
-      _CardData(
-        label: 'Net balance',
-        amount: widget.data.totalNet,
-        forceColor: widget.data.totalNet == 0
-            ? Colors.white
-            : widget.data.totalNet > 0
-                ? Color(0xFFE8F5E9)
-                : Color(0xFFFCECEB),
-        amountColor: widget.data.totalNet == 0
-            ? Colors.white
-            : widget.data.totalNet > 0
-                ? Color(0xFFB8DDBA)
-                : Color(0xFFF0B0AD),
-      ),
-      _CardData(
-        label: 'You owe',
-        amount: widget.data.totalIOwe,
-        forceColor: Color(0xFFFCECEB),
-        amountColor: Color(0xFFF0B0AD),
-      ),
-      _CardData(
-        label: 'Owed to you',
-        amount: widget.data.totalOwedToMe,
-        forceColor: Color(0xFFE8F5E9),
-        amountColor: Color(0xFFB8DDBA),
-      ),
-    ];
+    final w = MediaQuery.sizeOf(context).width;
+    final gap = w * 0.075;
 
-    return Container(
-      color: _primary,
-      padding: const EdgeInsets.fromLTRB(0, 16, 0, 20),
-      child: Column(
+    return Padding(
+      padding: EdgeInsets.symmetric(horizontal: gap, vertical: 16),
+      child: Row(
         children: [
-          SizedBox(
-            height: 120,
-            child: PageView.builder(
-              controller: _controller,
-              itemCount: cards.length,
-              onPageChanged: (i) => setState(() => _page = i),
-              itemBuilder: (context, i) => _SummaryCard(data: cards[i]),
+          Expanded(
+            child: _SummaryCard(
+              label: 'Net balance',
+              amount: data.totalNet,
+              borderColor: AppColors.generalText,
             ),
           ),
-          const SizedBox(height: 12),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: List.generate(
-              cards.length,
-              (i) => AnimatedContainer(
-                duration: const Duration(milliseconds: 200),
-                margin: const EdgeInsets.symmetric(horizontal: 3),
-                width: _page == i ? 16 : 6,
-                height: 6,
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: _page == i ? 1 : 0.4),
-                  borderRadius: BorderRadius.circular(3),
-                ),
-              ),
+          SizedBox(width: gap),
+          Expanded(
+            child: _SummaryCard(
+              label: 'You owe',
+              amount: data.totalIOwe,
+              borderColor: AppColors.negative,
+            ),
+          ),
+          SizedBox(width: gap),
+          Expanded(
+            child: _SummaryCard(
+              label: 'Owed to you',
+              amount: data.totalOwedToMe,
+              borderColor: AppColors.positive,
             ),
           ),
         ],
@@ -296,36 +253,46 @@ class _SummaryCardsState extends State<_SummaryCards> {
   }
 }
 
-class _CardData {
-  _CardData({required this.label, required this.amount, required this.forceColor, required this.amountColor});
+class _SummaryCard extends StatelessWidget {
+  const _SummaryCard({
+    required this.label,
+    required this.amount,
+    required this.borderColor,
+  });
   final String label;
   final double amount;
-  final Color forceColor;
-  final Color amountColor;
-}
-
-class _SummaryCard extends StatelessWidget {
-  const _SummaryCard({required this.data});
-  final _CardData data;
+  final Color borderColor;
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 20),
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 8),
+      decoration: BoxDecoration(
+        color: AppColors.highlights,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: borderColor, width: 1.5),
+      ),
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           Text(
-            data.label,
-            style: const TextStyle(color: Colors.white70, fontSize: 14),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            _fmt(data.amount.abs()),
+            label,
+            textAlign: TextAlign.center,
             style: const TextStyle(
-              color: Colors.white,
-              fontSize: 38,
-              fontWeight: FontWeight.bold,
+              fontSize: 12,
+              color: AppColors.generalText,
+            ),
+          ),
+          const SizedBox(height: 6),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              _fmt(amount.abs()),
+              style: const TextStyle(
+                fontSize: 22,
+                fontWeight: FontWeight.bold,
+                color: AppColors.generalText,
+              ),
             ),
           ),
         ],
@@ -387,8 +354,8 @@ class _BalanceTile extends StatelessWidget {
         if (id != null) context.push('/person/$id');
       },
       leading: CircleAvatar(
-        backgroundColor: _primary.withValues(alpha: 0.15),
-        child: Text(initial, style: const TextStyle(color: _primary, fontWeight: FontWeight.bold)),
+        backgroundColor: AppColors.highlights,
+        child: Text(initial, style: const TextStyle(color: AppColors.primary, fontWeight: FontWeight.bold)),
       ),
       title: Text(name, style: const TextStyle(fontWeight: FontWeight.w500)),
       subtitle: Text(subtitleText, style: TextStyle(fontSize: 12, color: color)),
@@ -425,8 +392,8 @@ class _TagBalanceTile extends StatelessWidget {
     return ListTile(
       onTap: () => context.push('/tag/${tagBalance.tagId}'),
       leading: CircleAvatar(
-        backgroundColor: _primary.withValues(alpha: 0.15),
-        child: const Icon(Icons.label_outline, color: _primary, size: 20),
+        backgroundColor: AppColors.highlights,
+        child: const Icon(Icons.label_outline, color: AppColors.primary, size: 20),
       ),
       title: Text(tagBalance.tagName, style: const TextStyle(fontWeight: FontWeight.w500)),
       subtitle: Text(label, style: TextStyle(fontSize: 12, color: color)),
