@@ -10,7 +10,7 @@ import '../../providers/ledger_provider.dart';
 
 final _currencyFmt = NumberFormat.currency(locale: 'en_IN', symbol: '₹');
 String _fmt(double v) => _currencyFmt.format(v);
-const _primary = Color(0xFFFF850F);
+const _primary = Color(0xFF61428A);
 
 // One display row in the ledger — either an aggregated expense or a
 // settlement/write-off.
@@ -130,7 +130,7 @@ class _LedgerScreenState extends ConsumerState<LedgerScreen> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(Icons.error_outline, size: 48, color: Colors.red),
+              const Icon(Icons.error_outline, size: 48, color: Color(0xFFD45248)),
               const SizedBox(height: 12),
               Text('Failed to load', style: Theme.of(context).textTheme.titleMedium),
               const SizedBox(height: 20),
@@ -300,7 +300,7 @@ class _RowTile extends StatelessWidget {
       );
     }
 
-    final color = row.iOwe ? Colors.red.shade700 : Colors.green.shade700;
+    final color = row.iOwe ? Color(0xFFD45248) : Color(0xFF5A9E5D);
     final sign = row.iOwe ? '−' : '+';
     final subtitleParts = [
       row.iOwe ? 'You owe' : 'Owed to you',

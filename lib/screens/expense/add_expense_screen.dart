@@ -17,7 +17,7 @@ import '../../repositories/contacts_repository.dart';
 final _currencyFmt = NumberFormat.currency(locale: 'en_IN', symbol: '₹');
 String _fmt(double v) => _currencyFmt.format(v);
 
-const _primary = Color(0xFFFF850F);
+const _primary = Color(0xFF61428A);
 
 // ── Participant model ─────────────────────────────────────────────────────────
 
@@ -631,14 +631,14 @@ class _SplitScreenState extends ConsumerState<_SplitScreen> {
                 padding:
                     const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                 decoration: BoxDecoration(
-                  color: Colors.red.shade50,
-                  border: Border.all(color: Colors.red.shade200),
+                  color: Color(0xFFFCECEB),
+                  border: Border.all(color: Color(0xFFF0B0AD)),
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Row(
                   children: [
                     Icon(Icons.warning_amber_rounded,
-                        color: Colors.red.shade700, size: 18),
+                        color: Color(0xFFD45248), size: 18),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
@@ -647,7 +647,7 @@ class _SplitScreenState extends ConsumerState<_SplitScreen> {
                             : _splitMode == 'percentage'
                                 ? '${_unassigned.abs().toStringAsFixed(1)}% unassigned'
                                 : '${_fmt(_unassigned.abs())} unassigned',
-                        style: TextStyle(color: Colors.red.shade700),
+                        style: TextStyle(color: Color(0xFFD45248)),
                       ),
                     ),
                     if (_splitMode != 'shares')

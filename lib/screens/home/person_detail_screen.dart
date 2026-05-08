@@ -14,7 +14,7 @@ import '../../providers/ledger_provider.dart';
 
 final _currencyFmt = NumberFormat.currency(locale: 'en_IN', symbol: '₹');
 String _fmt(double v) => _currencyFmt.format(v);
-const _primary = Color(0xFFFF850F);
+const _primary = Color(0xFF61428A);
 
 class PersonDetailScreen extends ConsumerWidget {
   const PersonDetailScreen({super.key, required this.personId});
@@ -64,7 +64,7 @@ class PersonDetailScreen extends ConsumerWidget {
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Icon(Icons.error_outline, size: 48, color: Colors.red),
+                      const Icon(Icons.error_outline, size: 48, color: Color(0xFFD45248)),
                       const SizedBox(height: 12),
                       Text('Failed to load', style: Theme.of(context).textTheme.titleMedium),
                       const SizedBox(height: 20),
@@ -161,15 +161,15 @@ class _BalanceHeader extends StatelessWidget {
     if (balance == null || balance!.absBalance < 0.01) {
       return Container(
         width: double.infinity,
-        color: Colors.green.shade50,
+        color: Color(0xFFE8F5E9),
         padding: const EdgeInsets.symmetric(vertical: 20),
         child: Column(
           children: [
-            Icon(Icons.check_circle_outline, color: Colors.green.shade600, size: 32),
+            Icon(Icons.check_circle_outline, color: Color(0xFF5A9E5D), size: 32),
             const SizedBox(height: 6),
             Text(
               'All settled up with $displayName',
-              style: TextStyle(color: Colors.green.shade700, fontWeight: FontWeight.w500),
+              style: TextStyle(color: Color(0xFF5A9E5D), fontWeight: FontWeight.w500),
             ),
           ],
         ),
@@ -177,14 +177,14 @@ class _BalanceHeader extends StatelessWidget {
     }
 
     final b = balance!;
-    final labelColor = b.theyOweMe ? Colors.green.shade700 : Colors.red.shade700;
+    final labelColor = b.theyOweMe ? Color(0xFF5A9E5D) : Color(0xFFD45248);
     final message = b.theyOweMe
         ? '$displayName owes you'
         : 'You owe $displayName';
 
     return Container(
       width: double.infinity,
-      color: const Color(0xFFFFF8F0),
+      color: const Color(0xFFFAEFC8),
       padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
       child: Column(
         children: [
@@ -202,7 +202,7 @@ class _BalanceHeader extends StatelessWidget {
           ElevatedButton(
             onPressed: onSettle,
             style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFFFF850F),
+              backgroundColor: const Color(0xFF61428A),
               foregroundColor: Colors.white,
               padding:
                   const EdgeInsets.symmetric(horizontal: 32, vertical: 10),
@@ -292,7 +292,7 @@ class _EntryTile extends StatelessWidget {
     }
 
     final iOwe = entry.fromUserId == myId;
-    final color = iOwe ? Colors.red.shade700 : Colors.green.shade700;
+    final color = iOwe ? Color(0xFFD45248) : Color(0xFF5A9E5D);
     final sign = iOwe ? '−' : '+';
     final title = entry.expenseTitle ?? 'Expense';
 

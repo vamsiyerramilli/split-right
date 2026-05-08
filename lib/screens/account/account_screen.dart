@@ -8,7 +8,7 @@ import '../../providers/auth_provider.dart';
 import '../../providers/theme_provider.dart';
 import '../../repositories/invite_repository.dart';
 
-const _primary = Color(0xFFFF850F);
+const _primary = Color(0xFF61428A);
 
 class AccountScreen extends ConsumerStatefulWidget {
   const AccountScreen({super.key});
@@ -166,8 +166,8 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
 
           // Sign out
           ListTile(
-            leading: const Icon(Icons.logout, color: Colors.red),
-            title: const Text('Sign out', style: TextStyle(color: Colors.red)),
+            leading: const Icon(Icons.logout, color: Color(0xFFD45248)),
+            title: const Text('Sign out', style: TextStyle(color: Color(0xFFD45248))),
             onTap: () async {
               final confirm = await showDialog<bool>(
                 context: context,
@@ -181,7 +181,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
                     TextButton(
                       onPressed: () => Navigator.of(ctx).pop(true),
                       child: const Text('Sign out',
-                          style: TextStyle(color: Colors.red)),
+                          style: TextStyle(color: Color(0xFFD45248))),
                     ),
                   ],
                 ),

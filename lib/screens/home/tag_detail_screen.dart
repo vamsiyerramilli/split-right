@@ -16,7 +16,7 @@ import '../../repositories/tags_repository.dart';
 
 final _currencyFmt = NumberFormat.currency(locale: 'en_IN', symbol: '₹');
 String _fmt(double v) => _currencyFmt.format(v);
-const _primary = Color(0xFFFF850F);
+const _primary = Color(0xFF61428A);
 
 class TagDetailScreen extends ConsumerWidget {
   const TagDetailScreen({super.key, required this.tagId});
@@ -111,17 +111,17 @@ class _TagBalanceHeader extends StatelessWidget {
     if (tagBalance == null || tagBalance!.absBalance < 0.01) {
       return Container(
         width: double.infinity,
-        color: Colors.green.shade50,
+        color: Color(0xFFE8F5E9),
         padding: const EdgeInsets.symmetric(vertical: 20),
         child: Column(
           children: [
             Icon(Icons.check_circle_outline,
-                color: Colors.green.shade600, size: 32),
+                color: Color(0xFF5A9E5D), size: 32),
             const SizedBox(height: 6),
             Text(
               'All settled up in $tagName',
               style: TextStyle(
-                  color: Colors.green.shade700, fontWeight: FontWeight.w500),
+                  color: Color(0xFF5A9E5D), fontWeight: FontWeight.w500),
             ),
           ],
         ),
@@ -130,12 +130,12 @@ class _TagBalanceHeader extends StatelessWidget {
 
     final b = tagBalance!;
     final labelColor =
-        b.theyOweMe ? Colors.green.shade700 : Colors.red.shade700;
+        b.theyOweMe ? Color(0xFF5A9E5D) : Color(0xFFD45248);
     final message = b.theyOweMe ? 'Net owed to you' : 'Net you owe';
 
     return Container(
       width: double.infinity,
-      color: const Color(0xFFFFF8F0),
+      color: const Color(0xFFFAEFC8),
       padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
       child: Column(
         children: [
@@ -165,7 +165,7 @@ class _MemberTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final color =
-        member.theyOweMe ? Colors.green.shade700 : Colors.red.shade700;
+        member.theyOweMe ? Color(0xFF5A9E5D) : Color(0xFFD45248);
     final label = member.theyOweMe ? 'owes you' : 'you owe';
 
     return ListTile(
@@ -547,7 +547,7 @@ class _ErrorRow extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.all(16),
       child: Text('Error: $message',
-          style: const TextStyle(color: Colors.red)),
+          style: const TextStyle(color: Color(0xFFD45248))),
     );
   }
 }

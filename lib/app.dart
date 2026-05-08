@@ -2,14 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'core/router/router.dart';
+import 'core/theme/theme.dart';
 import 'providers/theme_provider.dart';
 
 class SplitRightApp extends ConsumerWidget {
   const SplitRightApp({super.key});
-
-  static const _primary = Color(0xFFFF850F);
-  static const _cream = Color(0xFFFFF8F0);
-  static const _dark = Color(0xFF1A1A1A);
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -22,18 +19,18 @@ class SplitRightApp extends ConsumerWidget {
       themeMode: themeMode,
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(
-          seedColor: _primary,
+          seedColor: AppColors.primary,
           brightness: Brightness.light,
-        ).copyWith(surface: _cream),
-        scaffoldBackgroundColor: _cream,
+        ).copyWith(surface: AppColors.surface),
+        scaffoldBackgroundColor: AppColors.surface,
         useMaterial3: true,
       ),
       darkTheme: ThemeData(
         colorScheme: ColorScheme.fromSeed(
-          seedColor: _primary,
+          seedColor: AppColors.primary,
           brightness: Brightness.dark,
         ).copyWith(surface: const Color(0xFF2A2A2A)),
-        scaffoldBackgroundColor: _dark,
+        scaffoldBackgroundColor: AppColors.dark,
         useMaterial3: true,
       ),
       routerConfig: router,

@@ -10,7 +10,7 @@ import '../../providers/home_provider.dart';
 final _currencyFmt = NumberFormat.currency(locale: 'en_IN', symbol: '₹');
 String _fmt(double v) => _currencyFmt.format(v);
 
-const _primary = Color(0xFFFF850F);
+const _primary = Color(0xFF61428A);
 
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
@@ -41,7 +41,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(Icons.error_outline, size: 48, color: Colors.red),
+                const Icon(Icons.error_outline, size: 48, color: Color(0xFFD45248)),
                 const SizedBox(height: 12),
                 Text('Failed to load balances', style: Theme.of(context).textTheme.titleMedium),
                 const SizedBox(height: 8),
@@ -237,25 +237,25 @@ class _SummaryCardsState extends State<_SummaryCards> {
         forceColor: widget.data.totalNet == 0
             ? Colors.white
             : widget.data.totalNet > 0
-                ? Colors.green.shade100
-                : Colors.red.shade100,
+                ? Color(0xFFE8F5E9)
+                : Color(0xFFFCECEB),
         amountColor: widget.data.totalNet == 0
             ? Colors.white
             : widget.data.totalNet > 0
-                ? Colors.green.shade200
-                : Colors.red.shade200,
+                ? Color(0xFFB8DDBA)
+                : Color(0xFFF0B0AD),
       ),
       _CardData(
         label: 'You owe',
         amount: widget.data.totalIOwe,
-        forceColor: Colors.red.shade100,
-        amountColor: Colors.red.shade200,
+        forceColor: Color(0xFFFCECEB),
+        amountColor: Color(0xFFF0B0AD),
       ),
       _CardData(
         label: 'Owed to you',
         amount: widget.data.totalOwedToMe,
-        forceColor: Colors.green.shade100,
-        amountColor: Colors.green.shade200,
+        forceColor: Color(0xFFE8F5E9),
+        amountColor: Color(0xFFB8DDBA),
       ),
     ];
 
@@ -372,7 +372,7 @@ class _BalanceTile extends StatelessWidget {
       );
     }
 
-    final color = balance.theyOweMe ? Colors.green.shade700 : Colors.red.shade700;
+    final color = balance.theyOweMe ? Color(0xFF5A9E5D) : Color(0xFFD45248);
     final label = balance.theyOweMe ? 'owes you' : 'you owe';
 
     String subtitleText = label;
@@ -419,7 +419,7 @@ class _TagBalanceTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = tagBalance.theyOweMe ? Colors.green.shade700 : Colors.red.shade700;
+    final color = tagBalance.theyOweMe ? Color(0xFF5A9E5D) : Color(0xFFD45248);
     final label = tagBalance.theyOweMe ? 'net owed to you' : 'net you owe';
 
     return ListTile(
@@ -455,7 +455,7 @@ class _AllSettledState extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(Icons.check_circle_outline, size: 56, color: Colors.green.shade400),
+          Icon(Icons.check_circle_outline, size: 56, color: Color(0xFF5A9E5D)),
           const SizedBox(height: 12),
           Text(
             "You're all settled up",

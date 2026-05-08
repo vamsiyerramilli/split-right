@@ -13,7 +13,7 @@ import '../../providers/settlement_provider.dart';
 
 final _currencyFmt = NumberFormat.currency(locale: 'en_IN', symbol: '₹');
 String _fmt(double v) => _currencyFmt.format(v);
-const _primary = Color(0xFFFF850F);
+const _primary = Color(0xFF61428A);
 
 class RecordSettlementScreen extends ConsumerStatefulWidget {
   const RecordSettlementScreen({super.key, required this.context});
@@ -127,7 +127,7 @@ class _RecordSettlementScreenState
   Widget build(BuildContext context) {
     final name = _balance.displayName;
     final labelColor =
-        _balance.theyOweMe ? Colors.green.shade700 : Colors.red.shade700;
+        _balance.theyOweMe ? Color(0xFF5A9E5D) : Color(0xFFD45248);
     final directionLabel =
         _balance.theyOweMe ? '$name owes you' : 'You owe $name';
 
@@ -146,7 +146,7 @@ class _RecordSettlementScreenState
               width: double.infinity,
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
-                color: const Color(0xFFFFF8F0),
+                color: const Color(0xFFFAEFC8),
                 borderRadius: BorderRadius.circular(12),
                 border: Border.all(color: const Color(0xFFE0D8D0)),
               ),

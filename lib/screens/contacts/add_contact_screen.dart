@@ -20,7 +20,7 @@ class _AddContactScreenState extends ConsumerState<AddContactScreen> {
   bool _loading = false;
   String? _error;
 
-  static const _primary = Color(0xFFFF850F);
+  static const _primary = Color(0xFF61428A);
 
   @override
   void dispose() {
@@ -107,7 +107,7 @@ class _AddContactScreenState extends ConsumerState<AddContactScreen> {
                 Text(
                   _error!,
                   style: TextStyle(
-                    color: Colors.red.shade600,
+                    color: Color(0xFFD45248),
                     fontSize: 13,
                   ),
                 ),
@@ -186,7 +186,7 @@ class _AddContactScreenState extends ConsumerState<AddContactScreen> {
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: Color(0xFFFF850F), width: 1.5),
+        borderSide: const BorderSide(color: Color(0xFF61428A), width: 1.5),
       ),
     );
   }

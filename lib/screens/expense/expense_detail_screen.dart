@@ -13,7 +13,7 @@ import '../../providers/home_provider.dart';
 import '../../providers/ledger_provider.dart';
 import '../../providers/tags_provider.dart';
 
-const _primary = Color(0xFFFF850F);
+const _primary = Color(0xFF61428A);
 
 final _currencyFmt =
     NumberFormat.currency(locale: 'en_IN', symbol: '₹');
@@ -46,7 +46,7 @@ class ExpenseDetailScreen extends ConsumerWidget {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(Icons.error_outline, size: 48, color: Colors.red),
+                const Icon(Icons.error_outline, size: 48, color: Color(0xFFD45248)),
                 const SizedBox(height: 12),
                 Text('Failed to load', style: Theme.of(context).textTheme.titleMedium),
                 const SizedBox(height: 8),
@@ -83,7 +83,7 @@ class ExpenseDetailScreen extends ConsumerWidget {
                 TextButton(
                   onPressed: () => Navigator.of(ctx).pop(true),
                   style:
-                      TextButton.styleFrom(foregroundColor: Colors.red),
+                      TextButton.styleFrom(foregroundColor: Color(0xFFD45248)),
                   child: const Text('Delete'),
                 ),
               ],
