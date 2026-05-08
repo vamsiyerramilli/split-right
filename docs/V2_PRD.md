@@ -148,3 +148,4 @@ These were explicitly cut from V1 and belong in V2 planning:
 | Recurring split templates | Not in V1 scope | "Use this split again" shortcut |
 | FIFO settlement attribution | See above | Pairs with versioned shares |
 | Immutable ledger history UI | See above | Phase 10 in V1 plan, full version in V2 |
+| Receipt photo upload | No storage infrastructure in V1; button removed from add/edit expense screens | Needs Supabase Storage bucket + image picker + CDN URL on expense row |

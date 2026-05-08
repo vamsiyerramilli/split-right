@@ -509,6 +509,7 @@ class _EditSplitScreenState extends ConsumerState<_EditSplitScreen> {
         if (_notesController.text.trim().isNotEmpty)
           'notes': _notesController.text.trim(),
       });
+      ref.invalidate(sharesWithContextProvider);
       ref.invalidate(expenseDetailProvider(widget.expense.id));
       ref.invalidate(homeDataProvider);
       ref.invalidate(ledgerEntriesProvider);
@@ -729,23 +730,10 @@ class _EditSplitScreenState extends ConsumerState<_EditSplitScreen> {
             ],
 
             const SizedBox(height: 24),
-            Row(
-              children: [
-                OutlinedButton.icon(
-                  onPressed: () =>
-                      setState(() => _showNotes = !_showNotes),
-                  icon: const Icon(Icons.notes, size: 18),
-                  label: Text(_showNotes ? 'Hide notes' : 'Notes'),
-                ),
-                const SizedBox(width: 12),
-                OutlinedButton.icon(
-                  onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('Coming soon')),
-                  ),
-                  icon: const Icon(Icons.receipt_outlined, size: 18),
-                  label: const Text('Receipt'),
-                ),
-              ],
+            OutlinedButton.icon(
+              onPressed: () => setState(() => _showNotes = !_showNotes),
+              icon: const Icon(Icons.notes, size: 18),
+              label: Text(_showNotes ? 'Hide notes' : 'Notes'),
             ),
           ],
         ),

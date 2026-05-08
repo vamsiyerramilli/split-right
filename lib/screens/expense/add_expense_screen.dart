@@ -119,6 +119,7 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
   Future<void> _pickPaidBy(List<Contact> contacts) async {
     final selected = await showModalBottomSheet<_Participant>(
       context: context,
+      isScrollControlled: true,
       builder: (_) =>
           _SinglePickerSheet(title: 'Paid by', participants: _all(contacts), selected: _paidBy),
     );
@@ -251,35 +252,13 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
               contentPadding: EdgeInsets.zero,
               leading: const Icon(Icons.group_outlined),
               title: const Text('Split with'),
-              trailing: GestureDetector(
-                onTap: () => _pickSplitWith(contacts),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    if (_splitWith.isEmpty)
-                      const Text('Add people', style: TextStyle(color: _primary, fontSize: 15))
-                    else
-                      ..._splitWith.take(3).map((p) => Padding(
-                            padding: const EdgeInsets.only(left: 4),
-                            child: Chip(
-                              label: Text(p.label, style: const TextStyle(fontSize: 12)),
-                              padding: EdgeInsets.zero,
-                              visualDensity: VisualDensity.compact,
-                            ),
-                          )),
-                    if (_splitWith.length > 3)
-                      Padding(
-                        padding: const EdgeInsets.only(left: 4),
-                        child: Chip(
-                          label: Text('+${_splitWith.length - 3}',
-                              style: const TextStyle(fontSize: 12)),
-                          padding: EdgeInsets.zero,
-                          visualDensity: VisualDensity.compact,
-                        ),
-                      ),
-                    const SizedBox(width: 8),
-                    const Icon(Icons.add_circle_outline, color: _primary),
-                  ],
+              trailing: TextButton(
+                onPressed: () => _pickSplitWith(contacts),
+                child: Text(
+                  _splitWith.isEmpty
+                      ? 'Add people'
+                      : '${_splitWith.length} ${_splitWith.length == 1 ? 'person' : 'people'}',
+                  style: const TextStyle(color: _primary, fontSize: 15),
                 ),
               ),
             ),
@@ -683,7 +662,18 @@ class _SplitScreenState extends ConsumerState<_SplitScreen> {
             ],
 
             const SizedBox(height: 20),
-            _buildTagSection(allTags),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(child: _buildTagSection(allTags)),
+                const SizedBox(width: 8),
+                OutlinedButton.icon(
+                  onPressed: () => setState(() => _showNotes = !_showNotes),
+                  icon: const Icon(Icons.notes, size: 18),
+                  label: Text(_showNotes ? 'Hide notes' : 'Notes'),
+                ),
+              ],
+            ),
 
             if (_showNotes) ...[
               const SizedBox(height: 12),
@@ -696,13 +686,6 @@ class _SplitScreenState extends ConsumerState<_SplitScreen> {
                 ),
               ),
             ],
-
-            const SizedBox(height: 24),
-            OutlinedButton.icon(
-              onPressed: () => setState(() => _showNotes = !_showNotes),
-              icon: const Icon(Icons.notes, size: 18),
-              label: Text(_showNotes ? 'Hide notes' : 'Notes'),
-            ),
           ],
         ),
       ),
@@ -935,6 +918,13 @@ class _SinglePickerSheetState extends State<_SinglePickerSheet> {
               child: ListView(
                 controller: scrollController,
                 children: [
+                  ListTile(
+                    leading: const Icon(Icons.person_add_outlined, color: _primary),
+                    title: const Text('Add new contact',
+                        style: TextStyle(color: _primary)),
+                    onTap: _addNewContact,
+                  ),
+                  const Divider(height: 1),
                   ..._participants.map((p) => ListTile(
                         title: Text(p.label),
                         trailing: widget.selected == p
@@ -942,12 +932,6 @@ class _SinglePickerSheetState extends State<_SinglePickerSheet> {
                             : null,
                         onTap: () => Navigator.of(context).pop(p),
                       )),
-                  ListTile(
-                    leading: const Icon(Icons.person_add_outlined, color: _primary),
-                    title: const Text('Add new contact',
-                        style: TextStyle(color: _primary)),
-                    onTap: _addNewContact,
-                  ),
                 ],
               ),
             ),
