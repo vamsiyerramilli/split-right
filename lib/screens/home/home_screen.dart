@@ -224,27 +224,56 @@ class _SummaryCards extends StatelessWidget {
       padding: EdgeInsets.symmetric(horizontal: gap, vertical: 16),
       child: Row(
         children: [
-          Expanded(
-            child: _SummaryCard(
-              label: 'Net balance',
-              amount: data.totalNet,
-              borderColor: AppColors.generalText,
-            ),
-          ),
+          Expanded(child: _SummaryCard(label: 'Net balance', amount: data.totalNet)),
           SizedBox(width: gap),
-          Expanded(
-            child: _SummaryCard(
-              label: 'You owe',
-              amount: data.totalIOwe,
-              borderColor: AppColors.negative,
-            ),
-          ),
+          Expanded(child: _SummaryCard(label: 'You owe', amount: data.totalIOwe)),
           SizedBox(width: gap),
-          Expanded(
-            child: _SummaryCard(
-              label: 'Owed to you',
-              amount: data.totalOwedToMe,
-              borderColor: AppColors.positive,
+          Expanded(child: _SummaryCard(label: 'Owed to you', amount: data.totalOwedToMe)),
+        ],
+      ),
+    );
+  }
+}
+
+class _SummaryCard extends StatelessWidget {
+  const _SummaryCard({required this.label, required this.amount});
+  final String label;
+  final double amount;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 18, horizontal: 10),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: AppColors.highlights, width: 1.5),
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.highlights.withValues(alpha: 0.6),
+            blurRadius: 4,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Text(
+            label,
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontSize: 13, color: AppColors.generalText),
+          ),
+          const SizedBox(height: 8),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              _fmt(amount.abs()),
+              style: const TextStyle(
+                fontSize: 24,
+                fontWeight: FontWeight.bold,
+                color: AppColors.generalText,
+              ),
             ),
           ),
         ],
@@ -253,50 +282,31 @@ class _SummaryCards extends StatelessWidget {
   }
 }
 
-class _SummaryCard extends StatelessWidget {
-  const _SummaryCard({
-    required this.label,
-    required this.amount,
-    required this.borderColor,
-  });
-  final String label;
-  final double amount;
-  final Color borderColor;
+// ── Shared icon widget ────────────────────────────────────────────────────────
+
+class _TileIcon extends StatelessWidget {
+  const _TileIcon({required this.child, this.faded = false});
+  final Widget child;
+  final bool faded;
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 8),
+      width: 44,
+      height: 44,
       decoration: BoxDecoration(
-        color: AppColors.highlights,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: borderColor, width: 1.5),
+        color: faded
+            ? AppColors.highlights.withValues(alpha: 0.4)
+            : AppColors.highlights,
+        shape: BoxShape.circle,
+        border: Border.all(
+          color: faded
+              ? AppColors.primary.withValues(alpha: 0.25)
+              : AppColors.primary,
+          width: 1,
+        ),
       ),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Text(
-            label,
-            textAlign: TextAlign.center,
-            style: const TextStyle(
-              fontSize: 12,
-              color: AppColors.generalText,
-            ),
-          ),
-          const SizedBox(height: 6),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Text(
-              _fmt(amount.abs()),
-              style: const TextStyle(
-                fontSize: 22,
-                fontWeight: FontWeight.bold,
-                color: AppColors.generalText,
-              ),
-            ),
-          ),
-        ],
-      ),
+      child: Center(child: child),
     );
   }
 }
@@ -312,67 +322,99 @@ class _BalanceTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final name = balance.displayName;
     final initial = name.isNotEmpty ? name[0].toUpperCase() : '?';
+    final id = balance.contactId ?? balance.userId;
 
     if (isSettled) {
-      return ListTile(
-        onTap: () {
-          final id = balance.contactId ?? balance.userId;
-          if (id != null) context.push('/person/$id');
-        },
-        leading: CircleAvatar(
-          backgroundColor: Colors.grey.shade200,
-          child: Text(initial, style: TextStyle(color: Colors.grey.shade500, fontWeight: FontWeight.bold)),
-        ),
-        title: Text(name, style: TextStyle(fontWeight: FontWeight.w500, color: Colors.grey.shade600)),
-        subtitle: Text('settled', style: TextStyle(fontSize: 12, color: Colors.grey.shade500)),
-        trailing: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              _fmt(0),
-              style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.grey.shade500),
-            ),
-            const SizedBox(width: 4),
-            Icon(Icons.chevron_right, color: Colors.grey.shade400),
-          ],
+      return InkWell(
+        onTap: id != null ? () => context.push('/person/$id') : null,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+          child: Row(
+            children: [
+              _TileIcon(
+                faded: true,
+                child: Text(initial,
+                    style: TextStyle(
+                      color: AppColors.primary.withValues(alpha: 0.4),
+                      fontWeight: FontWeight.bold,
+                      fontSize: 16,
+                    )),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(name,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                        fontWeight: FontWeight.w500,
+                        color: AppColors.generalText.withValues(alpha: 0.5))),
+              ),
+              Icon(Icons.chevron_right, color: Colors.grey.shade300, size: 18),
+            ],
+          ),
         ),
       );
     }
 
-    final color = balance.theyOweMe ? Color(0xFF5A9E5D) : Color(0xFFD45248);
+    final color = balance.theyOweMe ? AppColors.positive : AppColors.negative;
     final label = balance.theyOweMe ? 'owes you' : 'you owe';
+    final days = balance.oldestShareDate != null
+        ? '${DateTime.now().difference(balance.oldestShareDate!).inDays}d'
+        : null;
 
-    String subtitleText = label;
-    if (balance.oldestShareDate != null) {
-      final days = DateTime.now().difference(balance.oldestShareDate!).inDays;
-      subtitleText = '$label · ${days}d';
-    }
-
-    return ListTile(
-      onTap: () {
-        final id = balance.contactId ?? balance.userId;
-        if (id != null) context.push('/person/$id');
-      },
-      leading: CircleAvatar(
-        backgroundColor: AppColors.highlights,
-        child: Text(initial, style: const TextStyle(color: AppColors.primary, fontWeight: FontWeight.bold)),
-      ),
-      title: Text(name, style: const TextStyle(fontWeight: FontWeight.w500)),
-      subtitle: Text(subtitleText, style: TextStyle(fontSize: 12, color: color)),
-      trailing: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(
-            _fmt(balance.absBalance),
-            style: TextStyle(
-              fontSize: 16,
-              fontWeight: FontWeight.bold,
-              color: color,
+    return InkWell(
+      onTap: id != null ? () => context.push('/person/$id') : null,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            _TileIcon(
+              child: Text(initial,
+                  style: const TextStyle(
+                      color: AppColors.primary,
+                      fontWeight: FontWeight.bold,
+                      fontSize: 16)),
             ),
-          ),
-          const SizedBox(width: 4),
-          const Icon(Icons.chevron_right, color: Colors.grey),
-        ],
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(name,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                          fontWeight: FontWeight.w500,
+                          color: AppColors.generalText,
+                          fontSize: 16)),
+                  if (days != null)
+                    Text(days,
+                        style: TextStyle(fontSize: 12, color: color)),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(label,
+                    style: TextStyle(
+                        fontSize: 12,
+                        color: color)),
+                Text(_fmt(balance.absBalance),
+                    style: TextStyle(
+                        fontSize: 22,
+                        fontWeight: FontWeight.bold,
+                        color: color)),
+              ],
+            ),
+            const SizedBox(width: 2),
+            Icon(Icons.chevron_right, color: Colors.grey.shade400, size: 18),
+          ],
+        ),
       ),
     );
   }
@@ -386,26 +428,47 @@ class _TagBalanceTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = tagBalance.theyOweMe ? Color(0xFF5A9E5D) : Color(0xFFD45248);
+    final color = tagBalance.theyOweMe ? AppColors.positive : AppColors.negative;
     final label = tagBalance.theyOweMe ? 'net owed to you' : 'net you owe';
 
-    return ListTile(
+    return InkWell(
       onTap: () => context.push('/tag/${tagBalance.tagId}'),
-      leading: CircleAvatar(
-        backgroundColor: AppColors.highlights,
-        child: const Icon(Icons.label_outline, color: AppColors.primary, size: 20),
-      ),
-      title: Text(tagBalance.tagName, style: const TextStyle(fontWeight: FontWeight.w500)),
-      subtitle: Text(label, style: TextStyle(fontSize: 12, color: color)),
-      trailing: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(
-            _fmt(tagBalance.absBalance),
-            style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: color),
-          ),
-          const Icon(Icons.chevron_right, color: Colors.grey, size: 18),
-        ],
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            const _TileIcon(
+              child: Icon(Icons.label_outline, color: AppColors.primary, size: 20),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(tagBalance.tagName,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                      fontWeight: FontWeight.w500,
+                      color: AppColors.generalText,
+                      fontSize: 16)),
+            ),
+            const SizedBox(width: 8),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(label,
+                    style: TextStyle(fontSize: 12, color: color)),
+                Text(_fmt(tagBalance.absBalance),
+                    style: TextStyle(
+                        fontSize: 22,
+                        fontWeight: FontWeight.bold,
+                        color: color)),
+              ],
+            ),
+            const SizedBox(width: 2),
+            Icon(Icons.chevron_right, color: Colors.grey.shade400, size: 18),
+          ],
+        ),
       ),
     );
   }

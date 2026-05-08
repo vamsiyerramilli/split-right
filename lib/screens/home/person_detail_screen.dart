@@ -178,7 +178,6 @@ class _BalanceHeader extends StatelessWidget {
     }
 
     final b = balance!;
-    final labelColor = b.theyOweMe ? Color(0xFF5A9E5D) : Color(0xFFD45248);
     final message = b.theyOweMe
         ? '$displayName owes you'
         : 'You owe $displayName';
@@ -189,7 +188,7 @@ class _BalanceHeader extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
       child: Column(
         children: [
-          Text(message, style: TextStyle(color: labelColor, fontSize: 14)),
+          Text(message, style: const TextStyle(color: AppColors.generalText, fontSize: 14)),
           const SizedBox(height: 6),
           Text(
             _fmt(b.absBalance),

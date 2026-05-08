@@ -26,6 +26,11 @@ class SplitRightApp extends ConsumerWidget {
           onSurface: AppColors.generalText,
         ),
         scaffoldBackgroundColor: AppColors.surface,
+        appBarTheme: const AppBarTheme(
+          backgroundColor: AppColors.surface,
+          surfaceTintColor: Colors.transparent,
+          scrolledUnderElevation: 0,
+        ),
         navigationBarTheme: const NavigationBarThemeData(
           indicatorColor: AppColors.highlights,
         ),
