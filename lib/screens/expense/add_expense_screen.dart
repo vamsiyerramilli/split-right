@@ -82,8 +82,9 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
       )
     ];
 
-    // Read prefill after first frame
+    // Focus amount field and apply prefill after first frame
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      _amountFocusNode.requestFocus();
       _applyPrefill();
     });
   }
@@ -380,7 +381,6 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
                               FilteringTextInputFormatter.allow(
                                   RegExp(r'^\d*\.?\d{0,2}')),
                             ],
-                            autofocus: true,
                             decoration:
                                 const InputDecoration(border: InputBorder.none),
                           ),
