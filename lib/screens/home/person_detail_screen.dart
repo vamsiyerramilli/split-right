@@ -166,11 +166,17 @@ class _BalanceHeader extends StatelessWidget {
         padding: const EdgeInsets.symmetric(vertical: 20),
         child: Column(
           children: [
-            Icon(Icons.check_circle_rounded, color: Color(0xFF5A9E5D), size: 32),
+            const Icon(Icons.check_circle_rounded, color: Color(0xFF5A9E5D), size: 32),
             const SizedBox(height: 6),
-            Text(
-              'All settled up with $displayName',
+            const Text(
+              'All settled up',
               style: TextStyle(color: Color(0xFF5A9E5D), fontWeight: FontWeight.w500),
+            ),
+            Text(
+              displayName,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(color: Color(0xFF5A9E5D), fontWeight: FontWeight.w500),
             ),
           ],
         ),
@@ -178,9 +184,7 @@ class _BalanceHeader extends StatelessWidget {
     }
 
     final b = balance!;
-    final message = b.theyOweMe
-        ? '$displayName owes you'
-        : 'You owe $displayName';
+    final directionLabel = b.theyOweMe ? 'owes you' : 'You owe';
 
     return Container(
       width: double.infinity,
@@ -188,7 +192,18 @@ class _BalanceHeader extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
       child: Column(
         children: [
-          Text(message, style: const TextStyle(color: AppColors.generalText, fontSize: 14)),
+          Text(
+            b.theyOweMe ? displayName : directionLabel,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(color: AppColors.generalText, fontSize: 14, fontWeight: FontWeight.w600),
+          ),
+          Text(
+            b.theyOweMe ? directionLabel : displayName,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(color: AppColors.generalText, fontSize: 14),
+          ),
           const SizedBox(height: 6),
           Text(
             _fmt(b.absBalance),
