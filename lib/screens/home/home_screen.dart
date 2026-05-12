@@ -19,6 +19,14 @@ import '../../providers/home_provider.dart';
 final _currencyFmt = NumberFormat.currency(locale: 'en_IN', symbol: '₹');
 String _fmt(double v) => _currencyFmt.format(v.abs());
 
+// Compact format for summary pills — rounds decimals, uses K/L suffixes.
+String _compact(double v) {
+  final abs = v.abs();
+  if (abs >= 100000) return '₹${(abs / 100000).toStringAsFixed(1)}L';
+  if (abs >= 1000) return '₹${(abs / 1000).toStringAsFixed(1)}K';
+  return '₹${abs.round()}';
+}
+
 // ── Filter enum ───────────────────────────────────────────────────────────────
 
 enum _HomeFilter { youOwe, owedToYou }
@@ -174,7 +182,7 @@ class _HomeBody extends StatelessWidget {
                   Expanded(
                     child: SummaryPill(
                       label: 'Net balance',
-                      amountText: _fmt(data.totalNet),
+                      amountText: _compact(data.totalNet),
                       selected: false,
                       amountColor: data.totalNet >= 0
                           ? AppColors.positive
@@ -191,7 +199,7 @@ class _HomeBody extends StatelessWidget {
                   Expanded(
                     child: SummaryPill(
                       label: 'You owe',
-                      amountText: _fmt(data.totalIOwe),
+                      amountText: _compact(data.totalIOwe),
                       selected: activeFilter == _HomeFilter.youOwe,
                       amountColor: AppColors.negative,
                       onTap: () => onToggleFilter(_HomeFilter.youOwe),
@@ -201,7 +209,7 @@ class _HomeBody extends StatelessWidget {
                   Expanded(
                     child: SummaryPill(
                       label: 'Owed to you',
-                      amountText: _fmt(data.totalOwedToMe),
+                      amountText: _compact(data.totalOwedToMe),
                       selected: activeFilter == _HomeFilter.owedToYou,
                       amountColor: AppColors.positive,
                       onTap: () => onToggleFilter(_HomeFilter.owedToYou),
