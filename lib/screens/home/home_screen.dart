@@ -62,7 +62,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         scrolledUnderElevation: 0,
         title: const Text(
           'SplitRight',
-          style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
+          style: TextStyle(fontSize: 24, fontWeight: FontWeight.w600, color: AppColors.primary),
         ),
         centerTitle: false,
       ),
