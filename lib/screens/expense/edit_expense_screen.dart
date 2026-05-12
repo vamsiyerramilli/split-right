@@ -288,6 +288,7 @@ class _EditStep1ScreenState extends ConsumerState<_EditStep1Screen> {
       child: GestureDetector(
         onTap: () => FocusScope.of(context).unfocus(),
         child: Scaffold(
+          backgroundColor: AppColors.surface,
           resizeToAvoidBottomInset: true,
           appBar: AppBar(
             title: const Text('Edit expense'),
@@ -1163,6 +1164,7 @@ class _EditSplitScreenState extends ConsumerState<_EditSplitScreen> {
     return GestureDetector(
       onTap: () => FocusScope.of(context).unfocus(),
       child: Scaffold(
+        backgroundColor: AppColors.surface,
         resizeToAvoidBottomInset: true,
         appBar: AppBar(title: const Text('Split')),
         body: Column(

@@ -250,7 +250,7 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
               onPressed: () => Navigator.of(ctx).pop(true),
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppColors.primary,
-                foregroundColor: Colors.white,
+                foregroundColor: AppColors.onPrimary,
               ),
               child: const Text('Continue'),
             ),
@@ -310,6 +310,7 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
       child: GestureDetector(
         onTap: () => FocusScope.of(context).unfocus(),
         child: Scaffold(
+          backgroundColor: AppColors.surface,
           resizeToAvoidBottomInset: true,
           appBar: AppBar(
             title: const Text('New expense'),
@@ -1147,6 +1148,7 @@ class _SplitScreenState extends ConsumerState<_SplitScreen> {
     return GestureDetector(
       onTap: () => FocusScope.of(context).unfocus(),
       child: Scaffold(
+        backgroundColor: AppColors.surface,
         resizeToAvoidBottomInset: true,
         appBar: AppBar(title: const Text('Split')),
         body: Column(
