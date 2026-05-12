@@ -5,6 +5,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/theme/theme.dart';
+import '../../core/widgets/v2_buttons.dart';
 import '../../providers/auth_provider.dart' show authRepositoryProvider;
 
 class OtpScreen extends ConsumerStatefulWidget {
@@ -18,7 +20,6 @@ class OtpScreen extends ConsumerStatefulWidget {
 
 class _OtpScreenState extends ConsumerState<OtpScreen> {
   static const _digitCount = 6;
-  static const _primary = Color(0xFF61428A);
   static const _resendCooldown = 30;
 
   final _controllers =
@@ -139,12 +140,12 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
     final theme = Theme.of(context);
 
     return Scaffold(
-      backgroundColor: const Color(0xFFFEFBF0),
+      backgroundColor: AppColors.surface,
       appBar: AppBar(
-        backgroundColor: const Color(0xFFFEFBF0),
+        backgroundColor: AppColors.surface,
         elevation: 0,
         leading: BackButton(
-          color: const Color(0xFF1A1A1A),
+          color: AppColors.generalText,
           onPressed: () => context.pop(),
         ),
       ),
@@ -158,18 +159,18 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
                 'Enter OTP',
                 style: theme.textTheme.headlineSmall?.copyWith(
                   fontWeight: FontWeight.bold,
-                  color: const Color(0xFF1A1A1A),
+                  color: AppColors.generalText,
                 ),
               ),
               const SizedBox(height: 8),
               Text(
                 'We sent a 6-digit code to ${widget.phone}',
                 style: theme.textTheme.bodyMedium?.copyWith(
-                  color: const Color(0x991A1A1A),
+                  color: AppColors.generalText.withValues(alpha: 0.6),
                 ),
               ),
               const SizedBox(height: 36),
-              // 6 digit boxes
+              // 6 digit boxes — structure unchanged, V2 colours applied
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: List.generate(_digitCount, (i) {
@@ -188,33 +189,41 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
                         inputFormatters: [
                           FilteringTextInputFormatter.digitsOnly,
                         ],
-                        style: theme.textTheme.headlineSmall?.copyWith(
-                          fontWeight: FontWeight.bold,
-                          color: const Color(0xFF1A1A1A),
+                        style: const TextStyle(
+                          fontSize: 20,
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.generalText,
                         ),
                         decoration: InputDecoration(
                           counterText: '',
                           filled: true,
-                          fillColor: Colors.white,
+                          fillColor: AppColors.highlights,
                           border: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(12),
                             borderSide: const BorderSide(
-                                color: Color(0xFFE0D8D0)),
+                              color: AppColors.border,
+                              width: 1,
+                            ),
                           ),
                           enabledBorder: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(12),
                             borderSide: const BorderSide(
-                                color: Color(0xFFE0D8D0)),
+                              color: AppColors.border,
+                              width: 1,
+                            ),
                           ),
                           focusedBorder: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(12),
-                            borderSide:
-                                const BorderSide(color: _primary, width: 2),
+                            borderSide: const BorderSide(
+                              color: AppColors.primary,
+                              width: 1.5,
+                            ),
                           ),
                           errorBorder: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(12),
-                            borderSide:
-                                BorderSide(color: Color(0xFFD45248)),
+                            borderSide: const BorderSide(
+                              color: AppColors.negative,
+                            ),
                           ),
                         ),
                         onChanged: (val) => _onDigitChanged(i, val),
@@ -228,63 +237,53 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
                 Text(
                   _error!,
                   style: theme.textTheme.bodySmall?.copyWith(
-                    color: Color(0xFFD45248),
+                    color: AppColors.negative,
+                  ),
+                ),
+              ],
+              const SizedBox(height: 24),
+              // Resend code
+              Center(
+                child: TextButton(
+                  onPressed: _resendSeconds == 0 ? _resend : null,
+                  child: Text(
+                    _resendSeconds > 0
+                        ? 'Resend code in ${_resendSeconds}s'
+                        : 'Resend code',
+                    style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600,
+                      color: _resendSeconds > 0
+                          ? AppColors.generalText.withValues(alpha: 0.4)
+                          : AppColors.primary,
+                    ),
+                  ),
+                ),
+              ),
+              const Spacer(),
+              SizedBox(
+                width: double.infinity,
+                child: V2PrimaryButton(
+                  label: _loading ? '' : 'Verify',
+                  onPressed: (_otp.length == _digitCount && !_loading)
+                      ? _verify
+                      : null,
+                ),
+              ),
+              if (_loading) ...[
+                const SizedBox(height: 16),
+                const Center(
+                  child: SizedBox(
+                    height: 22,
+                    width: 22,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2.5,
+                      color: AppColors.primary,
+                    ),
                   ),
                 ),
               ],
               const SizedBox(height: 32),
-              SizedBox(
-                width: double.infinity,
-                height: 52,
-                child: ElevatedButton(
-                  onPressed: (_otp.length == _digitCount && !_loading)
-                      ? _verify
-                      : null,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: _primary,
-                    foregroundColor: Colors.white,
-                    disabledBackgroundColor: _primary.withValues(alpha: 0.4),
-                    disabledForegroundColor: Colors.white,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    elevation: 0,
-                  ),
-                  child: _loading
-                      ? const SizedBox(
-                          height: 22,
-                          width: 22,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2.5,
-                            color: Colors.white,
-                          ),
-                        )
-                      : const Text(
-                          'Verify OTP',
-                          style: TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                ),
-              ),
-              const SizedBox(height: 24),
-              Center(
-                child: GestureDetector(
-                  onTap: _resendSeconds == 0 ? _resend : null,
-                  child: Text(
-                    _resendSeconds > 0
-                        ? 'Resend OTP in ${_resendSeconds}s'
-                        : 'Resend OTP',
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: _resendSeconds > 0
-                          ? const Color(0x661A1A1A)
-                          : _primary,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
-              ),
             ],
           ),
         ),

@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/theme/theme.dart';
+import '../../core/widgets/v2_buttons.dart';
+import '../../core/widgets/v2_input.dart';
 import '../../providers/auth_provider.dart';
 import '../../repositories/push_notification_repository.dart';
 
@@ -16,8 +19,6 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   final _controller = TextEditingController();
   bool _loading = false;
   String? _error;
-
-  static const _primary = Color(0xFF61428A);
 
   @override
   void initState() {
@@ -67,103 +68,64 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     final isValid = _controller.text.trim().isNotEmpty;
 
     return Scaffold(
-      backgroundColor: const Color(0xFFFEFBF0),
+      backgroundColor: AppColors.surface,
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 40),
           child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              const SizedBox(height: 32),
-              Text(
+              const SizedBox(height: 24),
+              const Text(
                 'What should we call you?',
-                style: theme.textTheme.headlineSmall?.copyWith(
-                  fontWeight: FontWeight.bold,
-                  color: const Color(0xFF1A1A1A),
+                style: TextStyle(
+                  fontSize: 18,
+                  color: AppColors.generalText,
                 ),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                'Your name is shown to friends when splitting expenses.',
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: const Color(0x991A1A1A),
-                ),
-              ),
-              const SizedBox(height: 40),
-              TextField(
-                controller: _controller,
-                textCapitalization: TextCapitalization.words,
-                style: theme.textTheme.bodyLarge?.copyWith(
-                  color: const Color(0xFF1A1A1A),
-                ),
-                decoration: InputDecoration(
-                  hintText: 'Your name',
-                  hintStyle:
-                      const TextStyle(color: Color(0x661A1A1A)),
-                  filled: true,
-                  fillColor: Colors.white,
-                  contentPadding:
-                      const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    borderSide:
-                        const BorderSide(color: Color(0xFFE0D8D0)),
-                  ),
-                  enabledBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    borderSide:
-                        const BorderSide(color: Color(0xFFE0D8D0)),
-                  ),
-                  focusedBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    borderSide:
-                        const BorderSide(color: _primary, width: 2),
-                  ),
-                  errorText: _error,
-                ),
-                onChanged: (_) => setState(() {}),
-                onSubmitted: (_) {
-                  if (isValid && !_loading) _submit();
-                },
+                textAlign: TextAlign.center,
               ),
               const SizedBox(height: 32),
+              V2Input(
+                controller: _controller,
+                label: 'Your name',
+                keyboardType: TextInputType.name,
+                onChanged: (_) => setState(() => _error = null),
+              ),
+              if (_error != null) ...[
+                const SizedBox(height: 8),
+                Text(
+                  _error!,
+                  style: const TextStyle(
+                    fontSize: 12,
+                    color: AppColors.negative,
+                  ),
+                ),
+              ],
+              const Spacer(),
               SizedBox(
                 width: double.infinity,
-                height: 52,
-                child: ElevatedButton(
+                child: V2PrimaryButton(
+                  label: _loading ? '' : 'Continue',
                   onPressed: (isValid && !_loading) ? _submit : null,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: _primary,
-                    foregroundColor: Colors.white,
-                    disabledBackgroundColor: _primary.withValues(alpha: 0.4),
-                    disabledForegroundColor: Colors.white,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    elevation: 0,
-                  ),
-                  child: _loading
-                      ? const SizedBox(
-                          height: 22,
-                          width: 22,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2.5,
-                            color: Colors.white,
-                          ),
-                        )
-                      : const Text(
-                          'Get started',
-                          style: TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
                 ),
               ),
+              if (_loading) ...[
+                const SizedBox(height: 16),
+                const Center(
+                  child: SizedBox(
+                    height: 22,
+                    width: 22,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2.5,
+                      color: AppColors.primary,
+                    ),
+                  ),
+                ),
+              ],
+              const SizedBox(height: 32),
             ],
           ),
         ),
