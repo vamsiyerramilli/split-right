@@ -5,13 +5,17 @@ import 'package:intl/intl.dart';
 
 import '../../core/supabase/client.dart';
 import '../../core/theme/theme.dart';
-import '../../core/widgets/skeleton.dart';
+import '../../core/widgets/summary_pill.dart';
+import '../../core/widgets/v2_empty_state.dart';
+import '../../core/widgets/v2_error_state.dart';
+import '../../core/widgets/v2_filter_chip.dart';
+import '../../core/widgets/v2_skeleton.dart';
+import '../../core/widgets/v2_tag_chip.dart';
 import '../../models/ledger_entry.dart';
 import '../../providers/ledger_provider.dart';
 
 final _currencyFmt = NumberFormat.currency(locale: 'en_IN', symbol: '₹');
 String _fmt(double v) => _currencyFmt.format(v);
-const _primary = Color(0xFF61428A);
 
 // One display row in the ledger — either an aggregated expense or a
 // settlement/write-off.
@@ -96,6 +100,12 @@ List<_LedgerRow> _buildRows(List<LedgerEntry> entries, String myId) {
   return [...expenseRows, ...nonExpense]..sort((a, b) => b.date.compareTo(a.date));
 }
 
+// ── Summary filter state ──────────────────────────────────────────────────────
+
+enum _SummaryFilter { none, iOwe, owedToMe }
+
+// ── Screen ────────────────────────────────────────────────────────────────────
+
 class LedgerScreen extends ConsumerStatefulWidget {
   const LedgerScreen({super.key});
 
@@ -105,6 +115,7 @@ class LedgerScreen extends ConsumerStatefulWidget {
 
 class _LedgerScreenState extends ConsumerState<LedgerScreen> {
   String? _selectedTag; // null = "All"
+  _SummaryFilter _activeFilter = _SummaryFilter.none;
 
   static Map<DateTime, List<_LedgerRow>> _groupByMonth(List<_LedgerRow> rows) {
     final groups = <DateTime, List<_LedgerRow>>{};
@@ -121,35 +132,40 @@ class _LedgerScreenState extends ConsumerState<LedgerScreen> {
     final myId = supabase.auth.currentUser?.id ?? '';
 
     return Scaffold(
+      backgroundColor: AppColors.surface,
       appBar: AppBar(
-        title: const Text('Ledger', style: TextStyle(fontWeight: FontWeight.bold)),
+        title: const Text('Ledger'),
+        backgroundColor: AppColors.surface,
+        scrolledUnderElevation: 0,
         centerTitle: false,
       ),
       body: ledgerAsync.when(
-        loading: () => const _LedgerSkeleton(),
-        error: (e, _) => Center(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(Icons.error_rounded, size: 48, color: Color(0xFFD45248)),
-              const SizedBox(height: 12),
-              Text('Failed to load', style: Theme.of(context).textTheme.titleMedium),
-              const SizedBox(height: 20),
-              ElevatedButton(
-                onPressed: () => ref.refresh(ledgerEntriesProvider),
-                style: ElevatedButton.styleFrom(
-                    backgroundColor: _primary, foregroundColor: Colors.white),
-                child: const Text('Retry'),
-              ),
-            ],
-          ),
+        loading: () => const V2SkeletonList(count: 5),
+        error: (e, _) => V2ErrorState(
+          title: "Couldn't load ledger",
+          onRetry: () => ref.refresh(ledgerEntriesProvider),
         ),
         data: (entries) {
           final rows = _buildRows(entries, myId);
 
           if (rows.isEmpty) {
-            return const _EmptyLedger();
+            return V2EmptyState(
+              icon: Icons.receipt_long_rounded,
+              title: 'No transactions yet',
+              subtitle: 'Add an expense to get started',
+              actionLabel: 'Add expense',
+              onAction: () => context.push('/expense/new'),
+            );
           }
+
+          // Compute summary totals from full rows (before tag filter)
+          final double youOweTotal = rows
+              .where((r) => !r.isSettlement && !r.isWriteOff && r.iOwe)
+              .fold(0.0, (sum, r) => sum + r.amount);
+          final double owedToYouTotal = rows
+              .where((r) => !r.isSettlement && !r.isWriteOff && !r.iOwe)
+              .fold(0.0, (sum, r) => sum + r.amount);
+          final double netBalance = owedToYouTotal - youOweTotal;
 
           final tagNames = rows
               .map((r) => r.tagName)
@@ -158,103 +174,172 @@ class _LedgerScreenState extends ConsumerState<LedgerScreen> {
               .toList()
             ..sort();
 
-          final filteredRows = _selectedTag == null
+          // Apply tag filter first
+          List<_LedgerRow> filteredRows = _selectedTag == null
               ? rows
               : rows.where((r) => r.tagName == _selectedTag).toList();
 
-          Widget listContent;
-          if (filteredRows.isEmpty) {
-            listContent = const Center(child: Text('No entries for this tag'));
-          } else {
-            final groups = _groupByMonth(filteredRows);
-            final dates = groups.keys.toList()..sort((a, b) => b.compareTo(a));
-
-            final items = <Object>[];
-            for (final date in dates) {
-              items.add(date);
-              items.addAll(groups[date]!);
-            }
-
-            listContent = RefreshIndicator(
-              color: _primary,
-              onRefresh: () => ref.refresh(ledgerEntriesProvider.future),
-              child: ListView.builder(
-                physics: const AlwaysScrollableScrollPhysics(),
-                itemCount: items.length,
-                itemBuilder: (context, i) {
-                  final item = items[i];
-                  if (item is DateTime) return _DateHeader(date: item);
-                  return _RowTile(row: item as _LedgerRow);
-                },
-              ),
-            );
+          // Apply summary pill filter on top of tag filter
+          if (_activeFilter == _SummaryFilter.iOwe) {
+            filteredRows = filteredRows.where((r) => r.iOwe).toList();
+          } else if (_activeFilter == _SummaryFilter.owedToMe) {
+            filteredRows = filteredRows
+                .where((r) => !r.iOwe && !r.isSettlement && !r.isWriteOff)
+                .toList();
           }
 
           return Column(
             children: [
+              // ── Summary bar ──────────────────────────────────────────────
+              _SummaryBar(
+                netBalance: netBalance,
+                youOweTotal: youOweTotal,
+                owedToYouTotal: owedToYouTotal,
+                activeFilter: _activeFilter,
+                onFilterChanged: (f) => setState(() => _activeFilter = f),
+              ),
+
+              // ── Filter chips ─────────────────────────────────────────────
               if (tagNames.isNotEmpty)
                 SizedBox(
                   height: 48,
                   child: ListView(
                     scrollDirection: Axis.horizontal,
                     padding: const EdgeInsets.symmetric(
-                        horizontal: 12, vertical: 8),
+                        horizontal: 16, vertical: 8),
                     children: [
-                      FilterChip(
-                        label: Text(
-                          'All',
-                          style: TextStyle(
-                            color: _selectedTag == null
-                                ? AppColors.textOnDark
-                                : AppColors.generalText,
-                            fontSize: 14,
-                          ),
-                        ),
+                      V2FilterChip(
+                        label: 'All',
                         selected: _selectedTag == null,
                         onSelected: (_) =>
                             setState(() => _selectedTag = null),
-                        selectedColor: AppColors.primary,
-                        backgroundColor: AppColors.highlights,
-                        checkmarkColor: AppColors.textOnDark,
-                        showCheckmark: false,
-                        labelPadding:
-                            const EdgeInsets.symmetric(horizontal: 2),
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 8, vertical: 0),
                       ),
                       const SizedBox(width: 8),
                       ...tagNames.map((tag) => Padding(
                             padding: const EdgeInsets.only(right: 8),
-                            child: FilterChip(
-                              label: Text(
-                                tag,
-                                style: TextStyle(
-                                  color: _selectedTag == tag
-                                      ? AppColors.textOnDark
-                                      : AppColors.generalText,
-                                  fontSize: 14,
-                                ),
-                              ),
+                            child: V2FilterChip(
+                              label: tag,
                               selected: _selectedTag == tag,
                               onSelected: (_) =>
                                   setState(() => _selectedTag = tag),
-                              selectedColor: AppColors.primary,
-                              backgroundColor: AppColors.highlights,
-                              checkmarkColor: AppColors.textOnDark,
-                              showCheckmark: false,
-                              labelPadding:
-                                  const EdgeInsets.symmetric(horizontal: 2),
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: 8, vertical: 0),
                             ),
                           )),
                     ],
                   ),
                 ),
-              Expanded(child: listContent),
+
+              // ── List ─────────────────────────────────────────────────────
+              Expanded(
+                child: _buildList(filteredRows),
+              ),
             ],
           );
         },
+      ),
+    );
+  }
+
+  Widget _buildList(List<_LedgerRow> filteredRows) {
+    if (filteredRows.isEmpty) {
+      return const Center(
+        child: Text(
+          'No entries for this filter',
+          style: TextStyle(
+            fontSize: 14,
+            color: AppColors.generalText,
+          ),
+        ),
+      );
+    }
+
+    final groups = _groupByMonth(filteredRows);
+    final dates = groups.keys.toList()..sort((a, b) => b.compareTo(a));
+
+    final items = <Object>[];
+    for (final date in dates) {
+      items.add(date);
+      items.addAll(groups[date]!);
+    }
+
+    return RefreshIndicator(
+      color: AppColors.primary,
+      onRefresh: () => ref.refresh(ledgerEntriesProvider.future),
+      child: ListView.builder(
+        physics: const AlwaysScrollableScrollPhysics(),
+        itemCount: items.length,
+        itemBuilder: (context, i) {
+          final item = items[i];
+          if (item is DateTime) return _DateHeader(date: item);
+          return _RowTile(row: item as _LedgerRow);
+        },
+      ),
+    );
+  }
+}
+
+// ── Summary bar ───────────────────────────────────────────────────────────────
+
+class _SummaryBar extends StatelessWidget {
+  const _SummaryBar({
+    required this.netBalance,
+    required this.youOweTotal,
+    required this.owedToYouTotal,
+    required this.activeFilter,
+    required this.onFilterChanged,
+  });
+
+  final double netBalance;
+  final double youOweTotal;
+  final double owedToYouTotal;
+  final _SummaryFilter activeFilter;
+  final ValueChanged<_SummaryFilter> onFilterChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final netColor = netBalance >= 0 ? AppColors.positive : AppColors.negative;
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+      child: Row(
+        children: [
+          Expanded(
+            child: SummaryPill(
+              label: 'Net balance',
+              amountText: _fmt(netBalance.abs()),
+              amountColor: netColor,
+              selected: false,
+              onTap: null,
+            ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: SummaryPill(
+              label: 'You owe',
+              amountText: _fmt(youOweTotal),
+              amountColor: AppColors.negative,
+              selected: activeFilter == _SummaryFilter.iOwe,
+              onTap: () => onFilterChanged(
+                activeFilter == _SummaryFilter.iOwe
+                    ? _SummaryFilter.none
+                    : _SummaryFilter.iOwe,
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: SummaryPill(
+              label: 'Owed to you',
+              amountText: _fmt(owedToYouTotal),
+              amountColor: AppColors.positive,
+              selected: activeFilter == _SummaryFilter.owedToMe,
+              onTap: () => onFilterChanged(
+                activeFilter == _SummaryFilter.owedToMe
+                    ? _SummaryFilter.none
+                    : _SummaryFilter.owedToMe,
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -288,7 +373,7 @@ class _DateHeader extends StatelessWidget {
   }
 }
 
-// ── Row tile ──────────────────────────────────────────────────────────────────
+// ── Icon container ────────────────────────────────────────────────────────────
 
 class _LedgerIcon extends StatelessWidget {
   const _LedgerIcon({required this.icon, required this.color});
@@ -310,198 +395,126 @@ class _LedgerIcon extends StatelessWidget {
   }
 }
 
+// ── Row tile ──────────────────────────────────────────────────────────────────
+
 class _RowTile extends StatelessWidget {
   const _RowTile({required this.row});
   final _LedgerRow row;
 
   @override
   Widget build(BuildContext context) {
-    if (row.isSettlement || row.isWriteOff) {
-      return InkWell(
+    final isExpense = !row.isSettlement && !row.isWriteOff;
+
+    final IconData icon;
+    final Color iconColor;
+    final String subtitle;
+    final Color amountColor;
+    final String amountText;
+
+    if (isExpense) {
+      icon = Icons.receipt_rounded;
+      iconColor = row.iOwe ? AppColors.negative : AppColors.positive;
+      subtitle = row.iOwe ? 'You owe' : 'Owed to you';
+      amountColor = row.iOwe ? AppColors.negative : AppColors.positive;
+      final sign = row.iOwe ? '−' : '+';
+      amountText = '$sign ${_fmt(row.amount)}';
+    } else if (row.isWriteOff) {
+      icon = Icons.do_not_disturb_rounded;
+      iconColor = AppColors.generalText;
+      subtitle = 'Forgiven';
+      amountColor = AppColors.generalText;
+      amountText = _fmt(row.amount);
+    } else {
+      // settlement
+      icon = Icons.handshake_rounded;
+      iconColor = AppColors.generalText;
+      subtitle = 'Settled';
+      amountColor = AppColors.generalText;
+      amountText = _fmt(row.amount);
+    }
+
+    return InkWell(
+      onTap: isExpense && row.expenseId != null
+          ? () => context.push('/expense/${row.expenseId}')
+          : null,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 64),
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              _LedgerIcon(
-                icon: row.isWriteOff
-                    ? Icons.do_not_disturb_rounded
-                    : Icons.handshake_rounded,
-                color: AppColors.generalText,
-              ),
+              // Left icon container
+              _LedgerIcon(icon: icon, color: iconColor),
               const SizedBox(width: 12),
+
+              // Center: title + subtitle row
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text(row.title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                            fontWeight: FontWeight.w500,
-                            fontSize: 16,
-                            color: AppColors.generalText)),
                     Text(
-                      row.isWriteOff ? 'Forgiven' : 'Settled',
+                      row.title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
-                          fontSize: 12, color: AppColors.generalText),
+                        fontSize: 17,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.generalText,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Row(
+                      children: [
+                        Text(
+                          subtitle,
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: AppColors.generalText.withValues(alpha: 0.6),
+                          ),
+                        ),
+                        if (row.tagName != null) ...[
+                          const SizedBox(width: 6),
+                          V2TagChip(
+                            tagName: row.tagName!,
+                            showRemove: false,
+                          ),
+                        ],
+                      ],
                     ),
                   ],
                 ),
               ),
               const SizedBox(width: 8),
+
+              // Right: date + amount
               Column(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text(DateFormat('d MMM').format(row.date),
-                      style: const TextStyle(
-                          fontSize: 12, color: AppColors.generalText)),
-                  Text(_fmt(row.amount),
-                      style: const TextStyle(
-                          fontSize: 20,
-                          fontWeight: FontWeight.bold,
-                          color: AppColors.generalText)),
+                  Text(
+                    DateFormat('d MMM').format(row.date),
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: AppColors.generalText.withValues(alpha: 0.6),
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    amountText,
+                    style: TextStyle(
+                      fontSize: 17,
+                      fontWeight: FontWeight.w600,
+                      color: amountColor,
+                    ),
+                  ),
                 ],
               ),
             ],
           ),
         ),
-      );
-    }
-
-    final color = row.iOwe ? AppColors.negative : AppColors.positive;
-    final sign = row.iOwe ? '−' : '+';
-
-    return InkWell(
-      onTap: row.expenseId != null
-          ? () => context.push('/expense/${row.expenseId}')
-          : null,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            _LedgerIcon(
-              icon: Icons.receipt_rounded,
-              color: color,
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(row.title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                          fontWeight: FontWeight.w500,
-                          fontSize: 16,
-                          color: AppColors.generalText)),
-                  Text(
-                    [
-                      row.iOwe ? 'You owe' : 'Owed to you',
-                      if (row.tagName != null) row.tagName!,
-                    ].join(' · '),
-                    style: TextStyle(fontSize: 12, color: color),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(width: 8),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(DateFormat('d MMM').format(row.date),
-                    style: const TextStyle(
-                        fontSize: 12, color: AppColors.generalText)),
-                Text('$sign ${_fmt(row.amount)}',
-                    style: TextStyle(
-                        fontSize: 20,
-                        fontWeight: FontWeight.bold,
-                        color: color)),
-              ],
-            ),
-          ],
-        ),
       ),
-    );
-  }
-}
-
-// ── Empty state ───────────────────────────────────────────────────────────────
-
-class _EmptyLedger extends StatelessWidget {
-  const _EmptyLedger();
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(Icons.receipt_long_rounded, size: 56, color: Colors.grey.shade400),
-          const SizedBox(height: 12),
-          Text('No transactions yet',
-              style: Theme.of(context)
-                  .textTheme
-                  .titleMedium
-                  ?.copyWith(fontWeight: FontWeight.w600)),
-          const SizedBox(height: 4),
-          Text('Add an expense to get started',
-              style: TextStyle(color: Colors.grey.shade600)),
-          const SizedBox(height: 24),
-          ElevatedButton(
-            onPressed: () => context.push('/expense/new'),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: _primary,
-              foregroundColor: Colors.white,
-            ),
-            child: const Text('Add expense'),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-// ── Ledger skeleton ───────────────────────────────────────────────────────────
-
-class _LedgerSkeleton extends StatelessWidget {
-  const _LedgerSkeleton();
-
-  @override
-  Widget build(BuildContext context) {
-    return ListView(
-      physics: const NeverScrollableScrollPhysics(),
-      children: [
-        // Date header skeleton
-        const Padding(
-          padding: EdgeInsets.fromLTRB(16, 20, 16, 6),
-          child: Skeleton(width: 80, height: 11),
-        ),
-        // 4 list tile skeletons
-        ...List.generate(
-          4,
-          (_) => const Padding(
-            padding: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-            child: Row(
-              children: [
-                Skeleton(width: 40, height: 40, borderRadius: 20),
-                SizedBox(width: 12),
-                Expanded(
-                  child: Skeleton(width: 160, height: 14),
-                ),
-                SizedBox(width: 12),
-                Skeleton(width: 70, height: 14),
-              ],
-            ),
-          ),
-        ),
-      ],
     );
   }
 }
