@@ -5,11 +5,19 @@ import 'package:intl/intl.dart';
 
 import '../../core/supabase/client.dart';
 import '../../core/theme/theme.dart';
+import '../../core/utils/tag_colour.dart';
+import '../../core/utils/tag_icon.dart';
+import '../../core/widgets/glass_container.dart';
+import '../../core/widgets/monogram_avatar.dart';
+import '../../core/widgets/v2_empty_state.dart';
+import '../../core/widgets/v2_error_state.dart';
+import '../../core/widgets/v2_skeleton.dart';
 import '../../models/balance_summary.dart';
 import '../../models/expense.dart';
 import '../../models/settlement_context.dart';
 import '../../models/tag_member_balance.dart';
 import '../../providers/contact_provider.dart';
+import '../../providers/expense_prefill_provider.dart';
 import '../../providers/home_provider.dart';
 import '../../providers/ledger_provider.dart';
 import '../../providers/tags_provider.dart';
@@ -17,7 +25,6 @@ import '../../repositories/tags_repository.dart';
 
 final _currencyFmt = NumberFormat.currency(locale: 'en_IN', symbol: '₹');
 String _fmt(double v) => _currencyFmt.format(v);
-const _primary = Color(0xFF61428A);
 
 class TagDetailScreen extends ConsumerWidget {
   const TagDetailScreen({super.key, required this.tagId});
@@ -33,11 +40,27 @@ class TagDetailScreen extends ConsumerWidget {
         .where((t) => t.tagId == tagId)
         .firstOrNull;
     final tagName = tagBalance?.tagName ?? 'Tag';
+    final tagColor = colourForTag(tagName);
 
     return Scaffold(
-      appBar: AppBar(title: Text(tagName), centerTitle: false),
+      backgroundColor: AppColors.surface,
+      appBar: AppBar(
+        title: Text(tagName, overflow: TextOverflow.ellipsis),
+        centerTitle: false,
+        backgroundColor: AppColors.surface,
+      ),
+      floatingActionButton: FloatingActionButton(
+        backgroundColor: AppColors.primary,
+        foregroundColor: Colors.white,
+        onPressed: () {
+          ref.read(expensePrefillProvider.notifier).state =
+              ExpensePrefill(prefillTagId: tagId);
+          context.push('/expense/new');
+        },
+        child: const Icon(Icons.add_rounded),
+      ),
       body: RefreshIndicator(
-        color: _primary,
+        color: AppColors.primary,
         onRefresh: () async {
           await Future.wait([
             ref.refresh(homeDataProvider.future),
@@ -48,14 +71,49 @@ class TagDetailScreen extends ConsumerWidget {
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
           children: [
-            _TagBalanceHeader(tagBalance: tagBalance, tagName: tagName),
+            // ── Balance card ──────────────────────────────────────────────
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+              child: _TagBalanceCard(
+                tagBalance: tagBalance,
+                tagName: tagName,
+                tagColor: tagColor,
+              ),
+            ),
 
-            _SectionHeader('Members'),
+            const SizedBox(height: 16),
+
+            // ── Members section ───────────────────────────────────────────
+            const Padding(
+              padding: EdgeInsets.fromLTRB(16, 0, 16, 8),
+              child: Text(
+                'Members',
+                style: TextStyle(
+                  fontSize: 17,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.generalText,
+                ),
+              ),
+            ),
+
             memberBalancesAsync.when(
-              loading: () => const _Loader(),
-              error: (e, _) => _ErrorRow('$e'),
+              loading: () => const V2SkeletonList(count: 3),
+              error: (e, _) => V2ErrorState(
+                title: "Couldn't load members",
+                onRetry: () =>
+                    ref.refresh(tagMemberBalancesProvider(tagId)),
+              ),
               data: (members) => members.isEmpty
-                  ? const _EmptyRow('All settled up')
+                  ? const Padding(
+                      padding: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                      child: Text(
+                        'All settled up',
+                        style: TextStyle(
+                          color: AppColors.positive,
+                          fontSize: 14,
+                        ),
+                      ),
+                    )
                   : Column(
                       children: members
                           .map((m) => _MemberTile(
@@ -77,14 +135,35 @@ class TagDetailScreen extends ConsumerWidget {
                     ),
             ),
 
+            // ── Simplified settlement card ─────────────────────────────────
             _SimplifiedSettlementCard(tagId: tagId),
 
-            _SectionHeader('Expenses'),
+            const SizedBox(height: 16),
+
+            // ── Expenses section ──────────────────────────────────────────
+            const Padding(
+              padding: EdgeInsets.fromLTRB(16, 0, 16, 8),
+              child: Text(
+                'Expenses',
+                style: TextStyle(
+                  fontSize: 17,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.generalText,
+                ),
+              ),
+            ),
+
             expensesAsync.when(
-              loading: () => const _Loader(),
-              error: (e, _) => _ErrorRow('$e'),
+              loading: () => const V2SkeletonList(count: 3),
+              error: (e, _) => V2ErrorState(
+                title: "Couldn't load expenses",
+                onRetry: () => ref.refresh(tagExpensesProvider(tagId)),
+              ),
               data: (expenses) => expenses.isEmpty
-                  ? const _EmptyRow('No expenses yet')
+                  ? const V2EmptyState(
+                      icon: Icons.receipt_rounded,
+                      title: 'No expenses for this tag yet',
+                    )
                   : Column(
                       children: expenses
                           .map((e) => _ExpenseRow(expense: e))
@@ -92,7 +171,7 @@ class TagDetailScreen extends ConsumerWidget {
                     ),
             ),
 
-            const SizedBox(height: 40),
+            const SizedBox(height: 80),
           ],
         ),
       ),
@@ -100,54 +179,105 @@ class TagDetailScreen extends ConsumerWidget {
   }
 }
 
-// ── Balance header ─────────────────────────────────────────────────────────────
+// ── Tag balance card ───────────────────────────────────────────────────────────
 
-class _TagBalanceHeader extends StatelessWidget {
-  const _TagBalanceHeader({required this.tagBalance, required this.tagName});
+class _TagBalanceCard extends StatelessWidget {
+  const _TagBalanceCard({
+    required this.tagBalance,
+    required this.tagName,
+    required this.tagColor,
+  });
   final TagBalance? tagBalance;
   final String tagName;
+  final Color tagColor;
 
   @override
   Widget build(BuildContext context) {
+    // State B — all settled
     if (tagBalance == null || tagBalance!.absBalance < 0.01) {
-      return Container(
-        width: double.infinity,
-        color: AppColors.highlights,
-        padding: const EdgeInsets.symmetric(vertical: 20),
-        child: Column(
+      return GlassContainer(
+        borderRadius: 16,
+        padding: const EdgeInsets.all(20),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(Icons.check_circle_rounded,
-                color: Color(0xFF5A9E5D), size: 32),
-            const SizedBox(height: 6),
-            Text(
-              'All settled up in $tagName',
+            Icon(iconForTag(tagName), size: 24, color: tagColor),
+            const SizedBox(width: 10),
+            const Icon(
+              Icons.check_circle_outline_rounded,
+              color: AppColors.positive,
+              size: 24,
+            ),
+            const SizedBox(width: 8),
+            const Text(
+              'All settled up',
               style: TextStyle(
-                  color: Color(0xFF5A9E5D), fontWeight: FontWeight.w500),
+                fontSize: 16,
+                fontWeight: FontWeight.w500,
+                color: AppColors.positive,
+              ),
             ),
           ],
         ),
       );
     }
 
+    // State A — outstanding balance
     final b = tagBalance!;
-    final labelColor =
-        b.theyOweMe ? Color(0xFF5A9E5D) : Color(0xFFD45248);
-    final message = b.theyOweMe ? 'Net owed to you' : 'Net you owe';
+    final directionLabel = b.theyOweMe ? 'Net owed to you' : 'Net you owe';
 
-    return Container(
-      width: double.infinity,
-      color: AppColors.highlights,
-      padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
-      child: Column(
+    return GlassContainer(
+      borderRadius: 16,
+      padding: const EdgeInsets.all(20),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          Text(message, style: TextStyle(color: labelColor, fontSize: 14)),
-          const SizedBox(height: 6),
+          // Tag icon
+          Container(
+            width: 36,
+            height: 36,
+            decoration: BoxDecoration(
+              color: tagColor.withValues(alpha: 0.15),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Icon(iconForTag(tagName), size: 20, color: tagColor),
+          ),
+          const SizedBox(width: 10),
+
+          // Tag name + direction label
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  tagName,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 17,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.generalText,
+                  ),
+                ),
+                Text(
+                  directionLabel,
+                  style: TextStyle(
+                    fontSize: 13,
+                    color: AppColors.generalText.withValues(alpha: 0.6),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 12),
+
+          // Amount in tag colour
           Text(
             _fmt(b.absBalance),
-            style: const TextStyle(
-              color: Color(0xFF1A1A1A),
-              fontSize: 32,
+            style: TextStyle(
+              fontSize: 26,
               fontWeight: FontWeight.bold,
+              color: tagColor,
             ),
           ),
         ],
@@ -165,37 +295,37 @@ class _MemberTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color =
-        member.theyOweMe ? Color(0xFF5A9E5D) : Color(0xFFD45248);
+    final color = member.theyOweMe ? AppColors.positive : AppColors.negative;
     final label = member.theyOweMe ? 'owes you' : 'you owe';
 
-    return ListTile(
-      onTap: onTap,
-      leading: CircleAvatar(
-        backgroundColor: AppColors.highlights,
-        child: Text(
-          member.displayName.isNotEmpty
-              ? member.displayName[0].toUpperCase()
-              : '?',
+    return SizedBox(
+      height: 64,
+      child: ListTile(
+        onTap: onTap,
+        leading: MonogramAvatar(displayName: member.displayName, size: 44),
+        title: Text(
+          member.displayName,
           style: const TextStyle(
-              color: AppColors.primary, fontWeight: FontWeight.bold),
-        ),
-      ),
-      title:
-          Text(member.displayName, style: const TextStyle(fontWeight: FontWeight.w500)),
-      subtitle:
-          Text(label, style: TextStyle(fontSize: 12, color: color)),
-      trailing: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(
-            _fmt(member.absBalance),
-            style: TextStyle(
-                fontWeight: FontWeight.bold, color: color, fontSize: 15),
+            fontSize: 17,
+            fontWeight: FontWeight.w600,
+            color: AppColors.generalText,
           ),
-          const SizedBox(width: 4),
-          const Icon(Icons.chevron_right, color: Colors.grey, size: 18),
-        ],
+        ),
+        subtitle: Text(
+          label,
+          style: TextStyle(
+            fontSize: 12,
+            color: AppColors.generalText.withValues(alpha: 0.6),
+          ),
+        ),
+        trailing: Text(
+          _fmt(member.absBalance),
+          style: TextStyle(
+            fontSize: 17,
+            fontWeight: FontWeight.w600,
+            color: color,
+          ),
+        ),
       ),
     );
   }
@@ -225,7 +355,8 @@ class _SimplifiedSettlementCardState
 
       if (transfers.isEmpty) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Nothing left to settle in this tag')),
+          const SnackBar(
+              content: Text('Nothing left to settle in this tag')),
         );
         return;
       }
@@ -260,28 +391,39 @@ class _SimplifiedSettlementCardState
   @override
   Widget build(BuildContext context) {
     return Container(
-      margin: const EdgeInsets.fromLTRB(16, 20, 16, 0),
+      margin: const EdgeInsets.fromLTRB(16, 8, 16, 0),
       decoration: BoxDecoration(
-        border: Border.all(color: const Color(0xFFE0D8D0)),
+        color: AppColors.surfaceElevated,
         borderRadius: BorderRadius.circular(12),
-        color: Colors.white,
+        border: Border.all(color: AppColors.border),
       ),
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Row(
           children: [
-            const Icon(Icons.auto_fix_high_rounded, color: _primary, size: 28),
+            const Icon(Icons.auto_fix_high_rounded,
+                color: AppColors.primary, size: 28),
             const SizedBox(width: 12),
             const Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Simplified Settlement',
-                      style: TextStyle(
-                          fontWeight: FontWeight.w600, fontSize: 15)),
+                  Text(
+                    'Simplified Settlement',
+                    style: TextStyle(
+                      fontWeight: FontWeight.w600,
+                      fontSize: 15,
+                      color: AppColors.generalText,
+                    ),
+                  ),
                   SizedBox(height: 2),
-                  Text('Settle everyone with the fewest transfers',
-                      style: TextStyle(fontSize: 12, color: Colors.grey)),
+                  Text(
+                    'Settle everyone with the fewest transfers',
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: AppColors.generalText,
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -291,12 +433,14 @@ class _SimplifiedSettlementCardState
                     width: 20,
                     height: 20,
                     child: CircularProgressIndicator(
-                        strokeWidth: 2, color: _primary),
+                        strokeWidth: 2, color: AppColors.primary),
                   )
                 : TextButton(
                     onPressed: _suggest,
-                    child: const Text('View',
-                        style: TextStyle(color: _primary)),
+                    child: const Text(
+                      'View',
+                      style: TextStyle(color: AppColors.primary),
+                    ),
                   ),
           ],
         ),
@@ -371,8 +515,8 @@ class _SettlementSheetState extends ConsumerState<_SettlementSheet> {
     };
 
     return Padding(
-      padding: EdgeInsets.only(
-          bottom: MediaQuery.of(context).viewInsets.bottom),
+      padding:
+          EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -390,11 +534,16 @@ class _SettlementSheetState extends ConsumerState<_SettlementSheet> {
             padding: EdgeInsets.symmetric(horizontal: 20),
             child: Row(
               children: [
-                Icon(Icons.auto_fix_high_rounded, color: _primary),
+                Icon(Icons.auto_fix_high_rounded, color: AppColors.primary),
                 SizedBox(width: 8),
-                Text('Suggested Settlement',
-                    style: TextStyle(
-                        fontWeight: FontWeight.bold, fontSize: 17)),
+                Text(
+                  'Suggested Settlement',
+                  style: TextStyle(
+                    fontWeight: FontWeight.bold,
+                    fontSize: 17,
+                    color: AppColors.generalText,
+                  ),
+                ),
               ],
             ),
           ),
@@ -417,12 +566,17 @@ class _SettlementSheetState extends ConsumerState<_SettlementSheet> {
             final amount = (t['amount'] as num).toDouble();
 
             return ListTile(
-              leading: const Icon(Icons.arrow_forward, color: _primary),
-              title: Text('$fromName pays $toName',
-                  style: const TextStyle(fontWeight: FontWeight.w500)),
-              trailing: Text(_fmt(amount),
-                  style: const TextStyle(
-                      fontWeight: FontWeight.bold, fontSize: 15)),
+              leading:
+                  const Icon(Icons.arrow_forward, color: AppColors.primary),
+              title: Text(
+                '$fromName pays $toName',
+                style: const TextStyle(fontWeight: FontWeight.w500),
+              ),
+              trailing: Text(
+                _fmt(amount),
+                style: const TextStyle(
+                    fontWeight: FontWeight.bold, fontSize: 15),
+              ),
             );
           }),
           const SizedBox(height: 16),
@@ -471,7 +625,7 @@ class _SettlementSheetState extends ConsumerState<_SettlementSheet> {
   }
 }
 
-// ── Expense row ───────────────────────────────────────────────────────────────
+// ── Expense row ────────────────────────────────────────────────────────────────
 
 class _ExpenseRow extends StatelessWidget {
   const _ExpenseRow({required this.expense});
@@ -480,89 +634,50 @@ class _ExpenseRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final dateFmt = DateFormat('d MMM');
-    return ListTile(
-      onTap: () => context.push('/expense/${expense.id}'),
-      leading: CircleAvatar(
-        backgroundColor: AppColors.highlights,
-        child: const Icon(Icons.receipt_rounded, color: AppColors.primary, size: 20),
-      ),
-      title: Text(expense.title,
-          style: const TextStyle(fontWeight: FontWeight.w500)),
-      subtitle: Text(dateFmt.format(expense.expenseDate),
-          style: TextStyle(fontSize: 12, color: Colors.grey.shade600)),
-      trailing: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(
-            _fmt(expense.totalAmount),
-            style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15),
+    return SizedBox(
+      height: 64,
+      child: ListTile(
+        onTap: () => context.push('/expense/${expense.id}'),
+        leading: Container(
+          width: 44,
+          height: 44,
+          decoration: BoxDecoration(
+            color: AppColors.highlights,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(
+              color: AppColors.border.withValues(alpha: 0.5),
+              width: 1,
+            ),
           ),
-          const Icon(Icons.chevron_right, color: Colors.grey, size: 18),
-        ],
-      ),
-    );
-  }
-}
-
-// ── Shared helpers ────────────────────────────────────────────────────────────
-
-class _SectionHeader extends StatelessWidget {
-  const _SectionHeader(this.title);
-  final String title;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 20, 16, 4),
-      child: Text(
-        title.toUpperCase(),
-        style: TextStyle(
-          fontSize: 12,
-          fontWeight: FontWeight.w600,
-          color: Colors.grey.shade500,
-          letterSpacing: 0.8,
+          child: const Icon(Icons.receipt_rounded,
+              color: AppColors.primary, size: 22),
+        ),
+        title: Text(
+          expense.title,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(
+            fontSize: 17,
+            fontWeight: FontWeight.w600,
+            color: AppColors.generalText,
+          ),
+        ),
+        subtitle: Text(
+          dateFmt.format(expense.expenseDate),
+          style: TextStyle(
+            fontSize: 12,
+            color: AppColors.generalText.withValues(alpha: 0.6),
+          ),
+        ),
+        trailing: Text(
+          _fmt(expense.totalAmount),
+          style: const TextStyle(
+            fontSize: 17,
+            fontWeight: FontWeight.w600,
+            color: AppColors.generalText,
+          ),
         ),
       ),
-    );
-  }
-}
-
-class _Loader extends StatelessWidget {
-  const _Loader();
-
-  @override
-  Widget build(BuildContext context) {
-    return const Padding(
-      padding: EdgeInsets.all(24),
-      child: Center(child: CircularProgressIndicator(color: _primary)),
-    );
-  }
-}
-
-class _ErrorRow extends StatelessWidget {
-  const _ErrorRow(this.message);
-  final String message;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.all(16),
-      child: Text('Error: $message',
-          style: const TextStyle(color: Color(0xFFD45248))),
-    );
-  }
-}
-
-class _EmptyRow extends StatelessWidget {
-  const _EmptyRow(this.message);
-  final String message;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.all(16),
-      child: Text(message,
-          style: TextStyle(color: Colors.grey.shade500)),
     );
   }
 }
