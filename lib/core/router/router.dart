@@ -5,12 +5,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-import '../../core/supabase/client.dart';
-import '../../providers/home_provider.dart';
-import '../../providers/ledger_provider.dart';
 import '../../repositories/auth_repository.dart';
 import '../../repositories/push_notification_repository.dart';
 import '../../screens/account/account_screen.dart';
+import '../../screens/account/change_phone_screen.dart';
 import '../../screens/account/contacts_screen.dart';
 import '../../screens/account/edit_profile_screen.dart';
 import '../../screens/account/notification_prefs_screen.dart';
@@ -19,16 +17,18 @@ import '../../screens/auth/otp_screen.dart';
 import '../../screens/auth/phone_entry_screen.dart';
 import '../../screens/auth/welcome_screen.dart';
 import '../../screens/contacts/add_contact_screen.dart';
-import '../../screens/contacts/contact_detail_screen.dart';
 import '../../screens/expense/add_expense_screen.dart';
 import '../../screens/expense/edit_expense_screen.dart';
 import '../../screens/expense/expense_detail_screen.dart';
 import '../../models/settlement_context.dart';
+import '../../screens/home/all_people_screen.dart';
+import '../../screens/home/all_tags_screen.dart';
 import '../../screens/home/home_screen.dart';
 import '../../screens/home/person_detail_screen.dart';
 import '../../screens/home/tag_detail_screen.dart';
 import '../../screens/ledger/ledger_screen.dart';
 import '../../screens/settlement/record_settlement_screen.dart';
+import '../../providers/realtime_provider.dart';
 
 // ── Bottom-nav shell ──────────────────────────────────────────────────────────
 
@@ -43,46 +43,10 @@ class _AppShell extends ConsumerStatefulWidget {
 class _AppShellState extends ConsumerState<_AppShell> {
   static const _primary = Color(0xFF61428A);
 
-  RealtimeChannel? _ledgerChannel;
-
   @override
   void initState() {
     super.initState();
     _setupNotificationHandlers();
-    _setupRealtimeSubscription();
-  }
-
-  void _setupRealtimeSubscription() {
-    final myId = supabase.auth.currentUser?.id;
-    if (myId == null) return;
-
-    _ledgerChannel = supabase
-        .channel('ledger-$myId')
-        .onPostgresChanges(
-          event: PostgresChangeEvent.insert,
-          schema: 'public',
-          table: 'ledger_entries',
-          filter: PostgresChangeFilter(
-            type: PostgresChangeFilterType.eq,
-            column: 'to_user_id',
-            value: myId,
-          ),
-          callback: (_) => _refreshHomeData(),
-        )
-        .subscribe();
-  }
-
-  void _refreshHomeData() {
-    if (!mounted) return;
-    ref.invalidate(sharesWithContextProvider);
-    ref.invalidate(homeDataProvider);
-    ref.invalidate(ledgerEntriesProvider);
-  }
-
-  @override
-  void dispose() {
-    _ledgerChannel?.unsubscribe();
-    super.dispose();
   }
 
   void _setupNotificationHandlers() {
@@ -111,6 +75,7 @@ class _AppShellState extends ConsumerState<_AppShell> {
 
   @override
   Widget build(BuildContext context) {
+    ref.watch(realtimeProvider);
     final location = GoRouterState.of(context).uri.toString();
     final currentIndex =
         location.startsWith('/ledger') ? 1 : location.startsWith('/account') ? 2 : 0;
@@ -265,10 +230,11 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: '/contacts/:id',
-        builder: (context, state) => ContactDetailScreen(
-          contactId: state.pathParameters['id']!,
-        ),
+        redirect: (_, state) => '/person/${state.pathParameters['id']}',
       ),
+      GoRoute(path: '/people/all', builder: (context, _) => const AllPeopleScreen()),
+      GoRoute(path: '/tags/all', builder: (context, _) => const AllTagsScreen()),
+      GoRoute(path: '/account/change-phone', builder: (context, _) => const ChangePhoneScreen()),
       GoRoute(
         path: '/expense/new',
         builder: (context, state) => const AddExpenseScreen(),
