@@ -437,16 +437,13 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
               ],
             ),
           ),
-          bottomNavigationBar: Padding(
-            padding: EdgeInsets.fromLTRB(
-              16,
-              8,
-              16,
-              MediaQuery.of(context).viewInsets.bottom + 20,
-            ),
-            child: V2PrimaryButton(
-              label: 'Next →',
-              onPressed: _canProceed ? _proceed : null,
+          bottomNavigationBar: SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+              child: V2PrimaryButton(
+                label: 'Next →',
+                onPressed: _canProceed ? _proceed : null,
+              ),
             ),
           ),
         ),

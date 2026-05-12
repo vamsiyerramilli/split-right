@@ -409,16 +409,13 @@ class _EditStep1ScreenState extends ConsumerState<_EditStep1Screen> {
               ],
             ),
           ),
-          bottomNavigationBar: Padding(
-            padding: EdgeInsets.fromLTRB(
-              16,
-              8,
-              16,
-              MediaQuery.of(context).viewInsets.bottom + 20,
-            ),
-            child: V2PrimaryButton(
-              label: 'Next →',
-              onPressed: _canProceed ? () => _proceed(contacts) : null,
+          bottomNavigationBar: SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+              child: V2PrimaryButton(
+                label: 'Next →',
+                onPressed: _canProceed ? () => _proceed(contacts) : null,
+              ),
             ),
           ),
         ),
