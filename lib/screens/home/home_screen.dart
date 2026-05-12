@@ -4,14 +4,34 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import '../../core/theme/theme.dart';
-import '../../core/widgets/skeleton.dart';
+import '../../core/utils/tag_colour.dart';
+import '../../core/utils/tag_icon.dart';
+import '../../core/widgets/monogram_avatar.dart';
+import '../../core/widgets/summary_pill.dart';
+import '../../core/widgets/v2_error_state.dart';
+import '../../core/widgets/v2_section_header.dart';
+import '../../core/widgets/v2_skeleton.dart';
 import '../../models/balance_summary.dart';
 import '../../providers/home_provider.dart';
 
-final _currencyFmt = NumberFormat.currency(locale: 'en_IN', symbol: '₹');
-String _fmt(double v) => _currencyFmt.format(v);
+// ── Formatters ────────────────────────────────────────────────────────────────
 
-const _primary = Color(0xFF61428A);
+final _currencyFmt = NumberFormat.currency(locale: 'en_IN', symbol: '₹');
+String _fmt(double v) => _currencyFmt.format(v.abs());
+
+// Compact format for summary pills — rounds decimals, uses K/L suffixes.
+String _compact(double v) {
+  final abs = v.abs();
+  if (abs >= 100000) return '₹${(abs / 100000).toStringAsFixed(1)}L';
+  if (abs >= 1000) return '₹${(abs / 1000).toStringAsFixed(1)}K';
+  return '₹${abs.round()}';
+}
+
+// ── Filter enum ───────────────────────────────────────────────────────────────
+
+enum _HomeFilter { youOwe, owedToYou }
+
+// ── Home Screen ───────────────────────────────────────────────────────────────
 
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
@@ -21,554 +41,729 @@ class HomeScreen extends ConsumerStatefulWidget {
 }
 
 class _HomeScreenState extends ConsumerState<HomeScreen> {
-  bool _showAllPeople = false;
-  bool _showAllTags = false;
+  _HomeFilter? _activeFilter;
   bool _showSettled = false;
+
+  void _toggleFilter(_HomeFilter filter) {
+    setState(() {
+      _activeFilter = _activeFilter == filter ? null : filter;
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
     final homeAsync = ref.watch(homeDataProvider);
 
     return Scaffold(
+      backgroundColor: AppColors.surface,
       appBar: AppBar(
-        title: const Text('SplitRight', style: TextStyle(fontWeight: FontWeight.bold)),
+        backgroundColor: AppColors.surface,
+        surfaceTintColor: Colors.transparent,
+        scrolledUnderElevation: 0,
+        title: const Text(
+          'SplitRight',
+          style: TextStyle(fontSize: 24, fontWeight: FontWeight.w600, color: AppColors.primary),
+        ),
         centerTitle: false,
       ),
+      floatingActionButton: FloatingActionButton(
+        backgroundColor: AppColors.primary,
+        foregroundColor: Colors.white,
+        onPressed: () => context.push('/expense/new'),
+        child: const Icon(Icons.add_rounded),
+      ),
       body: homeAsync.when(
-        loading: () => const _HomeScreenSkeleton(),
-        error: (e, _) => Center(
-          child: Padding(
-            padding: const EdgeInsets.all(24),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Icon(Icons.error_rounded, size: 48, color: Color(0xFFD45248)),
-                const SizedBox(height: 12),
-                Text('Failed to load balances', style: Theme.of(context).textTheme.titleMedium),
-                const SizedBox(height: 8),
-                Text('$e', textAlign: TextAlign.center, style: const TextStyle(color: Colors.grey)),
-                const SizedBox(height: 20),
-                ElevatedButton(
-                  onPressed: () => ref.refresh(homeDataProvider),
-                  style: ElevatedButton.styleFrom(backgroundColor: _primary, foregroundColor: Colors.white),
-                  child: const Text('Retry'),
-                ),
-              ],
-            ),
-          ),
+        loading: () => const _LoadingBody(),
+        error: (e, _) => V2ErrorState(
+          title: "Couldn't load your balances",
+          onRetry: () => ref.refresh(homeDataProvider),
         ),
-        data: (data) => RefreshIndicator(
-          color: _primary,
+        data: (data) => _HomeBody(
+          data: data,
+          activeFilter: _activeFilter,
+          showSettled: _showSettled,
+          onToggleFilter: _toggleFilter,
+          onToggleSettled: () => setState(() => _showSettled = !_showSettled),
           onRefresh: () => ref.refresh(homeDataProvider.future),
-          child: CustomScrollView(
-            physics: const AlwaysScrollableScrollPhysics(),
-            slivers: [
-              SliverToBoxAdapter(child: _SummaryCards(data: data)),
-              if (data.isAllSettled)
-                const SliverFillRemaining(
-                  hasScrollBody: false,
-                  child: _AllSettledState(),
-                )
-              else ...[
-                // ── People section ──────────────────────────────────────────
-                if (data.balances.isNotEmpty) ...[
-                  SliverToBoxAdapter(
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(20, 24, 20, 8),
-                      child: Text(
-                        'People',
-                        style: Theme.of(context)
-                            .textTheme
-                            .titleSmall
-                            ?.copyWith(color: AppColors.generalText, letterSpacing: 0.5),
-                      ),
-                    ),
-                  ),
-                  SliverList(
-                    delegate: SliverChildBuilderDelegate(
-                      (context, i) => _BalanceTile(balance: data.balances[i]),
-                      childCount: _showAllPeople
-                          ? data.balances.length
-                          : data.balances.length.clamp(0, 8),
-                    ),
-                  ),
-                  if (data.balances.length > 8)
-                    SliverToBoxAdapter(
-                      child: Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-                        child: Align(
-                          alignment: Alignment.centerLeft,
-                          child: TextButton(
-                            style: TextButton.styleFrom(
-                              foregroundColor: AppColors.primary,
-                              padding: EdgeInsets.zero,
-                              minimumSize: Size.zero,
-                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                              textStyle: const TextStyle(fontSize: 13),
-                            ),
-                            onPressed: () => setState(() => _showAllPeople = !_showAllPeople),
-                            child: Text(_showAllPeople
-                                ? 'Show less'
-                                : 'Show all (${data.balances.length})'),
-                          ),
-                        ),
-                      ),
-                    ),
-                ],
-
-                // ── Settled section ─────────────────────────────────────────
-                if (data.settledBalances.isNotEmpty) ...[
-                  SliverToBoxAdapter(
-                    child: InkWell(
-                      onTap: () => setState(() => _showSettled = !_showSettled),
-                      child: Padding(
-                        padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
-                        child: Row(
-                          children: [
-                            Text(
-                              'Settled (${data.settledBalances.length})',
-                              style: Theme.of(context)
-                                  .textTheme
-                                  .titleSmall
-                                  ?.copyWith(color: AppColors.generalText, letterSpacing: 0.5),
-                            ),
-                            const SizedBox(width: 4),
-                            Icon(
-                              _showSettled
-                                  ? Icons.expand_less
-                                  : Icons.expand_more,
-                              size: 18,
-                              color: AppColors.generalText,
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                  if (_showSettled)
-                    SliverList(
-                      delegate: SliverChildBuilderDelegate(
-                        (context, i) => _BalanceTile(
-                          balance: data.settledBalances[i],
-                          isSettled: true,
-                        ),
-                        childCount: data.settledBalances.length,
-                      ),
-                    ),
-                ],
-
-                // ── Tags section ────────────────────────────────────────────
-                if (data.tagBalances.isNotEmpty) ...[
-                  SliverToBoxAdapter(
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(20, 24, 20, 8),
-                      child: Text(
-                        'Tags',
-                        style: Theme.of(context)
-                            .textTheme
-                            .titleSmall
-                            ?.copyWith(color: AppColors.generalText, letterSpacing: 0.5),
-                      ),
-                    ),
-                  ),
-                  SliverList(
-                    delegate: SliverChildBuilderDelegate(
-                      (context, i) => _TagBalanceTile(tagBalance: data.tagBalances[i]),
-                      childCount: _showAllTags
-                          ? data.tagBalances.length
-                          : data.tagBalances.length.clamp(0, 4),
-                    ),
-                  ),
-                  if (data.tagBalances.length > 4)
-                    SliverToBoxAdapter(
-                      child: Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-                        child: Align(
-                          alignment: Alignment.centerLeft,
-                          child: TextButton(
-                            style: TextButton.styleFrom(
-                              foregroundColor: AppColors.primary,
-                              padding: EdgeInsets.zero,
-                              minimumSize: Size.zero,
-                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                              textStyle: const TextStyle(fontSize: 13),
-                            ),
-                            onPressed: () => setState(() => _showAllTags = !_showAllTags),
-                            child: Text(_showAllTags ? 'Show less' : 'Show all'),
-                          ),
-                        ),
-                      ),
-                    ),
-                ],
-              ],
-            ],
-          ),
         ),
       ),
     );
   }
 }
 
-// ── Summary cards ─────────────────────────────────────────────────────────────
+// ── Loading body ──────────────────────────────────────────────────────────────
 
-class _SummaryCards extends StatelessWidget {
-  const _SummaryCards({required this.data});
-  final HomeData data;
-
-  @override
-  Widget build(BuildContext context) {
-    final w = MediaQuery.sizeOf(context).width;
-    final gap = w * 0.075;
-
-    return Padding(
-      padding: EdgeInsets.symmetric(horizontal: gap, vertical: 16),
-      child: Row(
-        children: [
-          Expanded(child: _SummaryCard(label: 'Net balance', amount: data.totalNet)),
-          SizedBox(width: gap),
-          Expanded(child: _SummaryCard(label: 'You owe', amount: data.totalIOwe)),
-          SizedBox(width: gap),
-          Expanded(child: _SummaryCard(label: 'Owed to you', amount: data.totalOwedToMe)),
-        ],
-      ),
-    );
-  }
-}
-
-class _SummaryCard extends StatelessWidget {
-  const _SummaryCard({required this.label, required this.amount});
-  final String label;
-  final double amount;
+class _LoadingBody extends StatelessWidget {
+  const _LoadingBody();
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(vertical: 18, horizontal: 10),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppColors.highlights, width: 1.5),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.highlights.withValues(alpha: 0.6),
-            blurRadius: 4,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Text(
-            label,
-            textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 13, color: AppColors.generalText),
-          ),
-          const SizedBox(height: 8),
-          FittedBox(
-            fit: BoxFit.scaleDown,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const V2SkeletonList(count: 4),
+        Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child: Center(
             child: Text(
-              _fmt(amount.abs()),
-              style: const TextStyle(
-                fontSize: 24,
-                fontWeight: FontWeight.bold,
-                color: AppColors.generalText,
+              'Loading your balances...',
+              style: TextStyle(
+                fontSize: 14,
+                color: AppColors.generalText.withValues(alpha: 0.6),
               ),
             ),
           ),
+        ),
+      ],
+    );
+  }
+}
+
+// ── Home body ─────────────────────────────────────────────────────────────────
+
+class _HomeBody extends StatelessWidget {
+  const _HomeBody({
+    required this.data,
+    required this.activeFilter,
+    required this.showSettled,
+    required this.onToggleFilter,
+    required this.onToggleSettled,
+    required this.onRefresh,
+  });
+
+  final HomeData data;
+  final _HomeFilter? activeFilter;
+  final bool showSettled;
+  final ValueChanged<_HomeFilter> onToggleFilter;
+  final VoidCallback onToggleSettled;
+  final Future<void> Function() onRefresh;
+
+  /// Whether the tags section should appear first (§13.1).
+  bool get _tagsFirst => data.tagBalances.any((t) => t.netBalance.abs() >= 0.01);
+
+  List<BalanceSummary> get _filteredPeople {
+    if (activeFilter == null) return data.balances;
+    if (activeFilter == _HomeFilter.youOwe) {
+      return data.balances.where((b) => b.iOweThem).toList();
+    }
+    return data.balances.where((b) => b.theyOweMe).toList();
+  }
+
+  List<TagBalance> get _filteredTags {
+    if (activeFilter == null) return data.tagBalances;
+    if (activeFilter == _HomeFilter.youOwe) {
+      return data.tagBalances.where((t) => !t.theyOweMe).toList();
+    }
+    return data.tagBalances.where((t) => t.theyOweMe).toList();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final noContacts = data.balances.isEmpty &&
+        data.settledBalances.isEmpty &&
+        data.tagBalances.isEmpty;
+
+    final filteredPeople = _filteredPeople;
+    final filteredTags = _filteredTags;
+    final isFiltered = activeFilter != null;
+
+    return RefreshIndicator(
+      color: AppColors.primary,
+      onRefresh: onRefresh,
+      child: CustomScrollView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        slivers: [
+          // ── Summary pills ────────────────────────────────────────────────
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: SummaryPill(
+                      label: 'Net balance',
+                      amountText: _compact(data.totalNet),
+                      selected: false,
+                      amountColor: data.totalNet >= 0
+                          ? AppColors.positive
+                          : AppColors.negative,
+                      onTap: () {
+                        // Tapping Net clears active filter
+                        if (activeFilter != null) {
+                          onToggleFilter(activeFilter!); // toggle off current
+                        }
+                      },
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: SummaryPill(
+                      label: 'You owe',
+                      amountText: _compact(data.totalIOwe),
+                      selected: activeFilter == _HomeFilter.youOwe,
+                      amountColor: AppColors.negative,
+                      onTap: () => onToggleFilter(_HomeFilter.youOwe),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: SummaryPill(
+                      label: 'Owed to you',
+                      amountText: _compact(data.totalOwedToMe),
+                      selected: activeFilter == _HomeFilter.owedToYou,
+                      amountColor: AppColors.positive,
+                      onTap: () => onToggleFilter(_HomeFilter.owedToYou),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+
+          // ── All-settled banner ───────────────────────────────────────────
+          if (data.isAllSettled)
+            SliverToBoxAdapter(
+              child: Container(
+                margin: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                height: 52,
+                decoration: BoxDecoration(
+                  color: AppColors.positiveLight,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    const Icon(
+                      Icons.check_circle_outline_rounded,
+                      size: 24,
+                      color: AppColors.positive,
+                    ),
+                    const SizedBox(width: 8),
+                    Text(
+                      'All settled up!',
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w500,
+                        color: AppColors.positive,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+
+          // ── No contacts empty state ──────────────────────────────────────
+          if (noContacts) ...[
+            SliverToBoxAdapter(
+              child: V2SectionHeader(label: 'People'),
+            ),
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                child: _DashedPlaceholderTile(label: 'No contacts yet'),
+              ),
+            ),
+            SliverToBoxAdapter(
+              child: V2SectionHeader(label: 'Tags'),
+            ),
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                child: _DashedPlaceholderTile(label: 'No tags yet'),
+              ),
+            ),
+            const SliverToBoxAdapter(
+              child: Padding(
+                padding: EdgeInsets.only(top: 8),
+                child: Center(
+                  child: Text(
+                    'Add people to split expenses',
+                    style: TextStyle(
+                      fontSize: 14,
+                      color: AppColors.generalText,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ] else ...[
+            // ── Dynamic section order ────────────────────────────────────
+            if (_tagsFirst) ...[
+              ..._buildTagsSection(context, filteredTags, isFiltered),
+              ..._buildPeopleSection(
+                  context, filteredPeople, isFiltered, data.settledBalances),
+            ] else ...[
+              ..._buildPeopleSection(
+                  context, filteredPeople, isFiltered, data.settledBalances),
+              ..._buildTagsSection(context, filteredTags, isFiltered),
+            ],
+          ],
+
+          const SliverToBoxAdapter(child: SizedBox(height: 80)),
         ],
       ),
     );
   }
-}
 
-// ── Shared icon widget ────────────────────────────────────────────────────────
+  // ── People section ──────────────────────────────────────────────────────────
 
-class _TileIcon extends StatelessWidget {
-  const _TileIcon({required this.child, this.faded = false});
-  final Widget child;
-  final bool faded;
+  List<Widget> _buildPeopleSection(
+    BuildContext context,
+    List<BalanceSummary> people,
+    bool isFiltered,
+    List<BalanceSummary> settledPeople,
+  ) {
+    final show3 = people.take(3).toList();
+    final hasMore = people.length > 3;
+    final visibleSettled = isFiltered ? <BalanceSummary>[] : settledPeople;
 
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: 44,
-      height: 44,
-      decoration: BoxDecoration(
-        color: faded
-            ? AppColors.highlights.withValues(alpha: 0.4)
-            : AppColors.highlights,
-        shape: BoxShape.circle,
-        border: Border.all(
-          color: faded
-              ? AppColors.primary.withValues(alpha: 0.25)
-              : AppColors.primary,
-          width: 1,
-        ),
+    return [
+      SliverToBoxAdapter(
+        child: V2SectionHeader(label: 'People'),
       ),
-      child: Center(child: child),
-    );
+      if (people.isEmpty && !isFiltered && settledPeople.isEmpty)
+        SliverToBoxAdapter(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+            child: _DashedPlaceholderTile(label: 'No contacts yet'),
+          ),
+        )
+      else ...[
+        SliverList(
+          delegate: SliverChildBuilderDelegate(
+            (ctx, i) => _PersonTile(balance: show3[i]),
+            childCount: show3.length,
+          ),
+        ),
+        if (hasMore)
+          SliverToBoxAdapter(
+            child: _SeeAllRow(
+              label: 'See all (${people.length})',
+              onTap: () => context.push('/people/all'),
+            ),
+          ),
+        // ── Settled sub-row ────────────────────────────────────────────
+        if (visibleSettled.isNotEmpty) ...[
+          SliverToBoxAdapter(
+            child: GestureDetector(
+              onTap: onToggleSettled,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                child: Row(
+                  children: [
+                    Text(
+                      'Settled (${visibleSettled.length})',
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w500,
+                        color: AppColors.generalText.withValues(alpha: 0.6),
+                      ),
+                    ),
+                    const SizedBox(width: 4),
+                    Icon(
+                      showSettled
+                          ? Icons.keyboard_arrow_up_rounded
+                          : Icons.keyboard_arrow_down_rounded,
+                      size: 18,
+                      color: AppColors.generalText.withValues(alpha: 0.6),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          SliverToBoxAdapter(
+            child: AnimatedSize(
+              duration: const Duration(milliseconds: 300),
+              curve: Curves.easeInOutCubic,
+              child: showSettled
+                  ? Column(
+                      children: visibleSettled
+                          .map((b) => _PersonTile(balance: b, isSettled: true))
+                          .toList(),
+                    )
+                  : const SizedBox.shrink(),
+            ),
+          ),
+        ],
+      ],
+    ];
+  }
+
+  // ── Tags section ────────────────────────────────────────────────────────────
+
+  List<Widget> _buildTagsSection(
+    BuildContext context,
+    List<TagBalance> tags,
+    bool isFiltered,
+  ) {
+    final show3 = tags.take(3).toList();
+    final hasMore = tags.length > 3;
+
+    return [
+      SliverToBoxAdapter(
+        child: V2SectionHeader(label: 'Tags'),
+      ),
+      if (tags.isEmpty)
+        SliverToBoxAdapter(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+            child: _DashedPlaceholderTile(label: 'No tags yet'),
+          ),
+        )
+      else ...[
+        SliverList(
+          delegate: SliverChildBuilderDelegate(
+            (ctx, i) => _TagTile(tagBalance: show3[i]),
+            childCount: show3.length,
+          ),
+        ),
+        if (hasMore)
+          SliverToBoxAdapter(
+            child: _SeeAllRow(
+              label: 'See all (${tags.length})',
+              onTap: () => context.push('/tags/all'),
+            ),
+          ),
+      ],
+    ];
   }
 }
 
-// ── Balance tile ──────────────────────────────────────────────────────────────
+// ── Person tile ───────────────────────────────────────────────────────────────
 
-class _BalanceTile extends StatelessWidget {
-  const _BalanceTile({required this.balance, this.isSettled = false});
+class _PersonTile extends StatelessWidget {
+  const _PersonTile({required this.balance, this.isSettled = false});
   final BalanceSummary balance;
   final bool isSettled;
 
   @override
   Widget build(BuildContext context) {
-    final name = balance.displayName;
-    final initial = name.isNotEmpty ? name[0].toUpperCase() : '?';
     final id = balance.contactId ?? balance.userId;
+    final name = balance.displayName;
 
     if (isSettled) {
       return InkWell(
         onTap: id != null ? () => context.push('/person/$id') : null,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-          child: Row(
-            children: [
-              _TileIcon(
-                faded: true,
-                child: Text(initial,
-                    style: TextStyle(
-                      color: AppColors.primary.withValues(alpha: 0.4),
-                      fontWeight: FontWeight.bold,
-                      fontSize: 16,
-                    )),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Text(name,
+        child: SizedBox(
+          height: 64,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Row(
+              children: [
+                MonogramAvatar(
+                  displayName: name,
+                  size: 44,
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    name,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                        fontWeight: FontWeight.w500,
-                        color: AppColors.generalText.withValues(alpha: 0.5))),
-              ),
-              Icon(Icons.chevron_right, color: Colors.grey.shade300, size: 18),
-            ],
+                      fontSize: 17,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.generalText.withValues(alpha: 0.6),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: AppColors.positiveLight,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: const Text(
+                    'Settled',
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w500,
+                      color: AppColors.positive,
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       );
     }
 
-    final color = balance.theyOweMe ? AppColors.positive : AppColors.negative;
-    final label = balance.theyOweMe ? 'owes you' : 'you owe';
-    final days = balance.oldestShareDate != null
-        ? '${DateTime.now().difference(balance.oldestShareDate!).inDays}d'
-        : null;
+    // Outstanding tile
+    final amountColor =
+        balance.theyOweMe ? AppColors.positive : AppColors.negative;
+    final directionLabel = balance.theyOweMe ? 'owes you' : 'you owe';
+    final metaLine = _metaLine(balance);
 
     return InkWell(
       onTap: id != null ? () => context.push('/person/$id') : null,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            _TileIcon(
-              child: Text(initial,
-                  style: const TextStyle(
-                      color: AppColors.primary,
-                      fontWeight: FontWeight.bold,
-                      fontSize: 16)),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(name,
-                      maxLines: 2,
+      child: SizedBox(
+        height: 64,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              MonogramAvatar(displayName: name, size: 44),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      name,
+                      maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
-                          fontWeight: FontWeight.w500,
-                          color: AppColors.generalText,
-                          fontSize: 16)),
-                  if (days != null)
-                    Text(days,
-                        style: TextStyle(fontSize: 12, color: color)),
+                        fontSize: 17,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.generalText,
+                      ),
+                    ),
+                    if (metaLine != null) ...[
+                      const SizedBox(height: 2),
+                      Text(
+                        metaLine.text,
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: metaLine.color,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Text(
+                    directionLabel,
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: AppColors.generalText.withValues(alpha: 0.6),
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    _fmt(balance.absBalance),
+                    style: TextStyle(
+                      fontSize: 17,
+                      fontWeight: FontWeight.w600,
+                      color: amountColor,
+                    ),
+                  ),
                 ],
               ),
-            ),
-            const SizedBox(width: 8),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(label,
-                    style: TextStyle(
-                        fontSize: 12,
-                        color: color)),
-                Text(_fmt(balance.absBalance),
-                    style: TextStyle(
-                        fontSize: 22,
-                        fontWeight: FontWeight.bold,
-                        color: color)),
-              ],
-            ),
-            const SizedBox(width: 2),
-            Icon(Icons.chevron_right, color: Colors.grey.shade400, size: 18),
-          ],
+            ],
+          ),
         ),
       ),
     );
   }
+
+  _MetaLine? _metaLine(BalanceSummary balance) {
+    if (balance.oldestShareDate == null) return null;
+    final days =
+        DateTime.now().difference(balance.oldestShareDate!).inDays;
+    if (days >= 30) {
+      return _MetaLine('Overdue for 30+ days', AppColors.negative);
+    }
+    if (days >= 7) {
+      return _MetaLine('Overdue for ${days}d', AppColors.overdueAmber);
+    }
+    return _MetaLine('${days}d', AppColors.generalText.withValues(alpha: 0.6));
+  }
 }
 
-// ── Tag balance tile ──────────────────────────────────────────────────────────
+class _MetaLine {
+  const _MetaLine(this.text, this.color);
+  final String text;
+  final Color color;
+}
 
-class _TagBalanceTile extends StatelessWidget {
-  const _TagBalanceTile({required this.tagBalance});
+// ── Tag tile ──────────────────────────────────────────────────────────────────
+
+class _TagTile extends StatelessWidget {
+  const _TagTile({required this.tagBalance});
   final TagBalance tagBalance;
 
   @override
   Widget build(BuildContext context) {
-    final color = tagBalance.theyOweMe ? AppColors.positive : AppColors.negative;
-    final label = tagBalance.theyOweMe ? 'net owed to you' : 'net you owe';
+    final tagColor = colourForTag(tagBalance.tagName);
+    final icon = iconForTag(tagBalance.tagName);
+    final amountColor =
+        tagBalance.theyOweMe ? AppColors.positive : AppColors.negative;
+    final directionLabel = tagBalance.theyOweMe ? 'owed to you' : 'you owe';
 
     return InkWell(
       onTap: () => context.push('/tag/${tagBalance.tagId}'),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            const _TileIcon(
-              child: Icon(Icons.label_rounded, color: AppColors.primary, size: 20),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Text(tagBalance.tagName,
-                  maxLines: 2,
+      child: SizedBox(
+        height: 64,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              // Tag icon container: 44pt circle, tag colour bg at 15% + icon
+              Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(
+                  color: tagColor.withValues(alpha: 0.15),
+                  shape: BoxShape.circle,
+                ),
+                alignment: Alignment.center,
+                child: Icon(icon, size: 20, color: tagColor),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  tagBalance.tagName,
+                  maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
-                      fontWeight: FontWeight.w500,
-                      color: AppColors.generalText,
-                      fontSize: 16)),
-            ),
-            const SizedBox(width: 8),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(label,
-                    style: TextStyle(fontSize: 12, color: color)),
-                Text(_fmt(tagBalance.absBalance),
-                    style: TextStyle(
-                        fontSize: 22,
-                        fontWeight: FontWeight.bold,
-                        color: color)),
-              ],
-            ),
-            const SizedBox(width: 2),
-            Icon(Icons.chevron_right, color: Colors.grey.shade400, size: 18),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-// ── All settled state ─────────────────────────────────────────────────────────
-
-class _AllSettledState extends StatelessWidget {
-  const _AllSettledState();
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(Icons.check_circle_rounded, size: 56, color: Color(0xFF5A9E5D)),
-          const SizedBox(height: 12),
-          Text(
-            "You're all settled up",
-            style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            'Add an expense to track a split',
-            style: TextStyle(color: Colors.grey.shade600),
-          ),
-          const SizedBox(height: 24),
-          ElevatedButton(
-            onPressed: () => context.push('/expense/new'),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: _primary,
-              foregroundColor: Colors.white,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-            ),
-            child: const Text('Add expense'),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-// ── Home screen skeleton ──────────────────────────────────────────────────────
-
-class _HomeScreenSkeleton extends StatelessWidget {
-  const _HomeScreenSkeleton();
-
-  @override
-  Widget build(BuildContext context) {
-    return ListView(
-      physics: const NeverScrollableScrollPhysics(),
-      children: [
-        // Balance summary card skeleton
-        const Padding(
-          padding: EdgeInsets.all(16),
-          child: Skeleton(height: 120, width: double.infinity, borderRadius: 16),
-        ),
-        // PEOPLE section header skeleton
-        const Padding(
-          padding: EdgeInsets.fromLTRB(20, 16, 20, 8),
-          child: Skeleton(width: 80, height: 12),
-        ),
-        // 3 list tile skeletons
-        ..._buildListTileSkeletons(3),
-        // TAGS section header skeleton
-        const Padding(
-          padding: EdgeInsets.fromLTRB(20, 16, 20, 8),
-          child: Skeleton(width: 80, height: 12),
-        ),
-        // 2 list tile skeletons
-        ..._buildListTileSkeletons(2),
-      ],
-    );
-  }
-
-  static List<Widget> _buildListTileSkeletons(int count) {
-    return List.generate(
-      count,
-      (_) => const Padding(
-        padding: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-        child: Row(
-          children: [
-            Skeleton(width: 40, height: 40, borderRadius: 20),
-            SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+                    fontSize: 17,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.generalText,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
-                  Skeleton(width: 140, height: 14),
-                  SizedBox(height: 6),
-                  Skeleton(width: 80, height: 11),
+                  Text(
+                    directionLabel,
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: AppColors.generalText.withValues(alpha: 0.6),
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    _fmt(tagBalance.absBalance),
+                    style: TextStyle(
+                      fontSize: 17,
+                      fontWeight: FontWeight.w600,
+                      color: amountColor,
+                    ),
+                  ),
                 ],
               ),
-            ),
-            SizedBox(width: 12),
-            Skeleton(width: 60, height: 14),
-          ],
+            ],
+          ),
         ),
       ),
     );
   }
+}
+
+// ── "See all" row ─────────────────────────────────────────────────────────────
+
+class _SeeAllRow extends StatelessWidget {
+  const _SeeAllRow({required this.label, required this.onTap});
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: SizedBox(
+        height: 44,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.end,
+            children: [
+              Text(
+                label,
+                style: const TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w500,
+                  color: AppColors.primary,
+                ),
+              ),
+              const SizedBox(width: 2),
+              const Icon(
+                Icons.chevron_right_rounded,
+                size: 16,
+                color: AppColors.primary,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+// ── Dashed placeholder tile ───────────────────────────────────────────────────
+
+class _DashedPlaceholderTile extends StatelessWidget {
+  const _DashedPlaceholderTile({required this.label});
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return CustomPaint(
+      painter: _DashedBorderPainter(),
+      child: SizedBox(
+        height: 64,
+        child: Center(
+          child: Text(
+            label,
+            style: TextStyle(
+              fontSize: 14,
+              color: AppColors.generalText.withValues(alpha: 0.5),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _DashedBorderPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    const double dashWidth = 6;
+    const double dashGap = 4;
+    final paint = Paint()
+      ..color = AppColors.border
+      ..strokeWidth = 1
+      ..style = PaintingStyle.stroke;
+    final radius = const Radius.circular(12);
+    final rrect = RRect.fromRectAndRadius(
+      Rect.fromLTWH(0, 0, size.width, size.height),
+      radius,
+    );
+    final path = Path()..addRRect(rrect);
+    final dashPath = _dashPath(path, dashWidth, dashGap);
+    canvas.drawPath(dashPath, paint);
+  }
+
+  Path _dashPath(Path source, double dashWidth, double dashGap) {
+    final metricsIterator = source.computeMetrics().iterator;
+    final result = Path();
+    while (metricsIterator.moveNext()) {
+      final metric = metricsIterator.current;
+      double dist = 0;
+      while (dist < metric.length) {
+        final end = (dist + dashWidth).clamp(0.0, metric.length);
+        result.addPath(metric.extractPath(dist, end), Offset.zero);
+        dist += dashWidth + dashGap;
+      }
+    }
+    return result;
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }

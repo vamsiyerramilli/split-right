@@ -1,12 +1,311 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 
-class AllPeopleScreen extends StatelessWidget {
+import '../../core/theme/theme.dart';
+import '../../core/widgets/monogram_avatar.dart';
+import '../../core/widgets/v2_empty_state.dart';
+import '../../core/widgets/v2_error_state.dart';
+import '../../core/widgets/v2_skeleton.dart';
+import '../../models/balance_summary.dart';
+import '../../providers/home_provider.dart';
+
+// ── Formatters ────────────────────────────────────────────────────────────────
+
+final _currencyFmt = NumberFormat.currency(locale: 'en_IN', symbol: '₹');
+String _fmt(double v) => _currencyFmt.format(v.abs());
+
+// ── All People Screen ─────────────────────────────────────────────────────────
+
+class AllPeopleScreen extends ConsumerStatefulWidget {
   const AllPeopleScreen({super.key});
+
+  @override
+  ConsumerState<AllPeopleScreen> createState() => _AllPeopleScreenState();
+}
+
+class _AllPeopleScreenState extends ConsumerState<AllPeopleScreen> {
+  bool _showSettled = false;
+
   @override
   Widget build(BuildContext context) {
+    final homeAsync = ref.watch(homeDataProvider);
+
     return Scaffold(
-      appBar: AppBar(title: const Text('People'), centerTitle: false),
-      body: const Center(child: Text('Coming soon')),
+      backgroundColor: AppColors.surface,
+      appBar: AppBar(
+        backgroundColor: AppColors.surface,
+        surfaceTintColor: Colors.transparent,
+        scrolledUnderElevation: 0,
+        title: const Text(
+          'People',
+          style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
+        ),
+        centerTitle: false,
+      ),
+      floatingActionButton: FloatingActionButton(
+        backgroundColor: AppColors.primary,
+        foregroundColor: Colors.white,
+        onPressed: () => context.push('/expense/new'),
+        child: const Icon(Icons.add_rounded),
+      ),
+      body: homeAsync.when(
+        loading: () => Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const V2SkeletonList(count: 4),
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Center(
+                child: Text(
+                  'Loading your balances...',
+                  style: TextStyle(
+                    fontSize: 14,
+                    color: AppColors.generalText.withValues(alpha: 0.6),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+        error: (e, _) => V2ErrorState(
+          title: "Couldn't load your balances",
+          onRetry: () => ref.refresh(homeDataProvider),
+        ),
+        data: (data) {
+          final outstanding = data.balances; // already sorted by absBalance desc
+          final settled = data.settledBalances;
+
+          if (outstanding.isEmpty && settled.isEmpty) {
+            return V2EmptyState(
+              icon: Icons.person_outline_rounded,
+              title: 'No contacts yet',
+              subtitle: 'Add contacts to start splitting expenses',
+            );
+          }
+
+          return RefreshIndicator(
+            color: AppColors.primary,
+            onRefresh: () => ref.refresh(homeDataProvider.future),
+            child: CustomScrollView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              slivers: [
+                // ── Outstanding people ─────────────────────────────────────
+                SliverList(
+                  delegate: SliverChildBuilderDelegate(
+                    (ctx, i) => _PersonTile(balance: outstanding[i]),
+                    childCount: outstanding.length,
+                  ),
+                ),
+
+                // ── Settled sub-row ────────────────────────────────────────
+                if (settled.isNotEmpty) ...[
+                  SliverToBoxAdapter(
+                    child: GestureDetector(
+                      onTap: () =>
+                          setState(() => _showSettled = !_showSettled),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 16, vertical: 10),
+                        child: Row(
+                          children: [
+                            Text(
+                              'Settled (${settled.length})',
+                              style: TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w500,
+                                color: AppColors.generalText
+                                    .withValues(alpha: 0.6),
+                              ),
+                            ),
+                            const SizedBox(width: 4),
+                            Icon(
+                              _showSettled
+                                  ? Icons.keyboard_arrow_up_rounded
+                                  : Icons.keyboard_arrow_down_rounded,
+                              size: 18,
+                              color:
+                                  AppColors.generalText.withValues(alpha: 0.6),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                  SliverToBoxAdapter(
+                    child: AnimatedSize(
+                      duration: const Duration(milliseconds: 300),
+                      curve: Curves.easeInOutCubic,
+                      child: _showSettled
+                          ? Column(
+                              children: settled
+                                  .map((b) => _PersonTile(
+                                        balance: b,
+                                        isSettled: true,
+                                      ))
+                                  .toList(),
+                            )
+                          : const SizedBox.shrink(),
+                    ),
+                  ),
+                ],
+
+                const SliverToBoxAdapter(child: SizedBox(height: 80)),
+              ],
+            ),
+          );
+        },
+      ),
     );
   }
+}
+
+// ── Person tile ───────────────────────────────────────────────────────────────
+
+class _PersonTile extends StatelessWidget {
+  const _PersonTile({required this.balance, this.isSettled = false});
+  final BalanceSummary balance;
+  final bool isSettled;
+
+  @override
+  Widget build(BuildContext context) {
+    final id = balance.contactId ?? balance.userId;
+    final name = balance.displayName;
+
+    if (isSettled) {
+      return InkWell(
+        onTap: id != null ? () => context.push('/person/$id') : null,
+        child: SizedBox(
+          height: 64,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Row(
+              children: [
+                MonogramAvatar(displayName: name, size: 44),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    name,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 17,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.generalText.withValues(alpha: 0.6),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                      horizontal: 10, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: AppColors.positiveLight,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: const Text(
+                    'Settled',
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w500,
+                      color: AppColors.positive,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
+    final amountColor =
+        balance.theyOweMe ? AppColors.positive : AppColors.negative;
+    final directionLabel = balance.theyOweMe ? 'owes you' : 'you owe';
+    final metaLine = _metaLine(balance);
+
+    return InkWell(
+      onTap: id != null ? () => context.push('/person/$id') : null,
+      child: SizedBox(
+        height: 64,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              MonogramAvatar(displayName: name, size: 44),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 17,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.generalText,
+                      ),
+                    ),
+                    if (metaLine != null) ...[
+                      const SizedBox(height: 2),
+                      Text(
+                        metaLine.text,
+                        style: TextStyle(fontSize: 12, color: metaLine.color),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Text(
+                    directionLabel,
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: AppColors.generalText.withValues(alpha: 0.6),
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    _fmt(balance.absBalance),
+                    style: TextStyle(
+                      fontSize: 17,
+                      fontWeight: FontWeight.w600,
+                      color: amountColor,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  _MetaLine? _metaLine(BalanceSummary balance) {
+    if (balance.oldestShareDate == null) return null;
+    final days = DateTime.now().difference(balance.oldestShareDate!).inDays;
+    if (days >= 30) {
+      return _MetaLine('Overdue for 30+ days', AppColors.negative);
+    }
+    if (days >= 7) {
+      return _MetaLine('Overdue for ${days}d', AppColors.overdueAmber);
+    }
+    return _MetaLine('${days}d', AppColors.generalText.withValues(alpha: 0.6));
+  }
+}
+
+class _MetaLine {
+  const _MetaLine(this.text, this.color);
+  final String text;
+  final Color color;
 }
