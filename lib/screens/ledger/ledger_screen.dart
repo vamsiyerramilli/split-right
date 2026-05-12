@@ -402,7 +402,7 @@ class _LedgerIcon extends StatelessWidget {
       height: 44,
       decoration: BoxDecoration(
         color: AppColors.highlights,
-        shape: BoxShape.circle,
+        borderRadius: BorderRadius.circular(12),
         border: Border.all(color: AppColors.primary, width: 1),
       ),
       child: Center(child: Icon(icon, color: color, size: 20)),
