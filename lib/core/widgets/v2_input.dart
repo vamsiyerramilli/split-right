@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../theme/theme.dart';
 
 class V2Input extends StatelessWidget {
@@ -15,6 +16,8 @@ class V2Input extends StatelessWidget {
     this.suffixIcon,
     this.focusNode,
     this.onChanged,
+    this.textCapitalization = TextCapitalization.none,
+    this.inputFormatters,
   });
 
   final TextEditingController controller;
@@ -28,6 +31,8 @@ class V2Input extends StatelessWidget {
   final Widget? suffixIcon;
   final FocusNode? focusNode;
   final ValueChanged<String>? onChanged;
+  final TextCapitalization textCapitalization;
+  final List<TextInputFormatter>? inputFormatters;
 
   @override
   Widget build(BuildContext context) {
@@ -40,6 +45,8 @@ class V2Input extends StatelessWidget {
       enabled: enabled,
       focusNode: focusNode,
       onChanged: onChanged,
+      textCapitalization: textCapitalization,
+      inputFormatters: inputFormatters,
       style: const TextStyle(fontSize: 18, color: AppColors.generalText),
       decoration: InputDecoration(
         labelText: label,

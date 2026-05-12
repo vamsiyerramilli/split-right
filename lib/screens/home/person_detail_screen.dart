@@ -257,61 +257,55 @@ class _BalanceCard extends StatelessWidget {
 
     // State A — outstanding balance
     final b = balance!;
+    final String topLabel = b.theyOweMe ? displayName : 'You owe';
+    final String bottomLabel = b.theyOweMe ? 'owes you' : displayName;
+
     return GlassContainer(
       borderRadius: 16,
       padding: const EdgeInsets.all(20),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // Direction line
-          if (b.theyOweMe) ...[
-            Text(
-              displayName,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                fontSize: 17,
-                fontWeight: FontWeight.w600,
-                color: AppColors.generalText,
+          // Name + direction (left) vs amount (right)
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      topLabel,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 17,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.generalText,
+                      ),
+                    ),
+                    Text(
+                      bottomLabel,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 13,
+                        color: AppColors.generalText.withValues(alpha: 0.6),
+                      ),
+                    ),
+                  ],
+                ),
               ),
-            ),
-            Text(
-              'owes you',
-              style: TextStyle(
-                fontSize: 12,
-                color: AppColors.generalText.withValues(alpha: 0.6),
+              const SizedBox(width: 12),
+              Text(
+                _fmt(b.absBalance),
+                style: const TextStyle(
+                  fontSize: 26,
+                  fontWeight: FontWeight.bold,
+                  color: AppColors.generalText,
+                ),
               ),
-            ),
-          ] else ...[
-            Text(
-              'You owe',
-              style: TextStyle(
-                fontSize: 12,
-                color: AppColors.generalText.withValues(alpha: 0.6),
-              ),
-            ),
-            Text(
-              displayName,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                fontSize: 17,
-                fontWeight: FontWeight.w600,
-                color: AppColors.generalText,
-              ),
-            ),
-          ],
-
-          const SizedBox(height: 8),
-
-          // Amount
-          Text(
-            _fmt(b.absBalance),
-            style: const TextStyle(
-              fontSize: 28,
-              fontWeight: FontWeight.bold,
-              color: AppColors.generalText,
-            ),
+            ],
           ),
 
           const SizedBox(height: 16),
