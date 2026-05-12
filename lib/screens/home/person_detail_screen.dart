@@ -5,17 +5,21 @@ import 'package:intl/intl.dart';
 
 import '../../core/supabase/client.dart';
 import '../../core/theme/theme.dart';
-import '../../core/widgets/skeleton.dart';
+import '../../core/widgets/glass_container.dart';
+import '../../core/widgets/v2_buttons.dart';
+import '../../core/widgets/v2_empty_state.dart';
+import '../../core/widgets/v2_error_state.dart';
+import '../../core/widgets/v2_skeleton.dart';
 import '../../models/balance_summary.dart';
 import '../../models/ledger_entry.dart';
 import '../../models/settlement_context.dart';
 import '../../providers/contact_provider.dart';
+import '../../providers/expense_prefill_provider.dart';
 import '../../providers/home_provider.dart';
 import '../../providers/ledger_provider.dart';
 
 final _currencyFmt = NumberFormat.currency(locale: 'en_IN', symbol: '₹');
 String _fmt(double v) => _currencyFmt.format(v);
-const _primary = Color(0xFF61428A);
 
 class PersonDetailScreen extends ConsumerWidget {
   const PersonDetailScreen({super.key, required this.personId});
@@ -28,62 +32,120 @@ class PersonDetailScreen extends ConsumerWidget {
     final ledgerAsync = ref.watch(contactLedgerProvider(personId));
     final myId = supabase.auth.currentUser?.id ?? '';
 
-    // Find display name and balance
     final contact = contacts.where((c) => c.id == personId).firstOrNull;
     final displayName = contact?.resolvedName ?? 'Unknown';
+    final phoneNumber = contact?.phoneNumber;
 
     final BalanceSummary? balance = homeAsync.valueOrNull?.balances
         .where((b) => b.contactId == personId || b.userId == personId)
         .firstOrNull;
 
     return Scaffold(
+      backgroundColor: AppColors.surface,
       appBar: AppBar(
-        title: Text(displayName),
+        title: Text(
+          displayName,
+          overflow: TextOverflow.ellipsis,
+        ),
         centerTitle: false,
+        backgroundColor: AppColors.surface,
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.edit_rounded),
+            color: AppColors.generalText.withValues(alpha: 0.6),
+            onPressed: () => context.push('/contacts/$personId/edit'),
+          ),
+        ],
+      ),
+      floatingActionButton: FloatingActionButton(
+        backgroundColor: AppColors.primary,
+        foregroundColor: Colors.white,
+        onPressed: () {
+          ref.read(expensePrefillProvider.notifier).state =
+              ExpensePrefill(prefillPersonId: personId);
+          context.push('/expense/new');
+        },
+        child: const Icon(Icons.add_rounded),
       ),
       body: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // Balance header
-          _BalanceHeader(
-            balance: balance,
-            displayName: displayName,
-            onSettle: balance != null && balance.absBalance >= 0.01
-                ? () => context.push(
-                      '/settle',
-                      extra: SettlementContext(balance: balance),
-                    )
-                : null,
+          // ── Balance card (pinned above list) ──────────────────────────────
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+            child: _BalanceCard(
+              balance: balance,
+              displayName: displayName,
+              onSettle: balance != null && balance.absBalance >= 0.01
+                  ? () => context.push(
+                        '/settle',
+                        extra: SettlementContext(balance: balance),
+                      )
+                  : null,
+            ),
           ),
 
-          // Transaction history
-          Expanded(
-            child: ledgerAsync.when(
-              loading: () => const _PersonDetailSkeleton(),
-              error: (e, _) => Center(
-                child: Padding(
-                  padding: const EdgeInsets.all(24),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
+          // ── Contact info row ──────────────────────────────────────────────
+          if (phoneNumber != null) ...[
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: Column(
+                children: [
+                  const SizedBox(height: 8),
+                  Row(
                     children: [
-                      const Icon(Icons.error_rounded, size: 48, color: Color(0xFFD45248)),
-                      const SizedBox(height: 12),
-                      Text('Failed to load', style: Theme.of(context).textTheme.titleMedium),
-                      const SizedBox(height: 20),
-                      ElevatedButton(
-                        onPressed: () => ref.refresh(contactLedgerProvider(personId)),
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: _primary,
-                          foregroundColor: Colors.white,
+                      Icon(
+                        Icons.phone_rounded,
+                        size: 18,
+                        color: AppColors.generalText.withValues(alpha: 0.6),
+                      ),
+                      const SizedBox(width: 8),
+                      Text(
+                        phoneNumber,
+                        style: const TextStyle(
+                          fontSize: 14,
+                          color: AppColors.generalText,
                         ),
-                        child: const Text('Retry'),
                       ),
                     ],
                   ),
-                ),
+                  const SizedBox(height: 8),
+                  Divider(
+                    height: 1,
+                    thickness: 1,
+                    color: AppColors.border.withValues(alpha: 0.5),
+                  ),
+                ],
+              ),
+            ),
+          ],
+
+          // ── "Shared expenses" header ──────────────────────────────────────
+          const Padding(
+            padding: EdgeInsets.fromLTRB(16, 16, 16, 8),
+            child: Text(
+              'Shared expenses',
+              style: TextStyle(
+                fontSize: 17,
+                fontWeight: FontWeight.w600,
+                color: AppColors.generalText,
+              ),
+            ),
+          ),
+
+          // ── Transaction history ───────────────────────────────────────────
+          Expanded(
+            child: ledgerAsync.when(
+              loading: () => const V2SkeletonList(count: 3),
+              error: (e, _) => V2ErrorState(
+                title: "Couldn't load expenses",
+                onRetry: () => ref.refresh(contactLedgerProvider(personId)),
               ),
               data: (entries) {
                 final reversedShareIds = entries
-                    .where((e) => e.entryType == 'expense_reversal' && e.expenseShareId != null)
+                    .where((e) =>
+                        e.entryType == 'expense_reversal' &&
+                        e.expenseShareId != null)
                     .map((e) => e.expenseShareId!)
                     .toSet();
                 final visible = entries.where((e) {
@@ -97,11 +159,15 @@ class PersonDetailScreen extends ConsumerWidget {
                 }).toList();
 
                 if (visible.isEmpty) {
-                  return const _EmptyHistory();
+                  return const V2EmptyState(
+                    icon: Icons.receipt_rounded,
+                    title: 'No shared expenses yet',
+                  );
                 }
 
                 final groups = _groupByDate(visible);
-                final dates = groups.keys.toList()..sort((a, b) => b.compareTo(a));
+                final dates = groups.keys.toList()
+                  ..sort((a, b) => b.compareTo(a));
 
                 final items = <Object>[];
                 for (final date in dates) {
@@ -110,7 +176,7 @@ class PersonDetailScreen extends ConsumerWidget {
                 }
 
                 return RefreshIndicator(
-                  color: _primary,
+                  color: AppColors.primary,
                   onRefresh: () async {
                     await Future.wait([
                       ref.refresh(contactLedgerProvider(personId).future),
@@ -123,7 +189,8 @@ class PersonDetailScreen extends ConsumerWidget {
                     itemBuilder: (context, i) {
                       final item = items[i];
                       if (item is DateTime) return _DateHeader(date: item);
-                      return _EntryTile(entry: item as LedgerEntry, myId: myId);
+                      return _EntryTile(
+                          entry: item as LedgerEntry, myId: myId);
                     },
                   ),
                 );
@@ -135,20 +202,22 @@ class PersonDetailScreen extends ConsumerWidget {
     );
   }
 
-  static Map<DateTime, List<LedgerEntry>> _groupByDate(List<LedgerEntry> entries) {
+  static Map<DateTime, List<LedgerEntry>> _groupByDate(
+      List<LedgerEntry> entries) {
     final groups = <DateTime, List<LedgerEntry>>{};
     for (final e in entries) {
-      final day = DateTime(e.recordedAt.year, e.recordedAt.month, e.recordedAt.day);
+      final day =
+          DateTime(e.recordedAt.year, e.recordedAt.month, e.recordedAt.day);
       groups.putIfAbsent(day, () => []).add(e);
     }
     return groups;
   }
 }
 
-// ── Balance header ────────────────────────────────────────────────────────────
+// ── Balance card ──────────────────────────────────────────────────────────────
 
-class _BalanceHeader extends StatelessWidget {
-  const _BalanceHeader({
+class _BalanceCard extends StatelessWidget {
+  const _BalanceCard({
     required this.balance,
     required this.displayName,
     this.onSettle,
@@ -159,80 +228,103 @@ class _BalanceHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // State B — all settled
     if (balance == null || balance!.absBalance < 0.01) {
-      return Container(
-        width: double.infinity,
-        color: AppColors.highlights,
-        padding: const EdgeInsets.symmetric(vertical: 20),
-        child: Column(
+      return GlassContainer(
+        borderRadius: 16,
+        padding: const EdgeInsets.all(20),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const Icon(Icons.check_circle_rounded, color: Color(0xFF5A9E5D), size: 32),
-            const SizedBox(height: 6),
+            const Icon(
+              Icons.check_circle_outline_rounded,
+              color: AppColors.positive,
+              size: 28,
+            ),
+            const SizedBox(width: 10),
             const Text(
               'All settled up',
-              style: TextStyle(color: Color(0xFF5A9E5D), fontWeight: FontWeight.w500),
-            ),
-            Text(
-              displayName,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(color: Color(0xFF5A9E5D), fontWeight: FontWeight.w500),
+              style: TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w500,
+                color: AppColors.positive,
+              ),
             ),
           ],
         ),
       );
     }
 
+    // State A — outstanding balance
     final b = balance!;
-    final directionLabel = b.theyOweMe ? 'owes you' : 'You owe';
-
-    return Container(
-      width: double.infinity,
-      color: AppColors.highlights,
-      padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
+    return GlassContainer(
+      borderRadius: 16,
+      padding: const EdgeInsets.all(20),
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(
-            b.theyOweMe ? displayName : directionLabel,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(color: AppColors.generalText, fontSize: 14, fontWeight: FontWeight.w600),
-          ),
-          Text(
-            b.theyOweMe ? directionLabel : displayName,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(color: AppColors.generalText, fontSize: 14),
-          ),
-          const SizedBox(height: 6),
+          // Direction line
+          if (b.theyOweMe) ...[
+            Text(
+              displayName,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                fontSize: 17,
+                fontWeight: FontWeight.w600,
+                color: AppColors.generalText,
+              ),
+            ),
+            Text(
+              'owes you',
+              style: TextStyle(
+                fontSize: 12,
+                color: AppColors.generalText.withValues(alpha: 0.6),
+              ),
+            ),
+          ] else ...[
+            Text(
+              'You owe',
+              style: TextStyle(
+                fontSize: 12,
+                color: AppColors.generalText.withValues(alpha: 0.6),
+              ),
+            ),
+            Text(
+              displayName,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                fontSize: 17,
+                fontWeight: FontWeight.w600,
+                color: AppColors.generalText,
+              ),
+            ),
+          ],
+
+          const SizedBox(height: 8),
+
+          // Amount
           Text(
             _fmt(b.absBalance),
             style: const TextStyle(
-              color: Color(0xFF1A1A1A),
-              fontSize: 32,
+              fontSize: 28,
               fontWeight: FontWeight.bold,
+              color: AppColors.generalText,
             ),
           ),
-          const SizedBox(height: 12),
-          ElevatedButton(
-            onPressed: onSettle,
-            style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFF61428A),
-              foregroundColor: Colors.white,
-              padding:
-                  const EdgeInsets.symmetric(horizontal: 32, vertical: 10),
-              shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(20)),
-            ),
-            child: const Text('Settle up'),
-          ),
+
+          const SizedBox(height: 16),
+
+          // Settle up button (full width)
+          V2PrimaryButton(label: 'Settle up', onPressed: onSettle),
         ],
       ),
     );
   }
 }
 
-// ── Date header ───────────────────────────────────────────────────────────────
+// ── Date header ────────────────────────────────────────────────────────────────
 
 class _DateHeader extends StatelessWidget {
   const _DateHeader({required this.date});
@@ -268,7 +360,7 @@ class _DateHeader extends StatelessWidget {
   }
 }
 
-// ── Entry tile ────────────────────────────────────────────────────────────────
+// ── Entry tile ─────────────────────────────────────────────────────────────────
 
 class _EntryTile extends StatelessWidget {
   const _EntryTile({required this.entry, required this.myId});
@@ -277,8 +369,7 @@ class _EntryTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Settlements/write-offs are displayed neutrally — their from/to direction
-    // is inverted vs expense_splits so iOwe logic does not apply to them.
+    // Settlement / write-off tile — neutral styling
     if (entry.isSettlement || entry.isWriteOff) {
       final icon = entry.isWriteOff
           ? Icons.do_not_disturb_rounded
@@ -286,113 +377,101 @@ class _EntryTile extends StatelessWidget {
       final title = entry.isWriteOff
           ? (entry.note ?? 'Write-off')
           : (entry.note ?? 'Settlement');
-      return ListTile(
-        leading: CircleAvatar(
-          backgroundColor: Colors.grey.shade100,
-          child: Icon(icon, color: Colors.grey.shade600, size: 20),
-        ),
-        title: Text(title, style: const TextStyle(fontWeight: FontWeight.w500)),
-        subtitle: Text(
-          entry.isWriteOff ? 'Forgiven' : 'Settled',
-          style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
-        ),
-        trailing: Text(
-          _fmt(entry.amount),
-          style: TextStyle(
-              fontWeight: FontWeight.bold,
-              color: Colors.grey.shade700,
-              fontSize: 15),
+      final subLabel = entry.isWriteOff ? 'Forgiven' : 'Settled';
+
+      return SizedBox(
+        height: 64,
+        child: ListTile(
+          leading: Container(
+            width: 44,
+            height: 44,
+            decoration: BoxDecoration(
+              color: AppColors.highlights,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(
+                color: AppColors.border.withValues(alpha: 0.5),
+                width: 1,
+              ),
+            ),
+            child: Icon(icon,
+                color: AppColors.generalText.withValues(alpha: 0.6), size: 22),
+          ),
+          title: Text(
+            title,
+            style: const TextStyle(
+              fontSize: 17,
+              fontWeight: FontWeight.w600,
+              color: AppColors.generalText,
+            ),
+          ),
+          subtitle: Text(
+            subLabel,
+            style: TextStyle(
+              fontSize: 12,
+              color: AppColors.generalText.withValues(alpha: 0.6),
+            ),
+          ),
+          trailing: Text(
+            _fmt(entry.amount),
+            style: const TextStyle(
+              fontSize: 17,
+              fontWeight: FontWeight.w600,
+              color: AppColors.generalText,
+            ),
+          ),
         ),
       );
     }
 
+    // Expense tile
     final iOwe = entry.fromUserId == myId;
-    final color = iOwe ? Color(0xFFD45248) : Color(0xFF5A9E5D);
-    final sign = iOwe ? '−' : '+';
+    final amountColor = iOwe ? AppColors.negative : AppColors.positive;
+    final iconBgColor = iOwe ? AppColors.negativeLight : AppColors.positiveLight;
     final title = entry.expenseTitle ?? 'Expense';
+    final directionLabel = iOwe ? 'You owe' : 'Owed to you';
 
-    return ListTile(
-      onTap: entry.expenseId != null
-          ? () => context.push('/expense/${entry.expenseId}')
-          : null,
-      leading: CircleAvatar(
-        backgroundColor: color.withValues(alpha: 0.1),
-        child: Icon(Icons.receipt_rounded, color: color, size: 20),
-      ),
-      title: Text(title, style: const TextStyle(fontWeight: FontWeight.w500)),
-      subtitle: Text(
-        iOwe ? 'You owe' : 'Owed to you',
-        style: TextStyle(fontSize: 12, color: color),
-      ),
-      trailing: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(
-            '$sign ${_fmt(entry.amount)}',
-            style:
-                TextStyle(fontWeight: FontWeight.bold, color: color, fontSize: 15),
+    return SizedBox(
+      height: 64,
+      child: ListTile(
+        onTap: entry.expenseId != null
+            ? () => context.push('/expense/${entry.expenseId}')
+            : null,
+        leading: Container(
+          width: 44,
+          height: 44,
+          decoration: BoxDecoration(
+            color: iconBgColor,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: AppColors.primary, width: 1),
           ),
-          if (entry.expenseId != null)
-            const Icon(Icons.chevron_right, color: Colors.grey, size: 18),
-        ],
-      ),
-    );
-  }
-}
-
-// ── Empty state ───────────────────────────────────────────────────────────────
-
-class _EmptyHistory extends StatelessWidget {
-  const _EmptyHistory();
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(Icons.receipt_rounded, size: 48, color: Colors.grey.shade400),
-          const SizedBox(height: 12),
-          Text('No transactions yet',
-              style: Theme.of(context)
-                  .textTheme
-                  .titleMedium
-                  ?.copyWith(fontWeight: FontWeight.w600)),
-        ],
-      ),
-    );
-  }
-}
-
-// ── Person detail skeleton ────────────────────────────────────────────────────
-
-class _PersonDetailSkeleton extends StatelessWidget {
-  const _PersonDetailSkeleton();
-
-  @override
-  Widget build(BuildContext context) {
-    return ListView(
-      physics: const NeverScrollableScrollPhysics(),
-      children: [
-        // 3 list tile skeletons
-        ...List.generate(
-          3,
-          (_) => const Padding(
-            padding: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-            child: Row(
-              children: [
-                Skeleton(width: 40, height: 40, borderRadius: 20),
-                SizedBox(width: 12),
-                Expanded(
-                  child: Skeleton(width: 160, height: 14),
-                ),
-                SizedBox(width: 12),
-                Skeleton(width: 70, height: 14),
-              ],
-            ),
+          child: Icon(Icons.receipt_rounded, color: amountColor, size: 22),
+        ),
+        title: Text(
+          title,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(
+            fontSize: 17,
+            fontWeight: FontWeight.w600,
+            color: AppColors.generalText,
           ),
         ),
-      ],
+        subtitle: Text(
+          directionLabel,
+          style: TextStyle(
+            fontSize: 12,
+            color: AppColors.generalText.withValues(alpha: 0.6),
+          ),
+        ),
+        trailing: Text(
+          _fmt(entry.amount),
+          style: TextStyle(
+            fontSize: 17,
+            fontWeight: FontWeight.w600,
+            color: amountColor,
+          ),
+        ),
+      ),
     );
   }
 }
