@@ -229,24 +229,27 @@ class _TagBalanceCard extends StatelessWidget {
     return GlassContainer(
       borderRadius: 16,
       padding: const EdgeInsets.all(20),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          // Tag icon + name row
-          Row(
-            children: [
-              Container(
-                width: 36,
-                height: 36,
-                decoration: BoxDecoration(
-                  color: tagColor.withValues(alpha: 0.15),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Icon(iconForTag(tagName), size: 20, color: tagColor),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(
+          // Tag icon
+          Container(
+            width: 36,
+            height: 36,
+            decoration: BoxDecoration(
+              color: tagColor.withValues(alpha: 0.15),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Icon(iconForTag(tagName), size: 20, color: tagColor),
+          ),
+          const SizedBox(width: 10),
+
+          // Tag name + direction label
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
                   tagName,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
@@ -256,28 +259,23 @@ class _TagBalanceCard extends StatelessWidget {
                     color: AppColors.generalText,
                   ),
                 ),
-              ),
-            ],
-          ),
-
-          const SizedBox(height: 12),
-
-          // Direction label
-          Text(
-            directionLabel,
-            style: TextStyle(
-              fontSize: 12,
-              color: AppColors.generalText.withValues(alpha: 0.6),
+                Text(
+                  directionLabel,
+                  style: TextStyle(
+                    fontSize: 13,
+                    color: AppColors.generalText.withValues(alpha: 0.6),
+                  ),
+                ),
+              ],
             ),
           ),
-
-          const SizedBox(height: 4),
+          const SizedBox(width: 12),
 
           // Amount in tag colour
           Text(
             _fmt(b.absBalance),
             style: TextStyle(
-              fontSize: 28,
+              fontSize: 26,
               fontWeight: FontWeight.bold,
               color: tagColor,
             ),
