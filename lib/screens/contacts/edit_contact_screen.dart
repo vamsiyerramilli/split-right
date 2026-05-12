@@ -176,6 +176,7 @@ class _EditContactScreenState extends ConsumerState<EditContactScreen> {
         }
       },
       child: Scaffold(
+        backgroundColor: AppColors.surface,
         appBar: AppBar(
           title: const Text('Edit contact'),
           centerTitle: false,
