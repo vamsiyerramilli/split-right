@@ -6,6 +6,9 @@ import 'package:intl/intl.dart';
 
 import '../../core/supabase/client.dart';
 import '../../core/theme/theme.dart';
+import '../../core/widgets/glass_container.dart';
+import '../../core/widgets/v2_buttons.dart';
+import '../../core/widgets/v2_input.dart';
 import '../../models/balance_summary.dart';
 import '../../models/settlement_context.dart';
 import '../../providers/home_provider.dart';
@@ -14,7 +17,6 @@ import '../../providers/settlement_provider.dart';
 
 final _currencyFmt = NumberFormat.currency(locale: 'en_IN', symbol: '₹');
 String _fmt(double v) => _currencyFmt.format(v);
-const _primary = Color(0xFF61428A);
 
 class RecordSettlementScreen extends ConsumerStatefulWidget {
   const RecordSettlementScreen({super.key, required this.context});
@@ -27,32 +29,144 @@ class RecordSettlementScreen extends ConsumerStatefulWidget {
 
 class _RecordSettlementScreenState
     extends ConsumerState<RecordSettlementScreen> {
+  final _formKey = GlobalKey<FormState>();
   final _amountController = TextEditingController();
+  final _dateController = TextEditingController();
   final _noteController = TextEditingController();
 
   // 'settlement' = money changed hands outside the app
   // 'write_off'  = creditor forgives the debt (only when theyOweMe)
-  String _type = 'settlement';
+  final String _type = 'settlement';
   bool _submitting = false;
+
+  late final double _originalAmount;
 
   BalanceSummary get _balance => widget.context.balance;
 
   @override
   void initState() {
     super.initState();
-    _amountController.text = _balance.absBalance.toStringAsFixed(2);
+    _originalAmount = _balance.absBalance;
+    _amountController.text = _originalAmount.toStringAsFixed(2);
+    _dateController.text = DateFormat('d MMM yyyy').format(DateTime.now());
   }
 
   @override
   void dispose() {
     _amountController.dispose();
+    _dateController.dispose();
     _noteController.dispose();
     super.dispose();
+  }
+
+  bool get _isAmountChanged {
+    final v = double.tryParse(_amountController.text) ?? 0;
+    return (v - _originalAmount).abs() > 0.001;
   }
 
   bool get _canSubmit {
     final v = double.tryParse(_amountController.text) ?? 0;
     return v > 0 && !_submitting;
+  }
+
+  Future<bool> _onWillPop() async {
+    if (!_isAmountChanged) return true;
+    return await _showDiscardSheet() ?? false;
+  }
+
+  Future<bool?> _showDiscardSheet() {
+    return showModalBottomSheet<bool>(
+      context: context,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) => Container(
+        decoration: BoxDecoration(
+          color: AppColors.surfaceElevated,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+        ),
+        padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            // Drag handle
+            Container(
+              width: 36,
+              height: 4,
+              decoration: BoxDecoration(
+                color: AppColors.border,
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
+            const SizedBox(height: 20),
+            const Text(
+              'Discard changes?',
+              style: TextStyle(
+                fontSize: 17,
+                fontWeight: FontWeight.w600,
+                color: AppColors.generalText,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'Your edits won\'t be saved.',
+              style: TextStyle(
+                fontSize: 14,
+                color: AppColors.generalText.withValues(alpha: 0.6),
+              ),
+            ),
+            const SizedBox(height: 20),
+            SizedBox(
+              width: double.infinity,
+              child: TextButton(
+                onPressed: () => Navigator.of(ctx).pop(true),
+                child: const Text(
+                  'Discard',
+                  style: TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w500,
+                    color: AppColors.negative,
+                  ),
+                ),
+              ),
+            ),
+            SizedBox(
+              width: double.infinity,
+              child: TextButton(
+                onPressed: () => Navigator.of(ctx).pop(false),
+                child: const Text(
+                  'Keep editing',
+                  style: TextStyle(
+                    fontSize: 18,
+                    color: AppColors.generalText,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _pickDate() async {
+    final now = DateTime.now();
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: now,
+      firstDate: DateTime(now.year - 2),
+      lastDate: now,
+      builder: (ctx, child) => Theme(
+        data: Theme.of(ctx).copyWith(
+          colorScheme: ColorScheme.light(
+            primary: AppColors.primary,
+            surface: AppColors.surfaceElevated,
+          ),
+        ),
+        child: child!,
+      ),
+    );
+    if (picked != null) {
+      _dateController.text = DateFormat('d MMM yyyy').format(picked);
+    }
   }
 
   Future<void> _submit() async {
@@ -109,15 +223,20 @@ class _RecordSettlementScreenState
       ref.invalidate(contactLedgerProvider);
 
       if (mounted) {
-        final msg = _type == 'write_off' ? 'Written off!' : 'Settlement recorded!';
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(msg)));
+        final msg = _type == 'write_off' ? 'Written off!' : 'Settlement recorded';
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(msg),
+            backgroundColor: AppColors.positive,
+          ),
+        );
         context.pop();
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text('Error: $e')));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Error: $e')),
+        );
       }
     } finally {
       if (mounted) setState(() => _submitting = false);
@@ -127,165 +246,198 @@ class _RecordSettlementScreenState
   @override
   Widget build(BuildContext context) {
     final name = _balance.displayName;
-    final labelColor =
-        _balance.theyOweMe ? Color(0xFF5A9E5D) : Color(0xFFD45248);
     final directionLabel =
         _balance.theyOweMe ? '$name owes you' : 'You owe $name';
 
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Settle up'),
-        centerTitle: false,
-      ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(20, 24, 20, 32),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // Balance context
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: AppColors.highlights,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: const Color(0xFFE0D8D0)),
-              ),
-              child: Column(
-                children: [
-                  Text(directionLabel,
-                      style: TextStyle(color: labelColor, fontSize: 14)),
-                  const SizedBox(height: 4),
-                  Text(
-                    _fmt(_balance.absBalance),
-                    style: const TextStyle(
-                      fontSize: 28,
-                      fontWeight: FontWeight.bold,
-                      color: Color(0xFF1A1A1A),
-                    ),
-                  ),
-                ],
-              ),
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) async {
+        if (didPop) return;
+        final shouldPop = await _onWillPop();
+        if (shouldPop && context.mounted) context.pop();
+      },
+      child: GestureDetector(
+        onTap: () => FocusScope.of(context).unfocus(),
+        child: Scaffold(
+          backgroundColor: AppColors.surface,
+          resizeToAvoidBottomInset: true,
+          appBar: AppBar(
+            title: const Text(
+              'Record settlement',
+              style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
             ),
-
-            const SizedBox(height: 28),
-
-            // Amount
-            Text('Amount',
-                style: TextStyle(
-                    fontWeight: FontWeight.w600,
-                    color: Colors.grey.shade700)),
-            const SizedBox(height: 8),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                const Text('₹',
-                    style: TextStyle(
-                        fontSize: 28,
-                        fontWeight: FontWeight.bold,
-                        color: _primary)),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: TextField(
-                    controller: _amountController,
-                    keyboardType:
-                        const TextInputType.numberWithOptions(decimal: true),
-                    inputFormatters: [
-                      FilteringTextInputFormatter.allow(
-                          RegExp(r'^\d*\.?\d{0,2}')),
-                    ],
-                    style: const TextStyle(
-                        fontSize: 28, fontWeight: FontWeight.bold),
-                    decoration: const InputDecoration(
-                      border: InputBorder.none,
-                      contentPadding: EdgeInsets.zero,
-                    ),
-                    onChanged: (_) => setState(() {}),
-                  ),
-                ),
-              ],
-            ),
-            const Divider(),
-
-            const SizedBox(height: 24),
-
-            // Type toggle — write-off only available when they owe me
-            Text('Type',
-                style: TextStyle(
-                    fontWeight: FontWeight.w600,
-                    color: Colors.grey.shade700)),
-            const SizedBox(height: 8),
-            SegmentedButton<String>(
-              segments: [
-                const ButtonSegment(
-                  value: 'settlement',
-                  label: Text('Settlement'),
-                  icon: Icon(Icons.handshake_rounded, size: 16),
-                ),
-                ButtonSegment(
-                  value: 'write_off',
-                  label: const Text('Write-off'),
-                  icon: const Icon(Icons.do_not_disturb_rounded, size: 16),
-                  enabled: _balance.theyOweMe,
-                ),
-              ],
-              selected: {_type},
-              onSelectionChanged: (set) => setState(() => _type = set.first),
-              style: ButtonStyle(
-                backgroundColor: WidgetStateProperty.resolveWith((states) =>
-                    states.contains(WidgetState.selected) ? _primary : null),
-                foregroundColor: WidgetStateProperty.resolveWith((states) =>
-                    states.contains(WidgetState.selected)
-                        ? Colors.white
-                        : null),
-              ),
-            ),
-            if (_type == 'write_off') ...[
-              const SizedBox(height: 8),
-              Text(
-                'The debt is forgiven — no money changes hands.',
-                style:
-                    TextStyle(fontSize: 12, color: Colors.grey.shade600),
-              ),
-            ],
-
-            const SizedBox(height: 24),
-
-            // Note
-            TextField(
-              controller: _noteController,
-              textCapitalization: TextCapitalization.sentences,
-              decoration: const InputDecoration(
-                labelText: 'Note (optional)',
-                hintText: 'e.g. UPI, cash',
-                border: OutlineInputBorder(),
-              ),
-            ),
-          ],
-        ),
-      ),
-      bottomNavigationBar: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
-        child: ElevatedButton(
-          onPressed: _canSubmit ? _submit : null,
-          style: ElevatedButton.styleFrom(
-            backgroundColor: AppColors.primary,
-            foregroundColor: AppColors.textOnDark,
-            minimumSize: const Size.fromHeight(52),
-            shape:
-                RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+            centerTitle: false,
+            backgroundColor: AppColors.surface,
+            elevation: 0,
+            scrolledUnderElevation: 0,
           ),
-          child: _submitting
-              ? const SizedBox(
-                  height: 20,
-                  width: 20,
-                  child: CircularProgressIndicator(
-                      color: Colors.white, strokeWidth: 2),
-                )
-              : Text(
-                  _type == 'write_off' ? 'Write off' : 'Confirm settlement',
-                  style: const TextStyle(fontSize: 16),
+          body: Form(
+            key: _formKey,
+            child: Column(
+              children: [
+                // ── Scrollable content ──────────────────────────────────────
+                Expanded(
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        // ── Balance card ────────────────────────────────────
+                        GlassContainer(
+                          borderRadius: 16,
+                          padding: const EdgeInsets.all(20),
+                          child: SizedBox(
+                            width: double.infinity,
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  name,
+                                  style: const TextStyle(
+                                    fontSize: 17,
+                                    fontWeight: FontWeight.w600,
+                                    color: AppColors.generalText,
+                                  ),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  directionLabel,
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: AppColors.generalText
+                                        .withValues(alpha: 0.6),
+                                  ),
+                                ),
+                                const SizedBox(height: 8),
+                                Text(
+                                  _fmt(_balance.absBalance),
+                                  style: const TextStyle(
+                                    fontSize: 28,
+                                    fontWeight: FontWeight.bold,
+                                    color: AppColors.generalText,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+
+                        const SizedBox(height: 28),
+
+                        // ── Amount input ─────────────────────────────────────
+                        // Large amount display area backed by an invisible
+                        // numeric text field
+                        GestureDetector(
+                          onTap: () {},
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.center,
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              const Text(
+                                '₹',
+                                style: TextStyle(
+                                  fontSize: 24,
+                                  fontWeight: FontWeight.bold,
+                                  color: AppColors.primary,
+                                ),
+                              ),
+                              const SizedBox(width: 6),
+                              IntrinsicWidth(
+                                child: TextFormField(
+                                  controller: _amountController,
+                                  keyboardType:
+                                      const TextInputType.numberWithOptions(
+                                          decimal: true),
+                                  inputFormatters: [
+                                    FilteringTextInputFormatter.allow(
+                                        RegExp(r'^\d*\.?\d{0,2}')),
+                                  ],
+                                  style: const TextStyle(
+                                    fontSize: 36,
+                                    fontWeight: FontWeight.bold,
+                                    color: AppColors.primary,
+                                  ),
+                                  decoration: const InputDecoration(
+                                    border: InputBorder.none,
+                                    contentPadding: EdgeInsets.zero,
+                                    isDense: true,
+                                    constraints: BoxConstraints(minWidth: 80),
+                                  ),
+                                  onChanged: (_) => setState(() {}),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+
+                        const SizedBox(height: 24),
+
+                        // ── Date field ───────────────────────────────────────
+                        Stack(
+                          children: [
+                            V2Input(
+                              controller: _dateController,
+                              label: 'Date',
+                              suffixIcon: const Icon(
+                                Icons.calendar_today_rounded,
+                                size: 18,
+                                color: AppColors.primary,
+                              ),
+                              enabled: false,
+                            ),
+                            // Transparent tap overlay so the whole row opens picker
+                            Positioned.fill(
+                              child: GestureDetector(
+                                onTap: _pickDate,
+                                behavior: HitTestBehavior.translucent,
+                                child: const SizedBox.shrink(),
+                              ),
+                            ),
+                          ],
+                        ),
+
+                        const SizedBox(height: 16),
+
+                        // ── Note field ───────────────────────────────────────
+                        V2Input(
+                          controller: _noteController,
+                          label: 'Note (optional)',
+                          maxLines: 3,
+                          keyboardType: TextInputType.multiline,
+                        ),
+
+                        const SizedBox(height: 24),
+                      ],
+                    ),
+                  ),
                 ),
+
+                // ── Sticky confirm button ────────────────────────────────────
+                Container(
+                  color: AppColors.surface,
+                  padding: EdgeInsets.fromLTRB(
+                    20,
+                    12,
+                    20,
+                    MediaQuery.of(context).padding.bottom + 16,
+                  ),
+                  child: SizedBox(
+                    width: double.infinity,
+                    child: _submitting
+                        ? const V2PrimaryButton(label: 'Recording...')
+                        : V2PrimaryButton(
+                            label: _type == 'write_off'
+                                ? 'Write off'
+                                : 'Record settlement',
+                            onPressed: _canSubmit ? _submit : null,
+                          ),
+                  ),
+                ),
+              ],
+            ),
+          ),
         ),
       ),
     );
