@@ -3,69 +3,157 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/theme/theme.dart';
+import '../../core/widgets/monogram_avatar.dart';
+import '../../core/widgets/v2_empty_state.dart';
+import '../../core/widgets/v2_skeleton.dart';
 import '../../models/contact.dart';
 import '../../providers/contact_provider.dart';
-import 'import_contacts_screen.dart';
 
-class ContactsScreen extends ConsumerWidget {
+class ContactsScreen extends ConsumerStatefulWidget {
   const ContactsScreen({super.key});
 
-  static const _primary = Color(0xFF61428A);
+  @override
+  ConsumerState<ContactsScreen> createState() => _ContactsScreenState();
+}
+
+class _ContactsScreenState extends ConsumerState<ContactsScreen> {
+  bool _searchActive = false;
+  String _query = '';
+  final _searchController = TextEditingController();
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  void _openSearch() => setState(() => _searchActive = true);
+
+  void _closeSearch() {
+    setState(() {
+      _searchActive = false;
+      _query = '';
+      _searchController.clear();
+    });
+  }
+
+  List<Contact> _filter(List<Contact> contacts) {
+    if (_query.isEmpty) return contacts;
+    final q = _query.toLowerCase();
+    return contacts.where((c) {
+      final name = (c.resolvedName ?? '').toLowerCase();
+      final phone = (c.phoneNumber ?? '').toLowerCase();
+      return name.contains(q) || phone.contains(q);
+    }).toList();
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final contactsAsync = ref.watch(contactsProvider);
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Contacts'),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.download_rounded),
-            tooltip: 'Import from phone',
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => const ImportContactsScreen()),
+      appBar: _searchActive
+          ? AppBar(
+              leading: IconButton(
+                icon: const Icon(Icons.arrow_back_rounded),
+                onPressed: _closeSearch,
+              ),
+              title: TextField(
+                controller: _searchController,
+                autofocus: true,
+                style: const TextStyle(fontSize: 16),
+                decoration: InputDecoration(
+                  hintText: 'Search contacts',
+                  hintStyle: TextStyle(
+                    fontSize: 16,
+                    color: AppColors.generalText.withValues(alpha: 0.5),
+                  ),
+                  border: InputBorder.none,
+                ),
+                onChanged: (v) => setState(() => _query = v),
+              ),
+              actions: [
+                TextButton(
+                  onPressed: _closeSearch,
+                  child: const Text('Cancel'),
+                ),
+              ],
+            )
+          : AppBar(
+              title: const Text('Contacts'),
+              centerTitle: false,
+              actions: [
+                IconButton(
+                  icon: const Icon(Icons.search_rounded),
+                  tooltip: 'Search',
+                  onPressed: _openSearch,
+                ),
+              ],
             ),
-          ),
-          IconButton(
-            icon: const Icon(Icons.add),
-            tooltip: 'Add contact',
-            onPressed: () => context.push('/contacts/new'),
-          ),
-        ],
+      floatingActionButton: FloatingActionButton(
+        backgroundColor: AppColors.primary,
+        foregroundColor: Colors.white,
+        onPressed: () => context.push('/contacts/new'),
+        child: const Icon(Icons.add_rounded),
       ),
       body: contactsAsync.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
+        loading: () => const Padding(
+          padding: EdgeInsets.only(top: 8),
+          child: V2SkeletonList(count: 3),
+        ),
         error: (err, _) => Center(
           child: Text(
             'Failed to load contacts.\n$err',
             textAlign: TextAlign.center,
           ),
         ),
-        data: (contacts) => contacts.isEmpty
-            ? _EmptyState(
-                onAdd: () => context.push('/contacts/new'),
-              )
-            : RefreshIndicator(
-                color: _primary,
-                onRefresh: () => ref.refresh(contactsProvider.future),
-                child: ListView.separated(
-                  physics: const AlwaysScrollableScrollPhysics(),
-                  itemCount: contacts.length,
-                  separatorBuilder: (context, index) =>
-                      const Divider(height: 1, indent: 72),
-                  itemBuilder: (context, index) {
-                    final contact = contacts[index];
-                    return _ContactTile(
-                      contact: contact,
-                      onTap: () =>
-                          context.push('/contacts/${contact.id}'),
-                      onDelete: () =>
-                          _confirmDelete(context, ref, contact),
-                    );
-                  },
-                ),
-              ),
+        data: (contacts) {
+          final filtered = _filter(contacts);
+
+          if (contacts.isEmpty) {
+            return V2EmptyState(
+              icon: Icons.person_add_rounded,
+              title: 'No contacts yet',
+              subtitle: 'Add someone to start splitting expenses',
+              actionLabel: 'Add contact',
+              onAction: () => context.push('/contacts/new'),
+            );
+          }
+
+          if (filtered.isEmpty) {
+            return const V2EmptyState(
+              icon: Icons.search_off_rounded,
+              title: 'No results',
+              subtitle: 'Try a different name or number',
+            );
+          }
+
+          final sorted = List<Contact>.from(filtered)
+            ..sort((a, b) {
+              final an = (a.resolvedName ?? '').toLowerCase();
+              final bn = (b.resolvedName ?? '').toLowerCase();
+              return an.compareTo(bn);
+            });
+
+          return RefreshIndicator(
+            color: AppColors.primary,
+            onRefresh: () => ref.refresh(contactsProvider.future),
+            child: ListView.separated(
+              physics: const AlwaysScrollableScrollPhysics(),
+              itemCount: sorted.length,
+              separatorBuilder: (context, index) =>
+                  const Divider(height: 1, indent: 68),
+              itemBuilder: (context, index) {
+                final contact = sorted[index];
+                return _ContactTile(
+                  contact: contact,
+                  onTap: () => context.push('/person/${contact.id}'),
+                  onDelete: () => _confirmDelete(context, ref, contact),
+                );
+              },
+            ),
+          );
+        },
       ),
     );
   }
@@ -88,8 +176,8 @@ class ContactsScreen extends ConsumerWidget {
           ),
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(true),
-            child:
-                const Text('Delete', style: TextStyle(color: Color(0xFFD45248))),
+            child: const Text('Delete',
+                style: TextStyle(color: AppColors.negative)),
           ),
         ],
       ),
@@ -115,149 +203,50 @@ class _ContactTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final resolvedName = contact.resolvedName;
-    final initial =
-        resolvedName != null && resolvedName.isNotEmpty ? resolvedName[0].toUpperCase() : '?';
+    final name = contact.resolvedName ?? '';
 
     return Dismissible(
       key: ValueKey(contact.id),
       direction: DismissDirection.endToStart,
       background: Container(
         alignment: Alignment.centerRight,
-        color: Color(0xFFD45248),
+        color: AppColors.negative,
         padding: const EdgeInsets.only(right: 20),
-        child: const Icon(Icons.delete_outline, color: Colors.white),
+        child: const Icon(Icons.delete_outline_rounded, color: Colors.white),
       ),
       confirmDismiss: (_) async {
         onDelete();
-        // Return false so Dismissible doesn't handle the removal itself —
-        // the provider update will trigger a rebuild.
         return false;
       },
       child: ListTile(
         onTap: onTap,
-        leading: CircleAvatar(
-          backgroundColor: AppColors.highlights,
-          foregroundColor: AppColors.primary,
-          child: Text(
-            initial,
-            style: const TextStyle(fontWeight: FontWeight.bold),
-          ),
+        leading: MonogramAvatar(
+          displayName: name.isNotEmpty ? name : '?',
+          size: 40,
         ),
-        title: resolvedName != null
+        title: Text(
+          name.isNotEmpty ? name : 'Unnamed contact',
+          style: TextStyle(
+            fontSize: 17,
+            fontWeight: FontWeight.w600,
+            color: name.isNotEmpty
+                ? AppColors.generalText
+                : AppColors.generalText.withValues(alpha: 0.6),
+          ),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
+        subtitle: contact.phoneNumber != null
             ? Text(
-                resolvedName,
-                style: const TextStyle(
-                  color: Color(0xFF1A1A1A),
-                  fontWeight: FontWeight.w500,
+                contact.phoneNumber!,
+                style: TextStyle(
+                  fontSize: 12,
+                  color: AppColors.generalText.withValues(alpha: 0.6),
                 ),
               )
-            : const Text(
-                'Unnamed contact',
-                style: TextStyle(color: Color(0x991A1A1A)),
-              ),
-        subtitle: _buildSubtitle(context),
-        trailing: const Icon(Icons.chevron_right, color: Color(0x661A1A1A)),
-      ),
-    );
-  }
-
-  Widget? _buildSubtitle(BuildContext context) {
-    final parts = <Widget>[];
-
-    if (contact.phoneNumber != null) {
-      parts.add(
-        Text(
-          contact.phoneNumber!,
-          style: const TextStyle(color: Color(0x991A1A1A), fontSize: 13),
-        ),
-      );
-    }
-
-    if (contact.isLinked) {
-      parts.add(
-        Container(
-          margin: const EdgeInsets.only(top: 2),
-          padding:
-              const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-          decoration: BoxDecoration(
-            color: AppColors.highlights,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: AppColors.primary),
-          ),
-          child: Text(
-            'Linked',
-            style: TextStyle(
-              color: Color(0xFF5A9E5D),
-              fontSize: 11,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-        ),
-      );
-    }
-
-    if (parts.isEmpty) return null;
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisSize: MainAxisSize.min,
-      children: parts,
-    );
-  }
-}
-
-// ── Empty state ───────────────────────────────────────────────────────────────
-
-class _EmptyState extends StatelessWidget {
-  const _EmptyState({required this.onAdd});
-
-  final VoidCallback onAdd;
-
-  static const _primary = Color(0xFF61428A);
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 32),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              Icons.people_outline,
-              size: 64,
-              color: _primary.withValues(alpha: 0.5),
-            ),
-            const SizedBox(height: 16),
-            const Text(
-              'No contacts yet. Add one to start splitting.',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                color: Color(0x991A1A1A),
-                fontSize: 16,
-              ),
-            ),
-            const SizedBox(height: 24),
-            ElevatedButton(
-              onPressed: onAdd,
-              style: ElevatedButton.styleFrom(
-                backgroundColor: _primary,
-                foregroundColor: Colors.white,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                elevation: 0,
-                padding: const EdgeInsets.symmetric(
-                    horizontal: 32, vertical: 14),
-              ),
-              child: const Text(
-                'Add contact',
-                style: TextStyle(fontWeight: FontWeight.w600),
-              ),
-            ),
-          ],
-        ),
+            : null,
+        trailing: const Icon(Icons.chevron_right_rounded,
+            color: AppColors.border),
       ),
     );
   }

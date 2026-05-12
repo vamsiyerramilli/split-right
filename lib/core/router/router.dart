@@ -17,6 +17,7 @@ import '../../screens/auth/otp_screen.dart';
 import '../../screens/auth/phone_entry_screen.dart';
 import '../../screens/auth/welcome_screen.dart';
 import '../../screens/contacts/add_contact_screen.dart';
+import '../../screens/contacts/edit_contact_screen.dart';
 import '../../screens/expense/add_expense_screen.dart';
 import '../../screens/expense/edit_expense_screen.dart';
 import '../../screens/expense/expense_detail_screen.dart';
@@ -231,6 +232,11 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/contacts/:id',
         redirect: (_, state) => '/person/${state.pathParameters['id']}',
+      ),
+      GoRoute(
+        path: '/contacts/:id/edit',
+        builder: (_, state) =>
+            EditContactScreen(contactId: state.pathParameters['id']!),
       ),
       GoRoute(path: '/people/all', builder: (context, _) => const AllPeopleScreen()),
       GoRoute(path: '/tags/all', builder: (context, _) => const AllTagsScreen()),
