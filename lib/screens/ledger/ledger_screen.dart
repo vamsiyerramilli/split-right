@@ -141,7 +141,14 @@ class _LedgerScreenState extends ConsumerState<LedgerScreen> {
     return Scaffold(
       backgroundColor: AppColors.surface,
       appBar: AppBar(
-        title: const Text('Ledger'),
+        title: const Text(
+          'SplitRight',
+          style: TextStyle(
+            fontSize: 24,
+            fontWeight: FontWeight.w600,
+            color: AppColors.primary,
+          ),
+        ),
         backgroundColor: AppColors.surface,
         scrolledUnderElevation: 0,
         centerTitle: false,
@@ -224,11 +231,11 @@ class _LedgerScreenState extends ConsumerState<LedgerScreen> {
                       const SizedBox(width: 8),
                       ...tagNames.map((tag) => Padding(
                             padding: const EdgeInsets.only(right: 8),
-                            child: V2FilterChip(
-                              label: tag,
+                            child: V2TagChip(
+                              tagName: tag,
                               selected: _selectedTag == tag,
-                              onSelected: (_) =>
-                                  setState(() => _selectedTag = tag),
+                              onTap: () => setState(() =>
+                                  _selectedTag = _selectedTag == tag ? null : tag),
                             ),
                           )),
                     ],
