@@ -2,7 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/theme/theme.dart';
+import '../../core/widgets/monogram_avatar.dart';
+import '../../core/widgets/v2_buttons.dart';
+import '../../core/widgets/v2_input.dart';
 import '../../providers/auth_provider.dart';
+import '../../repositories/auth_repository.dart';
 
 class EditProfileScreen extends ConsumerStatefulWidget {
   const EditProfileScreen({super.key});
@@ -12,12 +17,13 @@ class EditProfileScreen extends ConsumerStatefulWidget {
 }
 
 class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
-  final _controller = TextEditingController();
+  final _nameController = TextEditingController();
   String? _loadedName;
   bool _loading = false;
   bool _initializing = true;
 
-  static const _primary = Color(0xFF61428A);
+  String get _phone =>
+      authRepository.getCurrentUser()?.phone ?? '';
 
   @override
   void initState() {
@@ -30,7 +36,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
     if (mounted) {
       setState(() {
         _loadedName = name ?? '';
-        _controller.text = _loadedName!;
+        _nameController.text = _loadedName!;
         _initializing = false;
       });
     }
@@ -38,12 +44,78 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
 
   @override
   void dispose() {
-    _controller.dispose();
+    _nameController.dispose();
     super.dispose();
   }
 
+  bool get _hasChanges =>
+      !_initializing && _nameController.text.trim() != _loadedName;
+
+  Future<bool> _onWillPop() async {
+    if (!_hasChanges) return true;
+    final result = await showModalBottomSheet<bool>(
+      context: context,
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const SizedBox(height: 8),
+            Container(
+              width: 36,
+              height: 4,
+              decoration: BoxDecoration(
+                color: AppColors.border,
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
+            const SizedBox(height: 16),
+            const Text(
+              'Discard changes?',
+              style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              "Your edits won't be saved.",
+              style: TextStyle(
+                fontSize: 14,
+                color: AppColors.generalText.withValues(alpha: 0.6),
+              ),
+            ),
+            const SizedBox(height: 16),
+            ListTile(
+              title: const Text(
+                'Discard',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w500,
+                  color: AppColors.negative,
+                ),
+              ),
+              onTap: () => Navigator.of(ctx).pop(true),
+            ),
+            ListTile(
+              title: const Text(
+                'Keep editing',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w500,
+                  color: AppColors.generalText,
+                ),
+              ),
+              onTap: () => Navigator.of(ctx).pop(false),
+            ),
+            const SizedBox(height: 8),
+          ],
+        ),
+      ),
+    );
+    return result ?? false;
+  }
+
   Future<void> _save() async {
-    final name = _controller.text.trim();
+    final name = _nameController.text.trim();
     if (name.isEmpty || name == _loadedName) return;
 
     setState(() => _loading = true);
@@ -63,94 +135,148 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final name = _controller.text.trim();
-    final canSave = !_initializing && name.isNotEmpty && name != _loadedName;
+    final canSave = _hasChanges && _nameController.text.trim().isNotEmpty;
+    final currentName = _nameController.text.isNotEmpty
+        ? _nameController.text
+        : (_loadedName ?? '');
 
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Edit profile'),
-        centerTitle: false,
-      ),
-      body: _initializing
-          ? const Center(child: CircularProgressIndicator(color: _primary))
-          : Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+    return PopScope(
+      canPop: !_hasChanges,
+      onPopInvokedWithResult: (didPop, _) async {
+        if (!didPop && _hasChanges) {
+          final router = GoRouter.of(context);
+          final shouldPop = await _onWillPop();
+          if (shouldPop && mounted) router.pop();
+        }
+      },
+      child: Scaffold(
+        appBar: AppBar(
+          title: const Text('Edit profile'),
+          centerTitle: false,
+        ),
+        body: _initializing
+            ? const Center(
+                child: CircularProgressIndicator(color: AppColors.primary))
+            : Column(
                 children: [
-                  TextField(
-                    controller: _controller,
-                    textCapitalization: TextCapitalization.words,
-                    style: theme.textTheme.bodyLarge?.copyWith(
-                      color: const Color(0xFF1A1A1A),
-                    ),
-                    decoration: InputDecoration(
-                      hintText: 'Your name',
-                      hintStyle: const TextStyle(color: Color(0x661A1A1A)),
-                      filled: true,
-                      fillColor: Colors.white,
-                      contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 16, vertical: 18),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                        borderSide:
-                            const BorderSide(color: Color(0xFFE0D8D0)),
-                      ),
-                      enabledBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                        borderSide:
-                            const BorderSide(color: Color(0xFFE0D8D0)),
-                      ),
-                      focusedBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                        borderSide:
-                            const BorderSide(color: _primary, width: 2),
-                      ),
-                    ),
-                    onChanged: (_) => setState(() {}),
-                    onSubmitted: (_) {
-                      if (canSave && !_loading) _save();
-                    },
-                  ),
-                  const SizedBox(height: 32),
-                  SizedBox(
+                  // ── Small hero ───────────────────────────────────────────
+                  Container(
                     width: double.infinity,
-                    height: 52,
-                    child: ElevatedButton(
-                      onPressed: (canSave && !_loading) ? _save : null,
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: _primary,
-                        foregroundColor: Colors.white,
-                        disabledBackgroundColor:
-                            _primary.withValues(alpha: 0.4),
-                        disabledForegroundColor: Colors.white,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        elevation: 0,
+                    constraints: const BoxConstraints(minHeight: 120),
+                    decoration: const BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: [AppColors.highlights, AppColors.primary],
                       ),
-                      child: _loading
-                          ? const SizedBox(
-                              height: 22,
-                              width: 22,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2.5,
-                                color: Colors.white,
-                              ),
-                            )
-                          : const Text(
-                              'Save',
-                              style: TextStyle(
-                                fontSize: 16,
-                                fontWeight: FontWeight.w600,
-                              ),
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 20, 16, 20),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          MonogramAvatar(
+                            displayName: currentName.isNotEmpty
+                                ? currentName
+                                : '?',
+                            size: 60,
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            currentName.isNotEmpty
+                                ? currentName
+                                : 'Your account',
+                            style: const TextStyle(
+                              fontSize: 17,
+                              fontWeight: FontWeight.w600,
+                              color: Colors.white,
                             ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+
+                  // ── Fields ───────────────────────────────────────────────
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 24, 16, 16),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          V2Input(
+                            controller: _nameController,
+                            label: 'Display name',
+                            hint: 'Your name',
+                            onChanged: (_) => setState(() {}),
+                          ),
+
+                          const SizedBox(height: 16),
+
+                          // Phone row
+                          Container(
+                            height: 52,
+                            padding: const EdgeInsets.symmetric(horizontal: 16),
+                            decoration: BoxDecoration(
+                              color: AppColors.surfaceElevated,
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: Row(
+                              children: [
+                                const Icon(Icons.phone_rounded,
+                                    size: 18,
+                                    color: AppColors.generalText),
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: Text(
+                                    _phone.isNotEmpty ? _phone : 'No phone',
+                                    style: const TextStyle(
+                                      fontSize: 16,
+                                      color: AppColors.generalText,
+                                    ),
+                                  ),
+                                ),
+                                TextButton(
+                                  onPressed: () =>
+                                      context.push('/account/change-phone'),
+                                  style: TextButton.styleFrom(
+                                    foregroundColor: AppColors.primary,
+                                    textStyle: const TextStyle(
+                                      fontSize: 14,
+                                      fontWeight: FontWeight.w500,
+                                    ),
+                                    padding: EdgeInsets.zero,
+                                    minimumSize: Size.zero,
+                                    tapTargetSize:
+                                        MaterialTapTargetSize.shrinkWrap,
+                                  ),
+                                  child: const Text('Change'),
+                                ),
+                              ],
+                            ),
+                          ),
+
+                          const Spacer(),
+
+                          // Save button
+                          SizedBox(
+                            width: double.infinity,
+                            child: _loading
+                                ? const Center(
+                                    child: CircularProgressIndicator(
+                                        color: AppColors.primary))
+                                : V2PrimaryButton(
+                                    label: 'Save',
+                                    onPressed: canSave ? _save : null,
+                                  ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ],
               ),
-            ),
+      ),
     );
   }
 }
