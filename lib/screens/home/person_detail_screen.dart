@@ -65,7 +65,7 @@ class PersonDetailScreen extends ConsumerWidget {
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Icon(Icons.error_outline, size: 48, color: Color(0xFFD45248)),
+                      const Icon(Icons.error_rounded, size: 48, color: Color(0xFFD45248)),
                       const SizedBox(height: 12),
                       Text('Failed to load', style: Theme.of(context).textTheme.titleMedium),
                       const SizedBox(height: 20),
@@ -166,7 +166,7 @@ class _BalanceHeader extends StatelessWidget {
         padding: const EdgeInsets.symmetric(vertical: 20),
         child: Column(
           children: [
-            Icon(Icons.check_circle_outline, color: Color(0xFF5A9E5D), size: 32),
+            Icon(Icons.check_circle_rounded, color: Color(0xFF5A9E5D), size: 32),
             const SizedBox(height: 6),
             Text(
               'All settled up with $displayName',
@@ -266,8 +266,8 @@ class _EntryTile extends StatelessWidget {
     // is inverted vs expense_splits so iOwe logic does not apply to them.
     if (entry.isSettlement || entry.isWriteOff) {
       final icon = entry.isWriteOff
-          ? Icons.do_not_disturb_outlined
-          : Icons.handshake_outlined;
+          ? Icons.do_not_disturb_rounded
+          : Icons.handshake_rounded;
       final title = entry.isWriteOff
           ? (entry.note ?? 'Write-off')
           : (entry.note ?? 'Settlement');
@@ -302,7 +302,7 @@ class _EntryTile extends StatelessWidget {
           : null,
       leading: CircleAvatar(
         backgroundColor: color.withValues(alpha: 0.1),
-        child: Icon(Icons.receipt_outlined, color: color, size: 20),
+        child: Icon(Icons.receipt_rounded, color: color, size: 20),
       ),
       title: Text(title, style: const TextStyle(fontWeight: FontWeight.w500)),
       subtitle: Text(
@@ -336,7 +336,7 @@ class _EmptyHistory extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(Icons.receipt_outlined, size: 48, color: Colors.grey.shade400),
+          Icon(Icons.receipt_rounded, size: 48, color: Colors.grey.shade400),
           const SizedBox(height: 12),
           Text('No transactions yet',
               style: Theme.of(context)

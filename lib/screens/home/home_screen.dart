@@ -42,7 +42,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(Icons.error_outline, size: 48, color: Color(0xFFD45248)),
+                const Icon(Icons.error_rounded, size: 48, color: Color(0xFFD45248)),
                 const SizedBox(height: 12),
                 Text('Failed to load balances', style: Theme.of(context).textTheme.titleMedium),
                 const SizedBox(height: 8),
@@ -439,7 +439,7 @@ class _TagBalanceTile extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
             const _TileIcon(
-              child: Icon(Icons.label_outline, color: AppColors.primary, size: 20),
+              child: Icon(Icons.label_rounded, color: AppColors.primary, size: 20),
             ),
             const SizedBox(width: 12),
             Expanded(
@@ -485,7 +485,7 @@ class _AllSettledState extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(Icons.check_circle_outline, size: 56, color: Color(0xFF5A9E5D)),
+          Icon(Icons.check_circle_rounded, size: 56, color: Color(0xFF5A9E5D)),
           const SizedBox(height: 12),
           Text(
             "You're all settled up",

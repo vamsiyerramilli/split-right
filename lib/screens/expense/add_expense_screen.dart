@@ -251,7 +251,7 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
             const SizedBox(height: 24),
             ListTile(
               contentPadding: EdgeInsets.zero,
-              leading: const Icon(Icons.group_outlined),
+              leading: const Icon(Icons.group_rounded),
               title: const Text('Split with'),
               trailing: TextButton(
                 onPressed: () => _pickSplitWith(contacts),
@@ -879,7 +879,7 @@ class _SinglePickerSheetState extends State<_SinglePickerSheet> {
                 controller: scrollController,
                 children: [
                   ListTile(
-                    leading: const Icon(Icons.person_add_outlined, color: _primary),
+                    leading: const Icon(Icons.person_add_rounded, color: _primary),
                     title: const Text('Add new contact',
                         style: TextStyle(color: _primary)),
                     onTap: _addNewContact,
@@ -1027,7 +1027,7 @@ class _MultiPickerSheetState extends State<_MultiPickerSheet> {
                     );
                   }),
                   ListTile(
-                    leading: const Icon(Icons.person_add_outlined,
+                    leading: const Icon(Icons.person_add_rounded,
                         color: _primary),
                     title: const Text('Add new contact',
                         style: TextStyle(color: _primary)),

@@ -220,12 +220,12 @@ class _RecordSettlementScreenState
                 const ButtonSegment(
                   value: 'settlement',
                   label: Text('Settlement'),
-                  icon: Icon(Icons.handshake_outlined, size: 16),
+                  icon: Icon(Icons.handshake_rounded, size: 16),
                 ),
                 ButtonSegment(
                   value: 'write_off',
                   label: const Text('Write-off'),
-                  icon: const Icon(Icons.do_not_disturb_outlined, size: 16),
+                  icon: const Icon(Icons.do_not_disturb_rounded, size: 16),
                   enabled: _balance.theyOweMe,
                 ),
               ],

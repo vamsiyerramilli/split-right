@@ -46,7 +46,7 @@ class ExpenseDetailScreen extends ConsumerWidget {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(Icons.error_outline, size: 48, color: Color(0xFFD45248)),
+                const Icon(Icons.error_rounded, size: 48, color: Color(0xFFD45248)),
                 const SizedBox(height: 12),
                 Text('Failed to load', style: Theme.of(context).textTheme.titleMedium),
                 const SizedBox(height: 8),
@@ -156,7 +156,7 @@ class ExpenseDetailScreen extends ConsumerWidget {
             title: Text(expense.title),
             actions: [
               IconButton(
-                icon: const Icon(Icons.edit_outlined),
+                icon: const Icon(Icons.edit_rounded),
                 tooltip: 'Edit',
                 onPressed: () =>
                     context.push('/expense/${expense.id}/edit'),

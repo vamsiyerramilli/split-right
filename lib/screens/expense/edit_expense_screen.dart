@@ -263,7 +263,7 @@ class _EditStep1ScreenState extends ConsumerState<_EditStep1Screen> {
             const Divider(height: 1),
             ListTile(
               contentPadding: EdgeInsets.zero,
-              leading: const Icon(Icons.group_outlined),
+              leading: const Icon(Icons.group_rounded),
               title: const Text('Split with'),
               trailing: GestureDetector(
                 onTap: () => _pickSplitWith(contacts),

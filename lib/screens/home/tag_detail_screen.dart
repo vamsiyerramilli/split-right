@@ -116,7 +116,7 @@ class _TagBalanceHeader extends StatelessWidget {
         padding: const EdgeInsets.symmetric(vertical: 20),
         child: Column(
           children: [
-            Icon(Icons.check_circle_outline,
+            Icon(Icons.check_circle_rounded,
                 color: Color(0xFF5A9E5D), size: 32),
             const SizedBox(height: 6),
             Text(
@@ -270,7 +270,7 @@ class _SimplifiedSettlementCardState
         padding: const EdgeInsets.all(16),
         child: Row(
           children: [
-            const Icon(Icons.auto_fix_high_outlined, color: _primary, size: 28),
+            const Icon(Icons.auto_fix_high_rounded, color: _primary, size: 28),
             const SizedBox(width: 12),
             const Expanded(
               child: Column(
@@ -390,7 +390,7 @@ class _SettlementSheetState extends ConsumerState<_SettlementSheet> {
             padding: EdgeInsets.symmetric(horizontal: 20),
             child: Row(
               children: [
-                Icon(Icons.auto_fix_high_outlined, color: _primary),
+                Icon(Icons.auto_fix_high_rounded, color: _primary),
                 SizedBox(width: 8),
                 Text('Suggested Settlement',
                     style: TextStyle(
@@ -484,7 +484,7 @@ class _ExpenseRow extends StatelessWidget {
       onTap: () => context.push('/expense/${expense.id}'),
       leading: CircleAvatar(
         backgroundColor: AppColors.highlights,
-        child: const Icon(Icons.receipt_outlined, color: AppColors.primary, size: 20),
+        child: const Icon(Icons.receipt_rounded, color: AppColors.primary, size: 20),
       ),
       title: Text(expense.title,
           style: const TextStyle(fontWeight: FontWeight.w500)),

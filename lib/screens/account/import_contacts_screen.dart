@@ -13,7 +13,7 @@ class ImportContactsScreen extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(Icons.smartphone_outlined, size: 56, color: Colors.grey.shade400),
+              Icon(Icons.smartphone_rounded, size: 56, color: Colors.grey.shade400),
               const SizedBox(height: 16),
               Text(
                 'Coming soon',

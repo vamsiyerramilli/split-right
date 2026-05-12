@@ -180,7 +180,7 @@ class _ContactDetailScreenState
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(Icons.error_outline, size: 48, color: Color(0xFFD45248)),
+                const Icon(Icons.error_rounded, size: 48, color: Color(0xFFD45248)),
                 const SizedBox(height: 12),
                 Text('Failed to load', style: Theme.of(context).textTheme.titleMedium),
                 const SizedBox(height: 8),
@@ -208,7 +208,7 @@ class _ContactDetailScreenState
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(Icons.person_off_outlined, size: 56, color: Colors.grey.shade400),
+                  Icon(Icons.person_off_rounded, size: 56, color: Colors.grey.shade400),
                   const SizedBox(height: 12),
                   Text(
                     'Contact not found',
@@ -280,7 +280,7 @@ class _ContactDetailScreenState
               label: 'Name',
               trailing: !_editingName
                   ? IconButton(
-                      icon: const Icon(Icons.edit_outlined, size: 18),
+                      icon: const Icon(Icons.edit_rounded, size: 18),
                       color: _primary,
                       onPressed: () => _startEditingName(contact),
                     )
@@ -422,7 +422,7 @@ class _ContactDetailScreenState
           _SectionCard(
             child: Row(
               children: [
-                Icon(Icons.verified_user_outlined,
+                Icon(Icons.verified_user_rounded,
                     color: Color(0xFF5A9E5D), size: 20),
                 const SizedBox(width: 8),
                 Expanded(

@@ -131,7 +131,7 @@ class _LedgerScreenState extends ConsumerState<LedgerScreen> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(Icons.error_outline, size: 48, color: Color(0xFFD45248)),
+              const Icon(Icons.error_rounded, size: 48, color: Color(0xFFD45248)),
               const SizedBox(height: 12),
               Text('Failed to load', style: Theme.of(context).textTheme.titleMedium),
               const SizedBox(height: 20),
@@ -325,8 +325,8 @@ class _RowTile extends StatelessWidget {
             children: [
               _LedgerIcon(
                 icon: row.isWriteOff
-                    ? Icons.do_not_disturb_outlined
-                    : Icons.handshake_outlined,
+                    ? Icons.do_not_disturb_rounded
+                    : Icons.handshake_rounded,
                 color: AppColors.generalText,
               ),
               const SizedBox(width: 12),
@@ -384,7 +384,7 @@ class _RowTile extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
             _LedgerIcon(
-              icon: Icons.receipt_outlined,
+              icon: Icons.receipt_rounded,
               color: color,
             ),
             const SizedBox(width: 12),
@@ -443,7 +443,7 @@ class _EmptyLedger extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(Icons.receipt_long_outlined, size: 56, color: Colors.grey.shade400),
+          Icon(Icons.receipt_long_rounded, size: 56, color: Colors.grey.shade400),
           const SizedBox(height: 12),
           Text('No transactions yet',
               style: Theme.of(context)

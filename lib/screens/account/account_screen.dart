@@ -125,7 +125,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
                     child: CircularProgressIndicator(
                         strokeWidth: 2.5, color: _primary),
                   )
-                : const Icon(Icons.person_add_outlined),
+                : const Icon(Icons.person_add_rounded),
             title: const Text('Invite a friend'),
             trailing: const Icon(Icons.chevron_right),
             onTap: _inviteLoading ? null : _inviteFriend,
@@ -134,7 +134,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
 
           // Notifications
           ListTile(
-            leading: const Icon(Icons.notifications_outlined),
+            leading: const Icon(Icons.notifications_rounded),
             title: const Text('Notifications'),
             trailing: const Icon(Icons.chevron_right),
             onTap: () => context.push('/account/notifications'),
@@ -143,7 +143,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
 
           // Dark mode
           ListTile(
-            leading: const Icon(Icons.dark_mode_outlined),
+            leading: const Icon(Icons.dark_mode_rounded),
             title: const Text('Dark mode'),
             trailing: Switch(
               value: isDark,
@@ -162,7 +162,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
                   ? 'Version ${snapshot.data!.version}'
                   : '';
               return ListTile(
-                leading: const Icon(Icons.info_outline),
+                leading: const Icon(Icons.info_rounded),
                 title: const Text('About'),
                 subtitle: version.isNotEmpty ? Text(version) : null,
               );
