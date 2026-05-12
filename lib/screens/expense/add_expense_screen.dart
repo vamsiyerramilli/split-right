@@ -295,9 +295,6 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
             ? _splitWith.first.label
             : '${_splitWith.length} people';
 
-    final amountText = _amountController.text;
-    final hasAmount = amountText.isNotEmpty && amountText != '0';
-
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, _) async {
@@ -341,7 +338,7 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
                       mainAxisAlignment: MainAxisAlignment.center,
                       crossAxisAlignment: CrossAxisAlignment.center,
                       children: [
-                        Text(
+                        const Text(
                           '₹',
                           style: TextStyle(
                             fontSize: 24,
@@ -350,29 +347,9 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
                           ),
                         ),
                         const SizedBox(width: 4),
-                        hasAmount
-                            ? Text(
-                                amountText,
-                                style: const TextStyle(
-                                  fontSize: 36,
-                                  fontWeight: FontWeight.bold,
-                                  color: AppColors.primary,
-                                ),
-                              )
-                            : Text(
-                                '0.00',
-                                style: TextStyle(
-                                  fontSize: 36,
-                                  fontWeight: FontWeight.bold,
-                                  color: AppColors.generalText
-                                      .withValues(alpha: 0.3),
-                                ),
-                              ),
-                        // Hidden text field that actually receives input
                         SizedBox(
-                          width: 0,
-                          height: 0,
-                          child: TextFormField(
+                          width: 180,
+                          child: TextField(
                             controller: _amountController,
                             focusNode: _amountFocusNode,
                             keyboardType: const TextInputType.numberWithOptions(
@@ -381,8 +358,24 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
                               FilteringTextInputFormatter.allow(
                                   RegExp(r'^\d*\.?\d{0,2}')),
                             ],
-                            decoration:
-                                const InputDecoration(border: InputBorder.none),
+                            textAlign: TextAlign.left,
+                            style: const TextStyle(
+                              fontSize: 36,
+                              fontWeight: FontWeight.bold,
+                              color: AppColors.primary,
+                            ),
+                            decoration: InputDecoration(
+                              hintText: '0.00',
+                              hintStyle: TextStyle(
+                                fontSize: 36,
+                                fontWeight: FontWeight.bold,
+                                color: AppColors.generalText
+                                    .withValues(alpha: 0.3),
+                              ),
+                              border: InputBorder.none,
+                              isCollapsed: true,
+                              contentPadding: EdgeInsets.zero,
+                            ),
                           ),
                         ),
                       ],
