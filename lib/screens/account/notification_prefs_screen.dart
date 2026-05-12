@@ -52,7 +52,7 @@ class _NotificationPrefsScreenState extends State<NotificationPrefsScreen> {
             const Text('Get notified when someone adds an expense'),
         value: _enabled,
         onChanged: _onToggle,
-        activeThumbColor: const Color(0xFFFF850F),
+        activeThumbColor: const Color(0xFF61428A),
       ),
     );
   }

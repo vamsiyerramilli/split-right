@@ -18,7 +18,7 @@ class OtpScreen extends ConsumerStatefulWidget {
 
 class _OtpScreenState extends ConsumerState<OtpScreen> {
   static const _digitCount = 6;
-  static const _primary = Color(0xFFFF850F);
+  static const _primary = Color(0xFF61428A);
   static const _resendCooldown = 30;
 
   final _controllers =
@@ -139,9 +139,9 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
     final theme = Theme.of(context);
 
     return Scaffold(
-      backgroundColor: const Color(0xFFFFF8F0),
+      backgroundColor: const Color(0xFFFEFBF0),
       appBar: AppBar(
-        backgroundColor: const Color(0xFFFFF8F0),
+        backgroundColor: const Color(0xFFFEFBF0),
         elevation: 0,
         leading: BackButton(
           color: const Color(0xFF1A1A1A),
@@ -214,7 +214,7 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
                           errorBorder: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(12),
                             borderSide:
-                                BorderSide(color: Colors.red.shade400),
+                                BorderSide(color: Color(0xFFD45248)),
                           ),
                         ),
                         onChanged: (val) => _onDigitChanged(i, val),
@@ -228,7 +228,7 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
                 Text(
                   _error!,
                   style: theme.textTheme.bodySmall?.copyWith(
-                    color: Colors.red.shade600,
+                    color: Color(0xFFD45248),
                   ),
                 ),
               ],

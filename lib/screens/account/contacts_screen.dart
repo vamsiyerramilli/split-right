@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/theme/theme.dart';
 import '../../models/contact.dart';
 import '../../providers/contact_provider.dart';
 import 'import_contacts_screen.dart';
@@ -9,7 +10,7 @@ import 'import_contacts_screen.dart';
 class ContactsScreen extends ConsumerWidget {
   const ContactsScreen({super.key});
 
-  static const _primary = Color(0xFFFF850F);
+  static const _primary = Color(0xFF61428A);
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -20,7 +21,7 @@ class ContactsScreen extends ConsumerWidget {
         title: const Text('Contacts'),
         actions: [
           IconButton(
-            icon: const Icon(Icons.download_outlined),
+            icon: const Icon(Icons.download_rounded),
             tooltip: 'Import from phone',
             onPressed: () => Navigator.of(context).push(
               MaterialPageRoute(builder: (_) => const ImportContactsScreen()),
@@ -88,7 +89,7 @@ class ContactsScreen extends ConsumerWidget {
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(true),
             child:
-                const Text('Delete', style: TextStyle(color: Colors.red)),
+                const Text('Delete', style: TextStyle(color: Color(0xFFD45248))),
           ),
         ],
       ),
@@ -112,8 +113,6 @@ class _ContactTile extends StatelessWidget {
   final VoidCallback onTap;
   final VoidCallback onDelete;
 
-  static const _primary = Color(0xFFFF850F);
-
   @override
   Widget build(BuildContext context) {
     final resolvedName = contact.resolvedName;
@@ -125,7 +124,7 @@ class _ContactTile extends StatelessWidget {
       direction: DismissDirection.endToStart,
       background: Container(
         alignment: Alignment.centerRight,
-        color: Colors.red,
+        color: Color(0xFFD45248),
         padding: const EdgeInsets.only(right: 20),
         child: const Icon(Icons.delete_outline, color: Colors.white),
       ),
@@ -138,8 +137,8 @@ class _ContactTile extends StatelessWidget {
       child: ListTile(
         onTap: onTap,
         leading: CircleAvatar(
-          backgroundColor: _primary,
-          foregroundColor: Colors.white,
+          backgroundColor: AppColors.highlights,
+          foregroundColor: AppColors.primary,
           child: Text(
             initial,
             style: const TextStyle(fontWeight: FontWeight.bold),
@@ -182,14 +181,14 @@ class _ContactTile extends StatelessWidget {
           padding:
               const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
           decoration: BoxDecoration(
-            color: Colors.green.shade50,
+            color: AppColors.highlights,
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: Colors.green.shade300),
+            border: Border.all(color: AppColors.primary),
           ),
           child: Text(
             'Linked',
             style: TextStyle(
-              color: Colors.green.shade700,
+              color: Color(0xFF5A9E5D),
               fontSize: 11,
               fontWeight: FontWeight.w600,
             ),
@@ -215,7 +214,7 @@ class _EmptyState extends StatelessWidget {
 
   final VoidCallback onAdd;
 
-  static const _primary = Color(0xFFFF850F);
+  static const _primary = Color(0xFF61428A);
 
   @override
   Widget build(BuildContext context) {

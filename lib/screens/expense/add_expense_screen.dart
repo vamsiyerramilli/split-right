@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import '../../core/supabase/client.dart';
+import '../../core/theme/theme.dart';
 import '../../models/contact.dart';
 import '../../models/tag.dart';
 import '../../providers/contact_provider.dart';
@@ -17,7 +18,7 @@ import '../../repositories/contacts_repository.dart';
 final _currencyFmt = NumberFormat.currency(locale: 'en_IN', symbol: '₹');
 String _fmt(double v) => _currencyFmt.format(v);
 
-const _primary = Color(0xFFFF850F);
+const _primary = Color(0xFF61428A);
 
 // ── Participant model ─────────────────────────────────────────────────────────
 
@@ -250,7 +251,7 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
             const SizedBox(height: 24),
             ListTile(
               contentPadding: EdgeInsets.zero,
-              leading: const Icon(Icons.group_outlined),
+              leading: const Icon(Icons.group_rounded),
               title: const Text('Split with'),
               trailing: TextButton(
                 onPressed: () => _pickSplitWith(contacts),
@@ -325,8 +326,6 @@ class _SplitScreenState extends ConsumerState<_SplitScreen> {
   String _splitMode = 'percentage';
   late List<TextEditingController> _controllers;
   final _notesController = TextEditingController();
-  final _tagController = TextEditingController();
-  bool _showNotes = false;
   bool _submitting = false;
   Tag? _selectedTag;
 
@@ -337,12 +336,10 @@ class _SplitScreenState extends ConsumerState<_SplitScreen> {
         widget.participants.length, (_) => TextEditingController());
     _prefillEqualPercentages();
     for (final c in _controllers) { c.addListener(_rebuild); }
-    _tagController.addListener(_rebuild);
     // Restore tag/notes from parent (survives back-navigation)
     _selectedTag = widget.initialTag;
     if (widget.initialNotes.isNotEmpty) {
       _notesController.text = widget.initialNotes;
-      _showNotes = true;
     }
     _notesController.addListener(() {
       widget.onNotesChanged?.call(_notesController.text);
@@ -355,7 +352,6 @@ class _SplitScreenState extends ConsumerState<_SplitScreen> {
   void dispose() {
     for (final c in _controllers) { c.dispose(); }
     _notesController.dispose();
-    _tagController.dispose();
     super.dispose();
   }
 
@@ -483,108 +479,6 @@ class _SplitScreenState extends ConsumerState<_SplitScreen> {
     }
   }
 
-  Widget _buildTagSection(List<Tag> allTags) {
-    if (_selectedTag != null) {
-      return Row(
-        children: [
-          const Text('Tag:', style: TextStyle(fontWeight: FontWeight.w500)),
-          const SizedBox(width: 8),
-          Chip(
-            label: Text(_selectedTag!.name),
-            deleteIcon: const Icon(Icons.close, size: 16),
-            onDeleted: () {
-              setState(() {
-                _selectedTag = null;
-                _tagController.clear();
-              });
-              widget.onTagChanged?.call(null);
-            },
-            backgroundColor: _primary.withValues(alpha: 0.15),
-          ),
-        ],
-      );
-    }
-
-    final query = _tagController.text.trim();
-    final filtered = query.isEmpty
-        ? <Tag>[]
-        : allTags
-            .where((t) => t.name.toLowerCase().contains(query.toLowerCase()))
-            .toList();
-    final showCreate = query.isNotEmpty &&
-        !allTags.any((t) => t.name.toLowerCase() == query.toLowerCase());
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        TextField(
-          controller: _tagController,
-          textCapitalization: TextCapitalization.sentences,
-          decoration: const InputDecoration(
-            hintText: 'Tag (optional)',
-            prefixIcon: Icon(Icons.label_outline, size: 18),
-            isDense: true,
-            border: OutlineInputBorder(),
-            contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-          ),
-        ),
-        if (filtered.isNotEmpty || showCreate) ...[
-          const SizedBox(height: 4),
-          Container(
-            decoration: BoxDecoration(
-              color: Colors.white,
-              border: Border.all(color: const Color(0xFFE0D8D0)),
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: Column(
-              children: [
-                ...filtered.map((tag) => ListTile(
-                      dense: true,
-                      leading: const Icon(Icons.label_outline, size: 16),
-                      title: Text(tag.name),
-                      onTap: () {
-                        setState(() {
-                          _selectedTag = tag;
-                          _tagController.clear();
-                        });
-                        widget.onTagChanged?.call(tag);
-                      },
-                    )),
-                if (showCreate)
-                  ListTile(
-                    dense: true,
-                    leading: const Icon(Icons.add, size: 16, color: _primary),
-                    title: Text(
-                      'Create "$query"',
-                      style: const TextStyle(color: _primary),
-                    ),
-                    onTap: () async {
-                      final name = query;
-                      _tagController.clear();
-                      try {
-                        final newTag =
-                            await ref.read(tagsProvider.notifier).createTag(name);
-                        if (mounted) {
-                          setState(() => _selectedTag = newTag);
-                          widget.onTagChanged?.call(newTag);
-                        }
-                      } catch (e) {
-                        if (mounted) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(content: Text('Failed to create tag: $e')),
-                          );
-                        }
-                      }
-                    },
-                  ),
-              ],
-            ),
-          ),
-        ],
-      ],
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final allTags = ref.watch(tagsProvider).valueOrNull ?? [];
@@ -631,14 +525,14 @@ class _SplitScreenState extends ConsumerState<_SplitScreen> {
                 padding:
                     const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                 decoration: BoxDecoration(
-                  color: Colors.red.shade50,
-                  border: Border.all(color: Colors.red.shade200),
+                  color: Color(0xFFFCECEB),
+                  border: Border.all(color: Color(0xFFF0B0AD)),
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Row(
                   children: [
                     Icon(Icons.warning_amber_rounded,
-                        color: Colors.red.shade700, size: 18),
+                        color: Color(0xFFD45248), size: 18),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
@@ -647,7 +541,7 @@ class _SplitScreenState extends ConsumerState<_SplitScreen> {
                             : _splitMode == 'percentage'
                                 ? '${_unassigned.abs().toStringAsFixed(1)}% unassigned'
                                 : '${_fmt(_unassigned.abs())} unassigned',
-                        style: TextStyle(color: Colors.red.shade700),
+                        style: TextStyle(color: Color(0xFFD45248)),
                       ),
                     ),
                     if (_splitMode != 'shares')
@@ -663,29 +557,26 @@ class _SplitScreenState extends ConsumerState<_SplitScreen> {
 
             const SizedBox(height: 20),
             Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Expanded(child: _buildTagSection(allTags)),
+                Expanded(
+                  child: _TagPill(
+                    selectedTag: _selectedTag,
+                    allTags: allTags,
+                    onTagChanged: (tag) {
+                      setState(() => _selectedTag = tag);
+                      widget.onTagChanged?.call(tag);
+                    },
+                  ),
+                ),
                 const SizedBox(width: 8),
-                OutlinedButton.icon(
-                  onPressed: () => setState(() => _showNotes = !_showNotes),
-                  icon: const Icon(Icons.notes, size: 18),
-                  label: Text(_showNotes ? 'Hide notes' : 'Notes'),
+                Expanded(
+                  child: _NotesPill(
+                    controller: _notesController,
+                    onChanged: () => setState(() {}),
+                  ),
                 ),
               ],
             ),
-
-            if (_showNotes) ...[
-              const SizedBox(height: 12),
-              TextField(
-                controller: _notesController,
-                maxLines: 3,
-                decoration: const InputDecoration(
-                  labelText: 'Notes',
-                  border: OutlineInputBorder(),
-                ),
-              ),
-            ],
           ],
         ),
       ),
@@ -724,22 +615,91 @@ class _SplitModeToggle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // 'equal' may come from legacy stored expenses; treat it as 'percentage'
-    final effective =
-        selected == 'equal' ? 'percentage' : selected;
-    return SegmentedButton<String>(
-      segments: const [
-        ButtonSegment(value: 'percentage', label: Text('%')),
-        ButtonSegment(value: 'amount', label: Text('₹')),
-        ButtonSegment(value: 'shares', label: Text('Shares')),
-      ],
-      selected: {effective},
-      onSelectionChanged: (set) => onChanged(set.first),
-      style: ButtonStyle(
-        backgroundColor: WidgetStateProperty.resolveWith((states) =>
-            states.contains(WidgetState.selected) ? _primary : null),
-        foregroundColor: WidgetStateProperty.resolveWith((states) =>
-            states.contains(WidgetState.selected) ? Colors.white : null),
+    final effective = selected == 'equal' ? 'percentage' : selected;
+    return Container(
+      height: 48,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: AppColors.primary, width: 1.5),
+      ),
+      child: Row(
+        children: [
+          _ToggleSegment(
+            label: '%',
+            value: 'percentage',
+            selected: effective == 'percentage',
+            onTap: () => onChanged('percentage'),
+            position: _SegmentPosition.first,
+          ),
+          Container(width: 1, color: AppColors.primary),
+          _ToggleSegment(
+            label: '₹',
+            value: 'amount',
+            selected: effective == 'amount',
+            onTap: () => onChanged('amount'),
+            position: _SegmentPosition.middle,
+          ),
+          Container(width: 1, color: AppColors.primary),
+          _ToggleSegment(
+            label: 'Shares',
+            value: 'shares',
+            selected: effective == 'shares',
+            onTap: () => onChanged('shares'),
+            position: _SegmentPosition.last,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+enum _SegmentPosition { first, middle, last }
+
+class _ToggleSegment extends StatelessWidget {
+  const _ToggleSegment({
+    required this.label,
+    required this.value,
+    required this.selected,
+    required this.onTap,
+    required this.position,
+  });
+
+  final String label;
+  final String value;
+  final bool selected;
+  final VoidCallback onTap;
+  final _SegmentPosition position;
+
+  @override
+  Widget build(BuildContext context) {
+    final radius = BorderRadius.horizontal(
+      left: position == _SegmentPosition.first
+          ? const Radius.circular(10.5)
+          : Radius.zero,
+      right: position == _SegmentPosition.last
+          ? const Radius.circular(10.5)
+          : Radius.zero,
+    );
+    return Expanded(
+      child: GestureDetector(
+        onTap: onTap,
+        child: Container(
+          height: double.infinity,
+          decoration: BoxDecoration(
+            color: selected ? AppColors.primary : Colors.transparent,
+            borderRadius: radius,
+          ),
+          child: Center(
+            child: Text(
+              label,
+              style: TextStyle(
+                color: selected ? AppColors.textOnDark : AppColors.generalText,
+                fontWeight: FontWeight.w600,
+                fontSize: 15,
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }
@@ -919,7 +879,7 @@ class _SinglePickerSheetState extends State<_SinglePickerSheet> {
                 controller: scrollController,
                 children: [
                   ListTile(
-                    leading: const Icon(Icons.person_add_outlined, color: _primary),
+                    leading: const Icon(Icons.person_add_rounded, color: _primary),
                     title: const Text('Add new contact',
                         style: TextStyle(color: _primary)),
                     onTap: _addNewContact,
@@ -1067,7 +1027,7 @@ class _MultiPickerSheetState extends State<_MultiPickerSheet> {
                     );
                   }),
                   ListTile(
-                    leading: const Icon(Icons.person_add_outlined,
+                    leading: const Icon(Icons.person_add_rounded,
                         color: _primary),
                     title: const Text('Add new contact',
                         style: TextStyle(color: _primary)),
@@ -1078,6 +1038,233 @@ class _MultiPickerSheetState extends State<_MultiPickerSheet> {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+// ── Tag & Notes pills ─────────────────────────────────────────────────────────
+
+class _TagPill extends StatelessWidget {
+  const _TagPill({
+    required this.selectedTag,
+    required this.allTags,
+    required this.onTagChanged,
+  });
+
+  final Tag? selectedTag;
+  final List<Tag> allTags;
+  final ValueChanged<Tag?> onTagChanged;
+
+  Future<void> _open(BuildContext context) async {
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      builder: (ctx) => _TagPickerSheet(
+        allTags: allTags,
+        selectedTag: selectedTag,
+        onTagChanged: onTagChanged,
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final hasTag = selectedTag != null;
+    return OutlinedButton.icon(
+      onPressed: () => _open(context),
+      icon: Icon(hasTag ? Icons.label : Icons.label_outline, size: 16),
+      label: Text(
+        hasTag ? selectedTag!.name : 'Tag',
+        overflow: TextOverflow.ellipsis,
+      ),
+      style: OutlinedButton.styleFrom(
+        backgroundColor: hasTag ? AppColors.highlights : null,
+        foregroundColor: AppColors.primary,
+        side: const BorderSide(color: AppColors.primary),
+        minimumSize: const Size(0, 44),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+      ),
+    );
+  }
+}
+
+class _NotesPill extends StatelessWidget {
+  const _NotesPill({required this.controller, required this.onChanged});
+  final TextEditingController controller;
+  final VoidCallback onChanged;
+
+  Future<void> _open(BuildContext context) async {
+    final tmp = TextEditingController(text: controller.text);
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      builder: (ctx) => Padding(
+        padding: EdgeInsets.only(
+          left: 20, right: 20, top: 20,
+          bottom: MediaQuery.viewInsetsOf(ctx).bottom + 20,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const Text('Notes',
+                style: TextStyle(
+                    fontWeight: FontWeight.w600,
+                    fontSize: 16,
+                    color: AppColors.generalText)),
+            const SizedBox(height: 12),
+            TextField(
+              controller: tmp,
+              autofocus: true,
+              maxLines: 4,
+              decoration: const InputDecoration(
+                hintText: 'Add a note…',
+                border: OutlineInputBorder(),
+              ),
+            ),
+            const SizedBox(height: 12),
+            ElevatedButton(
+              onPressed: () {
+                controller.text = tmp.text;
+                onChanged();
+                Navigator.of(ctx).pop();
+              },
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.primary,
+                foregroundColor: AppColors.textOnDark,
+                minimumSize: const Size(0, 48),
+              ),
+              child: const Text('Done'),
+            ),
+          ],
+        ),
+      ),
+    );
+    tmp.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final hasNotes = controller.text.isNotEmpty;
+    return OutlinedButton.icon(
+      onPressed: () => _open(context),
+      icon: const Icon(Icons.notes, size: 16),
+      label: const Text('Notes'),
+      style: OutlinedButton.styleFrom(
+        backgroundColor: hasNotes ? AppColors.highlights : null,
+        foregroundColor: AppColors.primary,
+        side: const BorderSide(color: AppColors.primary),
+        minimumSize: const Size(0, 44),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+      ),
+    );
+  }
+}
+
+class _TagPickerSheet extends StatefulWidget {
+  const _TagPickerSheet({
+    required this.allTags,
+    required this.selectedTag,
+    required this.onTagChanged,
+  });
+  final List<Tag> allTags;
+  final Tag? selectedTag;
+  final ValueChanged<Tag?> onTagChanged;
+
+  @override
+  State<_TagPickerSheet> createState() => _TagPickerSheetState();
+}
+
+class _TagPickerSheetState extends State<_TagPickerSheet> {
+  final _controller = TextEditingController();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final query = _controller.text.trim();
+    final filtered = query.isEmpty
+        ? widget.allTags
+        : widget.allTags
+            .where((t) => t.name.toLowerCase().contains(query.toLowerCase()))
+            .toList();
+    final showCreate = query.isNotEmpty &&
+        !widget.allTags
+            .any((t) => t.name.toLowerCase() == query.toLowerCase());
+
+    return Padding(
+      padding: EdgeInsets.only(
+        left: 16, right: 16, top: 16,
+        bottom: MediaQuery.viewInsetsOf(context).bottom + 16,
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          TextField(
+            controller: _controller,
+            autofocus: true,
+            textCapitalization: TextCapitalization.sentences,
+            decoration: const InputDecoration(
+              hintText: 'Search or create tag…',
+              prefixIcon: Icon(Icons.search, size: 18),
+              isDense: true,
+              border: OutlineInputBorder(),
+            ),
+            onChanged: (_) => setState(() {}),
+          ),
+          const SizedBox(height: 8),
+          if (widget.selectedTag != null)
+            ListTile(
+              dense: true,
+              leading: const Icon(Icons.close, size: 16, color: AppColors.negative),
+              title: const Text('Remove tag',
+                  style: TextStyle(color: AppColors.negative)),
+              onTap: () {
+                widget.onTagChanged(null);
+                Navigator.of(context).pop();
+              },
+            ),
+          ...filtered.map((tag) => ListTile(
+                dense: true,
+                leading: Icon(
+                  Icons.label_outline,
+                  size: 16,
+                  color: tag == widget.selectedTag
+                      ? AppColors.primary
+                      : AppColors.generalText,
+                ),
+                title: Text(tag.name),
+                trailing: tag == widget.selectedTag
+                    ? const Icon(Icons.check, size: 16, color: AppColors.primary)
+                    : null,
+                onTap: () {
+                  widget.onTagChanged(tag);
+                  Navigator.of(context).pop();
+                },
+              )),
+          if (showCreate)
+            ListTile(
+              dense: true,
+              leading:
+                  const Icon(Icons.add, size: 16, color: AppColors.primary),
+              title: Text('Create "$query"',
+                  style: const TextStyle(color: AppColors.primary)),
+              onTap: () {
+                widget.onTagChanged(Tag(
+                  id: '',
+                  name: query,
+                  createdByUserId: '',
+                  createdAt: DateTime.now(),
+                ));
+                Navigator.of(context).pop();
+              },
+            ),
+        ],
       ),
     );
   }

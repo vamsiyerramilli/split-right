@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/theme/theme.dart';
 import '../../models/contact.dart';
 import '../../providers/contact_provider.dart';
 
@@ -17,7 +18,7 @@ class ContactDetailScreen extends ConsumerStatefulWidget {
 
 class _ContactDetailScreenState
     extends ConsumerState<ContactDetailScreen> {
-  static const _primary = Color(0xFFFF850F);
+  static const _primary = Color(0xFF61428A);
 
   // Inline name editing
   bool _editingName = false;
@@ -147,7 +148,7 @@ class _ContactDetailScreenState
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(true),
             child:
-                const Text('Delete', style: TextStyle(color: Colors.red)),
+                const Text('Delete', style: TextStyle(color: Color(0xFFD45248))),
           ),
         ],
       ),
@@ -179,7 +180,7 @@ class _ContactDetailScreenState
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(Icons.error_outline, size: 48, color: Colors.red),
+                const Icon(Icons.error_rounded, size: 48, color: Color(0xFFD45248)),
                 const SizedBox(height: 12),
                 Text('Failed to load', style: Theme.of(context).textTheme.titleMedium),
                 const SizedBox(height: 8),
@@ -207,7 +208,7 @@ class _ContactDetailScreenState
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(Icons.person_off_outlined, size: 56, color: Colors.grey.shade400),
+                  Icon(Icons.person_off_rounded, size: 56, color: Colors.grey.shade400),
                   const SizedBox(height: 12),
                   Text(
                     'Contact not found',
@@ -279,7 +280,7 @@ class _ContactDetailScreenState
               label: 'Name',
               trailing: !_editingName
                   ? IconButton(
-                      icon: const Icon(Icons.edit_outlined, size: 18),
+                      icon: const Icon(Icons.edit_rounded, size: 18),
                       color: _primary,
                       onPressed: () => _startEditingName(contact),
                     )
@@ -421,8 +422,8 @@ class _ContactDetailScreenState
           _SectionCard(
             child: Row(
               children: [
-                Icon(Icons.verified_user_outlined,
-                    color: Colors.green.shade600, size: 20),
+                Icon(Icons.verified_user_rounded,
+                    color: Color(0xFF5A9E5D), size: 20),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Column(
@@ -431,7 +432,7 @@ class _ContactDetailScreenState
                       Text(
                         'Linked to SplitRight',
                         style: TextStyle(
-                          color: Colors.green.shade700,
+                          color: Color(0xFF5A9E5D),
                           fontWeight: FontWeight.w600,
                           fontSize: 14,
                         ),
@@ -481,7 +482,7 @@ class _ContactDetailScreenState
                   labelText: 'User ID (temporary)',
                   hintText: 'Enter the user\'s UUID',
                   filled: true,
-                  fillColor: const Color(0xFFFFF8F0),
+                  fillColor: AppColors.highlights,
                   contentPadding: const EdgeInsets.symmetric(
                       horizontal: 12, vertical: 12),
                   border: OutlineInputBorder(
@@ -497,7 +498,7 @@ class _ContactDetailScreenState
                   focusedBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(10),
                     borderSide: const BorderSide(
-                        color: Color(0xFFFF850F), width: 1.5),
+                        color: Color(0xFF61428A), width: 1.5),
                   ),
                 ),
                 onChanged: (_) => setState(() => _linkError = null),
@@ -507,7 +508,7 @@ class _ContactDetailScreenState
                 Text(
                   _linkError!,
                   style: TextStyle(
-                      color: Colors.red.shade600, fontSize: 12),
+                      color: Color(0xFFD45248), fontSize: 12),
                 ),
               ],
               const SizedBox(height: 12),
@@ -517,11 +518,11 @@ class _ContactDetailScreenState
                   onPressed:
                       _linking ? null : () => _linkContact(contact),
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFFFF850F),
-                    foregroundColor: Colors.white,
+                    backgroundColor: AppColors.primary,
+                    foregroundColor: AppColors.textOnDark,
                     disabledBackgroundColor:
-                        const Color(0xFFFF850F).withValues(alpha: 0.4),
-                    disabledForegroundColor: Colors.white,
+                        AppColors.primary.withValues(alpha: 0.4),
+                    disabledForegroundColor: AppColors.textOnDark,
                     elevation: 0,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(10),

@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import '../../core/supabase/client.dart';
+import '../../core/theme/theme.dart';
 import '../../models/balance_summary.dart';
 import '../../models/settlement_context.dart';
 import '../../providers/home_provider.dart';
@@ -13,7 +14,7 @@ import '../../providers/settlement_provider.dart';
 
 final _currencyFmt = NumberFormat.currency(locale: 'en_IN', symbol: '₹');
 String _fmt(double v) => _currencyFmt.format(v);
-const _primary = Color(0xFFFF850F);
+const _primary = Color(0xFF61428A);
 
 class RecordSettlementScreen extends ConsumerStatefulWidget {
   const RecordSettlementScreen({super.key, required this.context});
@@ -127,7 +128,7 @@ class _RecordSettlementScreenState
   Widget build(BuildContext context) {
     final name = _balance.displayName;
     final labelColor =
-        _balance.theyOweMe ? Colors.green.shade700 : Colors.red.shade700;
+        _balance.theyOweMe ? Color(0xFF5A9E5D) : Color(0xFFD45248);
     final directionLabel =
         _balance.theyOweMe ? '$name owes you' : 'You owe $name';
 
@@ -146,7 +147,7 @@ class _RecordSettlementScreenState
               width: double.infinity,
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
-                color: const Color(0xFFFFF8F0),
+                color: AppColors.highlights,
                 borderRadius: BorderRadius.circular(12),
                 border: Border.all(color: const Color(0xFFE0D8D0)),
               ),
@@ -219,12 +220,12 @@ class _RecordSettlementScreenState
                 const ButtonSegment(
                   value: 'settlement',
                   label: Text('Settlement'),
-                  icon: Icon(Icons.handshake_outlined, size: 16),
+                  icon: Icon(Icons.handshake_rounded, size: 16),
                 ),
                 ButtonSegment(
                   value: 'write_off',
                   label: const Text('Write-off'),
-                  icon: const Icon(Icons.do_not_disturb_outlined, size: 16),
+                  icon: const Icon(Icons.do_not_disturb_rounded, size: 16),
                   enabled: _balance.theyOweMe,
                 ),
               ],
@@ -268,8 +269,8 @@ class _RecordSettlementScreenState
         child: ElevatedButton(
           onPressed: _canSubmit ? _submit : null,
           style: ElevatedButton.styleFrom(
-            backgroundColor: _primary,
-            foregroundColor: Colors.white,
+            backgroundColor: AppColors.primary,
+            foregroundColor: AppColors.textOnDark,
             minimumSize: const Size.fromHeight(52),
             shape:
                 RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),

@@ -28,7 +28,7 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
     final name = nameAsync.valueOrNull ?? '';
 
     return Scaffold(
-      backgroundColor: const Color(0xFFFF850F),
+      backgroundColor: const Color(0xFF61428A),
       body: Center(
         child: Column(
           mainAxisSize: MainAxisSize.min,

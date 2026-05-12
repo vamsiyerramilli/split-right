@@ -17,7 +17,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
   bool _loading = false;
   bool _initializing = true;
 
-  static const _primary = Color(0xFFFF850F);
+  static const _primary = Color(0xFF61428A);
 
   @override
   void initState() {

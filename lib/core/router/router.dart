@@ -41,7 +41,7 @@ class _AppShell extends ConsumerStatefulWidget {
 }
 
 class _AppShellState extends ConsumerState<_AppShell> {
-  static const _primary = Color(0xFFFF850F);
+  static const _primary = Color(0xFF61428A);
 
   RealtimeChannel? _ledgerChannel;
 
@@ -333,7 +333,7 @@ class _InviteLandingScreenState extends State<_InviteLandingScreen> {
   Widget build(BuildContext context) {
     return const Scaffold(
       body: Center(
-        child: CircularProgressIndicator(color: Color(0xFFFF850F)),
+        child: CircularProgressIndicator(color: Color(0xFF61428A)),
       ),
     );
   }

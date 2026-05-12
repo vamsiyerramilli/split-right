@@ -4,11 +4,12 @@ import 'package:go_router/go_router.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../../core/theme/theme.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/theme_provider.dart';
 import '../../repositories/invite_repository.dart';
 
-const _primary = Color(0xFFFF850F);
+const _primary = Color(0xFF61428A);
 
 class AccountScreen extends ConsumerStatefulWidget {
   const AccountScreen({super.key});
@@ -58,17 +59,22 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
               padding: const EdgeInsets.fromLTRB(20, 24, 20, 16),
               child: Row(
                 children: [
-                  CircleAvatar(
-                    radius: 32,
-                    backgroundColor: _primary,
-                    child: Text(
-                      name != null && name.isNotEmpty
-                          ? name[0].toUpperCase()
-                          : '?',
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 24,
-                        fontWeight: FontWeight.bold,
+                  Container(
+                    width: 64,
+                    height: 64,
+                    decoration: BoxDecoration(
+                      color: AppColors.highlights,
+                      shape: BoxShape.circle,
+                      border: Border.all(color: AppColors.primary, width: 2),
+                    ),
+                    child: Center(
+                      child: Text(
+                        name != null && name.isNotEmpty ? name[0].toUpperCase() : '?',
+                        style: const TextStyle(
+                          color: AppColors.primary,
+                          fontSize: 24,
+                          fontWeight: FontWeight.bold,
+                        ),
                       ),
                     ),
                   ),
@@ -119,7 +125,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
                     child: CircularProgressIndicator(
                         strokeWidth: 2.5, color: _primary),
                   )
-                : const Icon(Icons.person_add_outlined),
+                : const Icon(Icons.person_add_rounded),
             title: const Text('Invite a friend'),
             trailing: const Icon(Icons.chevron_right),
             onTap: _inviteLoading ? null : _inviteFriend,
@@ -128,7 +134,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
 
           // Notifications
           ListTile(
-            leading: const Icon(Icons.notifications_outlined),
+            leading: const Icon(Icons.notifications_rounded),
             title: const Text('Notifications'),
             trailing: const Icon(Icons.chevron_right),
             onTap: () => context.push('/account/notifications'),
@@ -137,7 +143,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
 
           // Dark mode
           ListTile(
-            leading: const Icon(Icons.dark_mode_outlined),
+            leading: const Icon(Icons.dark_mode_rounded),
             title: const Text('Dark mode'),
             trailing: Switch(
               value: isDark,
@@ -156,7 +162,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
                   ? 'Version ${snapshot.data!.version}'
                   : '';
               return ListTile(
-                leading: const Icon(Icons.info_outline),
+                leading: const Icon(Icons.info_rounded),
                 title: const Text('About'),
                 subtitle: version.isNotEmpty ? Text(version) : null,
               );
@@ -166,8 +172,8 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
 
           // Sign out
           ListTile(
-            leading: const Icon(Icons.logout, color: Colors.red),
-            title: const Text('Sign out', style: TextStyle(color: Colors.red)),
+            leading: const Icon(Icons.logout, color: Color(0xFFD45248)),
+            title: const Text('Sign out', style: TextStyle(color: Color(0xFFD45248))),
             onTap: () async {
               final confirm = await showDialog<bool>(
                 context: context,
@@ -181,7 +187,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
                     TextButton(
                       onPressed: () => Navigator.of(ctx).pop(true),
                       child: const Text('Sign out',
-                          style: TextStyle(color: Colors.red)),
+                          style: TextStyle(color: Color(0xFFD45248))),
                     ),
                   ],
                 ),

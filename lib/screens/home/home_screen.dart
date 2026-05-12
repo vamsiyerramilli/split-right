@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
+import '../../core/theme/theme.dart';
 import '../../core/widgets/skeleton.dart';
 import '../../models/balance_summary.dart';
 import '../../providers/home_provider.dart';
@@ -10,7 +11,7 @@ import '../../providers/home_provider.dart';
 final _currencyFmt = NumberFormat.currency(locale: 'en_IN', symbol: '₹');
 String _fmt(double v) => _currencyFmt.format(v);
 
-const _primary = Color(0xFFFF850F);
+const _primary = Color(0xFF61428A);
 
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
@@ -41,7 +42,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(Icons.error_outline, size: 48, color: Colors.red),
+                const Icon(Icons.error_rounded, size: 48, color: Color(0xFFD45248)),
                 const SizedBox(height: 12),
                 Text('Failed to load balances', style: Theme.of(context).textTheme.titleMedium),
                 const SizedBox(height: 8),
@@ -79,7 +80,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                         style: Theme.of(context)
                             .textTheme
                             .titleSmall
-                            ?.copyWith(color: Colors.grey.shade600, letterSpacing: 0.5),
+                            ?.copyWith(color: AppColors.generalText, letterSpacing: 0.5),
                       ),
                     ),
                   ),
@@ -99,7 +100,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                           alignment: Alignment.centerLeft,
                           child: TextButton(
                             style: TextButton.styleFrom(
-                              foregroundColor: Colors.grey.shade600,
+                              foregroundColor: AppColors.primary,
                               padding: EdgeInsets.zero,
                               minimumSize: Size.zero,
                               tapTargetSize: MaterialTapTargetSize.shrinkWrap,
@@ -129,7 +130,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                               style: Theme.of(context)
                                   .textTheme
                                   .titleSmall
-                                  ?.copyWith(color: Colors.grey.shade600, letterSpacing: 0.5),
+                                  ?.copyWith(color: AppColors.generalText, letterSpacing: 0.5),
                             ),
                             const SizedBox(width: 4),
                             Icon(
@@ -137,7 +138,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                   ? Icons.expand_less
                                   : Icons.expand_more,
                               size: 18,
-                              color: Colors.grey.shade600,
+                              color: AppColors.generalText,
                             ),
                           ],
                         ),
@@ -166,7 +167,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                         style: Theme.of(context)
                             .textTheme
                             .titleSmall
-                            ?.copyWith(color: Colors.grey.shade600, letterSpacing: 0.5),
+                            ?.copyWith(color: AppColors.generalText, letterSpacing: 0.5),
                       ),
                     ),
                   ),
@@ -186,7 +187,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                           alignment: Alignment.centerLeft,
                           child: TextButton(
                             style: TextButton.styleFrom(
-                              foregroundColor: Colors.grey.shade600,
+                              foregroundColor: AppColors.primary,
                               padding: EdgeInsets.zero,
                               minimumSize: Size.zero,
                               tapTargetSize: MaterialTapTargetSize.shrinkWrap,
@@ -210,83 +211,68 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
 // ── Summary cards ─────────────────────────────────────────────────────────────
 
-class _SummaryCards extends StatefulWidget {
+class _SummaryCards extends StatelessWidget {
   const _SummaryCards({required this.data});
   final HomeData data;
 
   @override
-  State<_SummaryCards> createState() => _SummaryCardsState();
+  Widget build(BuildContext context) {
+    final w = MediaQuery.sizeOf(context).width;
+    final gap = w * 0.075;
+
+    return Padding(
+      padding: EdgeInsets.symmetric(horizontal: gap, vertical: 16),
+      child: Row(
+        children: [
+          Expanded(child: _SummaryCard(label: 'Net balance', amount: data.totalNet)),
+          SizedBox(width: gap),
+          Expanded(child: _SummaryCard(label: 'You owe', amount: data.totalIOwe)),
+          SizedBox(width: gap),
+          Expanded(child: _SummaryCard(label: 'Owed to you', amount: data.totalOwedToMe)),
+        ],
+      ),
+    );
+  }
 }
 
-class _SummaryCardsState extends State<_SummaryCards> {
-  int _page = 0;
-  final _controller = PageController();
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
+class _SummaryCard extends StatelessWidget {
+  const _SummaryCard({required this.label, required this.amount});
+  final String label;
+  final double amount;
 
   @override
   Widget build(BuildContext context) {
-    final cards = [
-      _CardData(
-        label: 'Net balance',
-        amount: widget.data.totalNet,
-        forceColor: widget.data.totalNet == 0
-            ? Colors.white
-            : widget.data.totalNet > 0
-                ? Colors.green.shade100
-                : Colors.red.shade100,
-        amountColor: widget.data.totalNet == 0
-            ? Colors.white
-            : widget.data.totalNet > 0
-                ? Colors.green.shade200
-                : Colors.red.shade200,
-      ),
-      _CardData(
-        label: 'You owe',
-        amount: widget.data.totalIOwe,
-        forceColor: Colors.red.shade100,
-        amountColor: Colors.red.shade200,
-      ),
-      _CardData(
-        label: 'Owed to you',
-        amount: widget.data.totalOwedToMe,
-        forceColor: Colors.green.shade100,
-        amountColor: Colors.green.shade200,
-      ),
-    ];
-
     return Container(
-      color: _primary,
-      padding: const EdgeInsets.fromLTRB(0, 16, 0, 20),
-      child: Column(
-        children: [
-          SizedBox(
-            height: 120,
-            child: PageView.builder(
-              controller: _controller,
-              itemCount: cards.length,
-              onPageChanged: (i) => setState(() => _page = i),
-              itemBuilder: (context, i) => _SummaryCard(data: cards[i]),
-            ),
+      padding: const EdgeInsets.symmetric(vertical: 18, horizontal: 10),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: AppColors.highlights, width: 1.5),
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.highlights.withValues(alpha: 0.6),
+            blurRadius: 4,
+            offset: const Offset(0, 2),
           ),
-          const SizedBox(height: 12),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: List.generate(
-              cards.length,
-              (i) => AnimatedContainer(
-                duration: const Duration(milliseconds: 200),
-                margin: const EdgeInsets.symmetric(horizontal: 3),
-                width: _page == i ? 16 : 6,
-                height: 6,
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: _page == i ? 1 : 0.4),
-                  borderRadius: BorderRadius.circular(3),
-                ),
+        ],
+      ),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Text(
+            label,
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontSize: 13, color: AppColors.generalText),
+          ),
+          const SizedBox(height: 8),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              _fmt(amount.abs()),
+              style: const TextStyle(
+                fontSize: 24,
+                fontWeight: FontWeight.bold,
+                color: AppColors.generalText,
               ),
             ),
           ),
@@ -296,40 +282,31 @@ class _SummaryCardsState extends State<_SummaryCards> {
   }
 }
 
-class _CardData {
-  _CardData({required this.label, required this.amount, required this.forceColor, required this.amountColor});
-  final String label;
-  final double amount;
-  final Color forceColor;
-  final Color amountColor;
-}
+// ── Shared icon widget ────────────────────────────────────────────────────────
 
-class _SummaryCard extends StatelessWidget {
-  const _SummaryCard({required this.data});
-  final _CardData data;
+class _TileIcon extends StatelessWidget {
+  const _TileIcon({required this.child, this.faded = false});
+  final Widget child;
+  final bool faded;
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 20),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Text(
-            data.label,
-            style: const TextStyle(color: Colors.white70, fontSize: 14),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            _fmt(data.amount.abs()),
-            style: const TextStyle(
-              color: Colors.white,
-              fontSize: 38,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-        ],
+    return Container(
+      width: 44,
+      height: 44,
+      decoration: BoxDecoration(
+        color: faded
+            ? AppColors.highlights.withValues(alpha: 0.4)
+            : AppColors.highlights,
+        shape: BoxShape.circle,
+        border: Border.all(
+          color: faded
+              ? AppColors.primary.withValues(alpha: 0.25)
+              : AppColors.primary,
+          width: 1,
+        ),
       ),
+      child: Center(child: child),
     );
   }
 }
@@ -345,67 +322,99 @@ class _BalanceTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final name = balance.displayName;
     final initial = name.isNotEmpty ? name[0].toUpperCase() : '?';
+    final id = balance.contactId ?? balance.userId;
 
     if (isSettled) {
-      return ListTile(
-        onTap: () {
-          final id = balance.contactId ?? balance.userId;
-          if (id != null) context.push('/person/$id');
-        },
-        leading: CircleAvatar(
-          backgroundColor: Colors.grey.shade200,
-          child: Text(initial, style: TextStyle(color: Colors.grey.shade500, fontWeight: FontWeight.bold)),
-        ),
-        title: Text(name, style: TextStyle(fontWeight: FontWeight.w500, color: Colors.grey.shade600)),
-        subtitle: Text('settled', style: TextStyle(fontSize: 12, color: Colors.grey.shade500)),
-        trailing: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              _fmt(0),
-              style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.grey.shade500),
-            ),
-            const SizedBox(width: 4),
-            Icon(Icons.chevron_right, color: Colors.grey.shade400),
-          ],
+      return InkWell(
+        onTap: id != null ? () => context.push('/person/$id') : null,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+          child: Row(
+            children: [
+              _TileIcon(
+                faded: true,
+                child: Text(initial,
+                    style: TextStyle(
+                      color: AppColors.primary.withValues(alpha: 0.4),
+                      fontWeight: FontWeight.bold,
+                      fontSize: 16,
+                    )),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(name,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                        fontWeight: FontWeight.w500,
+                        color: AppColors.generalText.withValues(alpha: 0.5))),
+              ),
+              Icon(Icons.chevron_right, color: Colors.grey.shade300, size: 18),
+            ],
+          ),
         ),
       );
     }
 
-    final color = balance.theyOweMe ? Colors.green.shade700 : Colors.red.shade700;
+    final color = balance.theyOweMe ? AppColors.positive : AppColors.negative;
     final label = balance.theyOweMe ? 'owes you' : 'you owe';
+    final days = balance.oldestShareDate != null
+        ? '${DateTime.now().difference(balance.oldestShareDate!).inDays}d'
+        : null;
 
-    String subtitleText = label;
-    if (balance.oldestShareDate != null) {
-      final days = DateTime.now().difference(balance.oldestShareDate!).inDays;
-      subtitleText = '$label · ${days}d';
-    }
-
-    return ListTile(
-      onTap: () {
-        final id = balance.contactId ?? balance.userId;
-        if (id != null) context.push('/person/$id');
-      },
-      leading: CircleAvatar(
-        backgroundColor: _primary.withValues(alpha: 0.15),
-        child: Text(initial, style: const TextStyle(color: _primary, fontWeight: FontWeight.bold)),
-      ),
-      title: Text(name, style: const TextStyle(fontWeight: FontWeight.w500)),
-      subtitle: Text(subtitleText, style: TextStyle(fontSize: 12, color: color)),
-      trailing: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(
-            _fmt(balance.absBalance),
-            style: TextStyle(
-              fontSize: 16,
-              fontWeight: FontWeight.bold,
-              color: color,
+    return InkWell(
+      onTap: id != null ? () => context.push('/person/$id') : null,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            _TileIcon(
+              child: Text(initial,
+                  style: const TextStyle(
+                      color: AppColors.primary,
+                      fontWeight: FontWeight.bold,
+                      fontSize: 16)),
             ),
-          ),
-          const SizedBox(width: 4),
-          const Icon(Icons.chevron_right, color: Colors.grey),
-        ],
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(name,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                          fontWeight: FontWeight.w500,
+                          color: AppColors.generalText,
+                          fontSize: 16)),
+                  if (days != null)
+                    Text(days,
+                        style: TextStyle(fontSize: 12, color: color)),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(label,
+                    style: TextStyle(
+                        fontSize: 12,
+                        color: color)),
+                Text(_fmt(balance.absBalance),
+                    style: TextStyle(
+                        fontSize: 22,
+                        fontWeight: FontWeight.bold,
+                        color: color)),
+              ],
+            ),
+            const SizedBox(width: 2),
+            Icon(Icons.chevron_right, color: Colors.grey.shade400, size: 18),
+          ],
+        ),
       ),
     );
   }
@@ -419,26 +428,47 @@ class _TagBalanceTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = tagBalance.theyOweMe ? Colors.green.shade700 : Colors.red.shade700;
+    final color = tagBalance.theyOweMe ? AppColors.positive : AppColors.negative;
     final label = tagBalance.theyOweMe ? 'net owed to you' : 'net you owe';
 
-    return ListTile(
+    return InkWell(
       onTap: () => context.push('/tag/${tagBalance.tagId}'),
-      leading: CircleAvatar(
-        backgroundColor: _primary.withValues(alpha: 0.15),
-        child: const Icon(Icons.label_outline, color: _primary, size: 20),
-      ),
-      title: Text(tagBalance.tagName, style: const TextStyle(fontWeight: FontWeight.w500)),
-      subtitle: Text(label, style: TextStyle(fontSize: 12, color: color)),
-      trailing: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(
-            _fmt(tagBalance.absBalance),
-            style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: color),
-          ),
-          const Icon(Icons.chevron_right, color: Colors.grey, size: 18),
-        ],
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            const _TileIcon(
+              child: Icon(Icons.label_rounded, color: AppColors.primary, size: 20),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(tagBalance.tagName,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                      fontWeight: FontWeight.w500,
+                      color: AppColors.generalText,
+                      fontSize: 16)),
+            ),
+            const SizedBox(width: 8),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(label,
+                    style: TextStyle(fontSize: 12, color: color)),
+                Text(_fmt(tagBalance.absBalance),
+                    style: TextStyle(
+                        fontSize: 22,
+                        fontWeight: FontWeight.bold,
+                        color: color)),
+              ],
+            ),
+            const SizedBox(width: 2),
+            Icon(Icons.chevron_right, color: Colors.grey.shade400, size: 18),
+          ],
+        ),
       ),
     );
   }
@@ -455,7 +485,7 @@ class _AllSettledState extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(Icons.check_circle_outline, size: 56, color: Colors.green.shade400),
+          Icon(Icons.check_circle_rounded, size: 56, color: Color(0xFF5A9E5D)),
           const SizedBox(height: 12),
           Text(
             "You're all settled up",

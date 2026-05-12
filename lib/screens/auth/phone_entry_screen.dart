@@ -18,7 +18,7 @@ class _PhoneEntryScreenState extends ConsumerState<PhoneEntryScreen> {
   bool _loading = false;
   String? _error;
 
-  static const _primary = Color(0xFFFF850F);
+  static const _primary = Color(0xFF61428A);
 
   @override
   void dispose() {
@@ -62,7 +62,7 @@ class _PhoneEntryScreenState extends ConsumerState<PhoneEntryScreen> {
     final isValid = _controller.text.trim().length == 10;
 
     return Scaffold(
-      backgroundColor: const Color(0xFFFFF8F0),
+      backgroundColor: const Color(0xFFFEFBF0),
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 40),
@@ -92,7 +92,7 @@ class _PhoneEntryScreenState extends ConsumerState<PhoneEntryScreen> {
                   borderRadius: BorderRadius.circular(12),
                   border: Border.all(
                     color: _error != null
-                        ? Colors.red.shade400
+                        ? Color(0xFFD45248)
                         : const Color(0xFFE0D8D0),
                   ),
                 ),
@@ -147,7 +147,7 @@ class _PhoneEntryScreenState extends ConsumerState<PhoneEntryScreen> {
                 Text(
                   _error!,
                   style: theme.textTheme.bodySmall?.copyWith(
-                    color: Colors.red.shade600,
+                    color: Color(0xFFD45248),
                   ),
                 ),
               ],

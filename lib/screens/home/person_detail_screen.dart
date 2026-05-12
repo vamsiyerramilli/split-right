@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import '../../core/supabase/client.dart';
+import '../../core/theme/theme.dart';
 import '../../core/widgets/skeleton.dart';
 import '../../models/balance_summary.dart';
 import '../../models/ledger_entry.dart';
@@ -14,7 +15,7 @@ import '../../providers/ledger_provider.dart';
 
 final _currencyFmt = NumberFormat.currency(locale: 'en_IN', symbol: '₹');
 String _fmt(double v) => _currencyFmt.format(v);
-const _primary = Color(0xFFFF850F);
+const _primary = Color(0xFF61428A);
 
 class PersonDetailScreen extends ConsumerWidget {
   const PersonDetailScreen({super.key, required this.personId});
@@ -64,7 +65,7 @@ class PersonDetailScreen extends ConsumerWidget {
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Icon(Icons.error_outline, size: 48, color: Colors.red),
+                      const Icon(Icons.error_rounded, size: 48, color: Color(0xFFD45248)),
                       const SizedBox(height: 12),
                       Text('Failed to load', style: Theme.of(context).textTheme.titleMedium),
                       const SizedBox(height: 20),
@@ -161,15 +162,21 @@ class _BalanceHeader extends StatelessWidget {
     if (balance == null || balance!.absBalance < 0.01) {
       return Container(
         width: double.infinity,
-        color: Colors.green.shade50,
+        color: AppColors.highlights,
         padding: const EdgeInsets.symmetric(vertical: 20),
         child: Column(
           children: [
-            Icon(Icons.check_circle_outline, color: Colors.green.shade600, size: 32),
+            const Icon(Icons.check_circle_rounded, color: Color(0xFF5A9E5D), size: 32),
             const SizedBox(height: 6),
+            const Text(
+              'All settled up',
+              style: TextStyle(color: Color(0xFF5A9E5D), fontWeight: FontWeight.w500),
+            ),
             Text(
-              'All settled up with $displayName',
-              style: TextStyle(color: Colors.green.shade700, fontWeight: FontWeight.w500),
+              displayName,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(color: Color(0xFF5A9E5D), fontWeight: FontWeight.w500),
             ),
           ],
         ),
@@ -177,18 +184,26 @@ class _BalanceHeader extends StatelessWidget {
     }
 
     final b = balance!;
-    final labelColor = b.theyOweMe ? Colors.green.shade700 : Colors.red.shade700;
-    final message = b.theyOweMe
-        ? '$displayName owes you'
-        : 'You owe $displayName';
+    final directionLabel = b.theyOweMe ? 'owes you' : 'You owe';
 
     return Container(
       width: double.infinity,
-      color: const Color(0xFFFFF8F0),
+      color: AppColors.highlights,
       padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
       child: Column(
         children: [
-          Text(message, style: TextStyle(color: labelColor, fontSize: 14)),
+          Text(
+            b.theyOweMe ? displayName : directionLabel,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(color: AppColors.generalText, fontSize: 14, fontWeight: FontWeight.w600),
+          ),
+          Text(
+            b.theyOweMe ? directionLabel : displayName,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(color: AppColors.generalText, fontSize: 14),
+          ),
           const SizedBox(height: 6),
           Text(
             _fmt(b.absBalance),
@@ -202,7 +217,7 @@ class _BalanceHeader extends StatelessWidget {
           ElevatedButton(
             onPressed: onSettle,
             style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFFFF850F),
+              backgroundColor: const Color(0xFF61428A),
               foregroundColor: Colors.white,
               padding:
                   const EdgeInsets.symmetric(horizontal: 32, vertical: 10),
@@ -266,8 +281,8 @@ class _EntryTile extends StatelessWidget {
     // is inverted vs expense_splits so iOwe logic does not apply to them.
     if (entry.isSettlement || entry.isWriteOff) {
       final icon = entry.isWriteOff
-          ? Icons.do_not_disturb_outlined
-          : Icons.handshake_outlined;
+          ? Icons.do_not_disturb_rounded
+          : Icons.handshake_rounded;
       final title = entry.isWriteOff
           ? (entry.note ?? 'Write-off')
           : (entry.note ?? 'Settlement');
@@ -292,7 +307,7 @@ class _EntryTile extends StatelessWidget {
     }
 
     final iOwe = entry.fromUserId == myId;
-    final color = iOwe ? Colors.red.shade700 : Colors.green.shade700;
+    final color = iOwe ? Color(0xFFD45248) : Color(0xFF5A9E5D);
     final sign = iOwe ? '−' : '+';
     final title = entry.expenseTitle ?? 'Expense';
 
@@ -302,7 +317,7 @@ class _EntryTile extends StatelessWidget {
           : null,
       leading: CircleAvatar(
         backgroundColor: color.withValues(alpha: 0.1),
-        child: Icon(Icons.receipt_outlined, color: color, size: 20),
+        child: Icon(Icons.receipt_rounded, color: color, size: 20),
       ),
       title: Text(title, style: const TextStyle(fontWeight: FontWeight.w500)),
       subtitle: Text(
@@ -336,7 +351,7 @@ class _EmptyHistory extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(Icons.receipt_outlined, size: 48, color: Colors.grey.shade400),
+          Icon(Icons.receipt_rounded, size: 48, color: Colors.grey.shade400),
           const SizedBox(height: 12),
           Text('No transactions yet',
               style: Theme.of(context)

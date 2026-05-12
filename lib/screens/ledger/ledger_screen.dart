@@ -4,13 +4,14 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import '../../core/supabase/client.dart';
+import '../../core/theme/theme.dart';
 import '../../core/widgets/skeleton.dart';
 import '../../models/ledger_entry.dart';
 import '../../providers/ledger_provider.dart';
 
 final _currencyFmt = NumberFormat.currency(locale: 'en_IN', symbol: '₹');
 String _fmt(double v) => _currencyFmt.format(v);
-const _primary = Color(0xFFFF850F);
+const _primary = Color(0xFF61428A);
 
 // One display row in the ledger — either an aggregated expense or a
 // settlement/write-off.
@@ -105,11 +106,11 @@ class LedgerScreen extends ConsumerStatefulWidget {
 class _LedgerScreenState extends ConsumerState<LedgerScreen> {
   String? _selectedTag; // null = "All"
 
-  static Map<DateTime, List<_LedgerRow>> _groupByDate(List<_LedgerRow> rows) {
+  static Map<DateTime, List<_LedgerRow>> _groupByMonth(List<_LedgerRow> rows) {
     final groups = <DateTime, List<_LedgerRow>>{};
     for (final r in rows) {
-      final day = DateTime(r.date.year, r.date.month, r.date.day);
-      groups.putIfAbsent(day, () => []).add(r);
+      final month = DateTime(r.date.year, r.date.month);
+      groups.putIfAbsent(month, () => []).add(r);
     }
     return groups;
   }
@@ -130,7 +131,7 @@ class _LedgerScreenState extends ConsumerState<LedgerScreen> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(Icons.error_outline, size: 48, color: Colors.red),
+              const Icon(Icons.error_rounded, size: 48, color: Color(0xFFD45248)),
               const SizedBox(height: 12),
               Text('Failed to load', style: Theme.of(context).textTheme.titleMedium),
               const SizedBox(height: 20),
@@ -165,7 +166,7 @@ class _LedgerScreenState extends ConsumerState<LedgerScreen> {
           if (filteredRows.isEmpty) {
             listContent = const Center(child: Text('No entries for this tag'));
           } else {
-            final groups = _groupByDate(filteredRows);
+            final groups = _groupByMonth(filteredRows);
             final dates = groups.keys.toList()..sort((a, b) => b.compareTo(a));
 
             final items = <Object>[];
@@ -200,24 +201,51 @@ class _LedgerScreenState extends ConsumerState<LedgerScreen> {
                         horizontal: 12, vertical: 8),
                     children: [
                       FilterChip(
-                        label: const Text('All'),
+                        label: Text(
+                          'All',
+                          style: TextStyle(
+                            color: _selectedTag == null
+                                ? AppColors.textOnDark
+                                : AppColors.generalText,
+                            fontSize: 14,
+                          ),
+                        ),
                         selected: _selectedTag == null,
                         onSelected: (_) =>
                             setState(() => _selectedTag = null),
-                        selectedColor: _primary.withValues(alpha: 0.15),
-                        checkmarkColor: _primary,
+                        selectedColor: AppColors.primary,
+                        backgroundColor: AppColors.highlights,
+                        checkmarkColor: AppColors.textOnDark,
+                        showCheckmark: false,
+                        labelPadding:
+                            const EdgeInsets.symmetric(horizontal: 2),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 8, vertical: 0),
                       ),
                       const SizedBox(width: 8),
                       ...tagNames.map((tag) => Padding(
                             padding: const EdgeInsets.only(right: 8),
                             child: FilterChip(
-                              label: Text(tag),
+                              label: Text(
+                                tag,
+                                style: TextStyle(
+                                  color: _selectedTag == tag
+                                      ? AppColors.textOnDark
+                                      : AppColors.generalText,
+                                  fontSize: 14,
+                                ),
+                              ),
                               selected: _selectedTag == tag,
                               onSelected: (_) =>
                                   setState(() => _selectedTag = tag),
-                              selectedColor:
-                                  _primary.withValues(alpha: 0.15),
-                              checkmarkColor: _primary,
+                              selectedColor: AppColors.primary,
+                              backgroundColor: AppColors.highlights,
+                              checkmarkColor: AppColors.textOnDark,
+                              showCheckmark: false,
+                              labelPadding:
+                                  const EdgeInsets.symmetric(horizontal: 2),
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 8, vertical: 0),
                             ),
                           )),
                     ],
@@ -241,27 +269,19 @@ class _DateHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final now = DateTime.now();
-    final today = DateTime(now.year, now.month, now.day);
-    final yesterday = today.subtract(const Duration(days: 1));
-
-    final String label;
-    if (date == today) {
-      label = 'Today';
-    } else if (date == yesterday) {
-      label = 'Yesterday';
-    } else {
-      label = DateFormat('d MMM yyyy').format(date);
-    }
+    final label = (date.year == now.year && date.month == now.month)
+        ? 'This month'
+        : DateFormat('MMMM yyyy').format(date);
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 20, 16, 6),
       child: Text(
         label,
-        style: TextStyle(
-          fontSize: 12,
+        style: const TextStyle(
+          fontSize: 13,
           fontWeight: FontWeight.w600,
-          color: Colors.grey.shade600,
-          letterSpacing: 0.5,
+          color: AppColors.generalText,
+          letterSpacing: 0.3,
         ),
       ),
     );
@@ -270,6 +290,26 @@ class _DateHeader extends StatelessWidget {
 
 // ── Row tile ──────────────────────────────────────────────────────────────────
 
+class _LedgerIcon extends StatelessWidget {
+  const _LedgerIcon({required this.icon, required this.color});
+  final IconData icon;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 44,
+      height: 44,
+      decoration: BoxDecoration(
+        color: AppColors.highlights,
+        shape: BoxShape.circle,
+        border: Border.all(color: AppColors.primary, width: 1),
+      ),
+      child: Center(child: Icon(icon, color: color, size: 20)),
+    );
+  }
+}
+
 class _RowTile extends StatelessWidget {
   const _RowTile({required this.row});
   final _LedgerRow row;
@@ -277,59 +317,116 @@ class _RowTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (row.isSettlement || row.isWriteOff) {
-      final icon = row.isWriteOff
-          ? Icons.do_not_disturb_outlined
-          : Icons.handshake_outlined;
-      return ListTile(
-        leading: CircleAvatar(
-          backgroundColor: Colors.grey.shade100,
-          child: Icon(icon, color: Colors.grey.shade600, size: 20),
-        ),
-        title: Text(row.title, style: const TextStyle(fontWeight: FontWeight.w500)),
-        subtitle: Text(
-          row.isWriteOff ? 'Forgiven' : 'Settled',
-          style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
-        ),
-        trailing: Text(
-          _fmt(row.amount),
-          style: TextStyle(
-              fontWeight: FontWeight.bold,
-              color: Colors.grey.shade700,
-              fontSize: 15),
+      return InkWell(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              _LedgerIcon(
+                icon: row.isWriteOff
+                    ? Icons.do_not_disturb_rounded
+                    : Icons.handshake_rounded,
+                color: AppColors.generalText,
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(row.title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                            fontWeight: FontWeight.w500,
+                            fontSize: 16,
+                            color: AppColors.generalText)),
+                    Text(
+                      row.isWriteOff ? 'Forgiven' : 'Settled',
+                      style: const TextStyle(
+                          fontSize: 12, color: AppColors.generalText),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(DateFormat('d MMM').format(row.date),
+                      style: const TextStyle(
+                          fontSize: 12, color: AppColors.generalText)),
+                  Text(_fmt(row.amount),
+                      style: const TextStyle(
+                          fontSize: 20,
+                          fontWeight: FontWeight.bold,
+                          color: AppColors.generalText)),
+                ],
+              ),
+            ],
+          ),
         ),
       );
     }
 
-    final color = row.iOwe ? Colors.red.shade700 : Colors.green.shade700;
+    final color = row.iOwe ? AppColors.negative : AppColors.positive;
     final sign = row.iOwe ? '−' : '+';
-    final subtitleParts = [
-      row.iOwe ? 'You owe' : 'Owed to you',
-      if (row.tagName != null) row.tagName!,
-    ];
 
-    return ListTile(
+    return InkWell(
       onTap: row.expenseId != null
           ? () => context.push('/expense/${row.expenseId}')
           : null,
-      leading: CircleAvatar(
-        backgroundColor: color.withValues(alpha: 0.1),
-        child: Icon(Icons.receipt_outlined, color: color, size: 20),
-      ),
-      title: Text(row.title, style: const TextStyle(fontWeight: FontWeight.w500)),
-      subtitle: Text(
-        subtitleParts.join(' · '),
-        style: TextStyle(fontSize: 12, color: color),
-      ),
-      trailing: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(
-            '$sign ${_fmt(row.amount)}',
-            style: TextStyle(fontWeight: FontWeight.bold, color: color, fontSize: 15),
-          ),
-          if (row.expenseId != null)
-            const Icon(Icons.chevron_right, color: Colors.grey, size: 18),
-        ],
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            _LedgerIcon(
+              icon: Icons.receipt_rounded,
+              color: color,
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(row.title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                          fontWeight: FontWeight.w500,
+                          fontSize: 16,
+                          color: AppColors.generalText)),
+                  Text(
+                    [
+                      row.iOwe ? 'You owe' : 'Owed to you',
+                      if (row.tagName != null) row.tagName!,
+                    ].join(' · '),
+                    style: TextStyle(fontSize: 12, color: color),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(DateFormat('d MMM').format(row.date),
+                    style: const TextStyle(
+                        fontSize: 12, color: AppColors.generalText)),
+                Text('$sign ${_fmt(row.amount)}',
+                    style: TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.bold,
+                        color: color)),
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -346,7 +443,7 @@ class _EmptyLedger extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(Icons.receipt_long_outlined, size: 56, color: Colors.grey.shade400),
+          Icon(Icons.receipt_long_rounded, size: 56, color: Colors.grey.shade400),
           const SizedBox(height: 12),
           Text('No transactions yet',
               style: Theme.of(context)

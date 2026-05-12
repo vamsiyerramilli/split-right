@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import '../../core/supabase/client.dart';
+import '../../core/theme/theme.dart';
 import '../../models/balance_summary.dart';
 import '../../models/expense.dart';
 import '../../models/settlement_context.dart';
@@ -16,7 +17,7 @@ import '../../repositories/tags_repository.dart';
 
 final _currencyFmt = NumberFormat.currency(locale: 'en_IN', symbol: '₹');
 String _fmt(double v) => _currencyFmt.format(v);
-const _primary = Color(0xFFFF850F);
+const _primary = Color(0xFF61428A);
 
 class TagDetailScreen extends ConsumerWidget {
   const TagDetailScreen({super.key, required this.tagId});
@@ -111,17 +112,17 @@ class _TagBalanceHeader extends StatelessWidget {
     if (tagBalance == null || tagBalance!.absBalance < 0.01) {
       return Container(
         width: double.infinity,
-        color: Colors.green.shade50,
+        color: AppColors.highlights,
         padding: const EdgeInsets.symmetric(vertical: 20),
         child: Column(
           children: [
-            Icon(Icons.check_circle_outline,
-                color: Colors.green.shade600, size: 32),
+            Icon(Icons.check_circle_rounded,
+                color: Color(0xFF5A9E5D), size: 32),
             const SizedBox(height: 6),
             Text(
               'All settled up in $tagName',
               style: TextStyle(
-                  color: Colors.green.shade700, fontWeight: FontWeight.w500),
+                  color: Color(0xFF5A9E5D), fontWeight: FontWeight.w500),
             ),
           ],
         ),
@@ -130,12 +131,12 @@ class _TagBalanceHeader extends StatelessWidget {
 
     final b = tagBalance!;
     final labelColor =
-        b.theyOweMe ? Colors.green.shade700 : Colors.red.shade700;
+        b.theyOweMe ? Color(0xFF5A9E5D) : Color(0xFFD45248);
     final message = b.theyOweMe ? 'Net owed to you' : 'Net you owe';
 
     return Container(
       width: double.infinity,
-      color: const Color(0xFFFFF8F0),
+      color: AppColors.highlights,
       padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
       child: Column(
         children: [
@@ -165,19 +166,19 @@ class _MemberTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final color =
-        member.theyOweMe ? Colors.green.shade700 : Colors.red.shade700;
+        member.theyOweMe ? Color(0xFF5A9E5D) : Color(0xFFD45248);
     final label = member.theyOweMe ? 'owes you' : 'you owe';
 
     return ListTile(
       onTap: onTap,
       leading: CircleAvatar(
-        backgroundColor: _primary.withValues(alpha: 0.15),
+        backgroundColor: AppColors.highlights,
         child: Text(
           member.displayName.isNotEmpty
               ? member.displayName[0].toUpperCase()
               : '?',
           style: const TextStyle(
-              color: _primary, fontWeight: FontWeight.bold),
+              color: AppColors.primary, fontWeight: FontWeight.bold),
         ),
       ),
       title:
@@ -269,7 +270,7 @@ class _SimplifiedSettlementCardState
         padding: const EdgeInsets.all(16),
         child: Row(
           children: [
-            const Icon(Icons.auto_fix_high_outlined, color: _primary, size: 28),
+            const Icon(Icons.auto_fix_high_rounded, color: _primary, size: 28),
             const SizedBox(width: 12),
             const Expanded(
               child: Column(
@@ -389,7 +390,7 @@ class _SettlementSheetState extends ConsumerState<_SettlementSheet> {
             padding: EdgeInsets.symmetric(horizontal: 20),
             child: Row(
               children: [
-                Icon(Icons.auto_fix_high_outlined, color: _primary),
+                Icon(Icons.auto_fix_high_rounded, color: _primary),
                 SizedBox(width: 8),
                 Text('Suggested Settlement',
                     style: TextStyle(
@@ -445,8 +446,8 @@ class _SettlementSheetState extends ConsumerState<_SettlementSheet> {
                   child: ElevatedButton(
                     onPressed: _confirming ? null : _confirm,
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: _primary,
-                      foregroundColor: Colors.white,
+                      backgroundColor: AppColors.primary,
+                      foregroundColor: AppColors.textOnDark,
                       minimumSize: const Size.fromHeight(48),
                       shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(10)),
@@ -482,8 +483,8 @@ class _ExpenseRow extends StatelessWidget {
     return ListTile(
       onTap: () => context.push('/expense/${expense.id}'),
       leading: CircleAvatar(
-        backgroundColor: _primary.withValues(alpha: 0.1),
-        child: const Icon(Icons.receipt_outlined, color: _primary, size: 20),
+        backgroundColor: AppColors.highlights,
+        child: const Icon(Icons.receipt_rounded, color: AppColors.primary, size: 20),
       ),
       title: Text(expense.title,
           style: const TextStyle(fontWeight: FontWeight.w500)),
@@ -547,7 +548,7 @@ class _ErrorRow extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.all(16),
       child: Text('Error: $message',
-          style: const TextStyle(color: Colors.red)),
+          style: const TextStyle(color: Color(0xFFD45248))),
     );
   }
 }
