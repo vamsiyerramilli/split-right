@@ -12,6 +12,7 @@ import '../../core/widgets/v2_filter_chip.dart';
 import '../../core/widgets/v2_skeleton.dart';
 import '../../core/widgets/v2_tag_chip.dart';
 import '../../models/ledger_entry.dart';
+import '../../providers/home_provider.dart';
 import '../../providers/ledger_provider.dart';
 
 final _currencyFmt = NumberFormat.currency(locale: 'en_IN', symbol: '₹');
@@ -136,6 +137,9 @@ class _LedgerScreenState extends ConsumerState<LedgerScreen> {
   @override
   Widget build(BuildContext context) {
     final ledgerAsync = ref.watch(ledgerEntriesProvider);
+    // Totals come from homeDataProvider (expense_shares.settled_amount) — the
+    // same source as the home screen — so both screens always show the same numbers.
+    final homeAsync = ref.watch(homeDataProvider);
     final myId = supabase.auth.currentUser?.id ?? '';
 
     return Scaffold(
@@ -172,14 +176,11 @@ class _LedgerScreenState extends ConsumerState<LedgerScreen> {
             );
           }
 
-          // Compute summary totals from full rows (before tag filter)
-          final double youOweTotal = rows
-              .where((r) => !r.isSettlement && !r.isWriteOff && r.iOwe)
-              .fold(0.0, (sum, r) => sum + r.amount);
-          final double owedToYouTotal = rows
-              .where((r) => !r.isSettlement && !r.isWriteOff && !r.iOwe)
-              .fold(0.0, (sum, r) => sum + r.amount);
-          final double netBalance = owedToYouTotal - youOweTotal;
+          // Summary totals from homeDataProvider (share-based, FIFO-aware).
+          final home = homeAsync.valueOrNull;
+          final double youOweTotal = home?.totalIOwe ?? 0;
+          final double owedToYouTotal = home?.totalOwedToMe ?? 0;
+          final double netBalance = home?.totalNet ?? 0;
 
           final tagNames = rows
               .map((r) => r.tagName)
