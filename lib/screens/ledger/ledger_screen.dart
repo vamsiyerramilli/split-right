@@ -17,6 +17,13 @@ import '../../providers/ledger_provider.dart';
 final _currencyFmt = NumberFormat.currency(locale: 'en_IN', symbol: '₹');
 String _fmt(double v) => _currencyFmt.format(v);
 
+String _compact(double v) {
+  final abs = v.abs();
+  if (abs >= 100000) return '₹${(abs / 100000).toStringAsFixed(1)}L';
+  if (abs >= 1000) return '₹${(abs / 1000).toStringAsFixed(1)}K';
+  return '₹${abs.round()}';
+}
+
 // One display row in the ledger — either an aggregated expense or a
 // settlement/write-off.
 class _LedgerRow {
@@ -305,7 +312,7 @@ class _SummaryBar extends StatelessWidget {
           Expanded(
             child: SummaryPill(
               label: 'Net balance',
-              amountText: _fmt(netBalance.abs()),
+              amountText: _compact(netBalance.abs()),
               amountColor: netColor,
               selected: false,
               onTap: null,
@@ -315,7 +322,7 @@ class _SummaryBar extends StatelessWidget {
           Expanded(
             child: SummaryPill(
               label: 'You owe',
-              amountText: _fmt(youOweTotal),
+              amountText: _compact(youOweTotal),
               amountColor: AppColors.negative,
               selected: activeFilter == _SummaryFilter.iOwe,
               onTap: () => onFilterChanged(
@@ -329,7 +336,7 @@ class _SummaryBar extends StatelessWidget {
           Expanded(
             child: SummaryPill(
               label: 'Owed to you',
-              amountText: _fmt(owedToYouTotal),
+              amountText: _compact(owedToYouTotal),
               amountColor: AppColors.positive,
               selected: activeFilter == _SummaryFilter.owedToMe,
               onTap: () => onFilterChanged(
