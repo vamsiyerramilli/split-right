@@ -6,9 +6,13 @@ import 'package:intl/intl.dart';
 
 import '../../core/supabase/client.dart';
 import '../../core/theme/theme.dart';
+import '../../core/widgets/monogram_avatar.dart';
+import '../../core/widgets/v2_buttons.dart';
+import '../../core/widgets/v2_tag_chip.dart';
 import '../../models/contact.dart';
 import '../../models/tag.dart';
 import '../../providers/contact_provider.dart';
+import '../../providers/expense_prefill_provider.dart';
 import '../../providers/expense_provider.dart';
 import '../../providers/home_provider.dart';
 import '../../providers/ledger_provider.dart';
@@ -17,8 +21,6 @@ import '../../repositories/contacts_repository.dart';
 
 final _currencyFmt = NumberFormat.currency(locale: 'en_IN', symbol: '₹');
 String _fmt(double v) => _currencyFmt.format(v);
-
-const _primary = Color(0xFF61428A);
 
 // ── Participant model ─────────────────────────────────────────────────────────
 
@@ -39,7 +41,7 @@ class _Participant {
   int get hashCode => Object.hash(userId, contactId);
 }
 
-// ── Step 1: Amount + title ────────────────────────────────────────────────────
+// ── Step 1: Amount + description + paid by + split with + tag + notes ─────────
 
 class AddExpenseScreen extends ConsumerStatefulWidget {
   const AddExpenseScreen({super.key});
@@ -51,32 +53,80 @@ class AddExpenseScreen extends ConsumerStatefulWidget {
 class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
   final _amountController = TextEditingController();
   final _titleController = TextEditingController();
+  final _amountFocusNode = FocusNode();
   _Participant? _paidBy;
   List<_Participant> _splitWith = [];
-  // Persisted across forward/back navigation
   Tag? _pendingTag;
   String _pendingNotes = '';
+
+  bool _touched = false;
+
+  // Preserve split-screen state across back/forward navigation
+  String? _savedSplitMode;
+  List<String>? _savedSplitValues;
 
   @override
   void initState() {
     super.initState();
-    _amountController.addListener(_rebuild);
-    _titleController.addListener(_rebuild);
-    // Pre-select Me so the picker shows them checked by default
+    _amountController.addListener(_onFieldChanged);
+    _titleController.addListener(_onFieldChanged);
+
+    // Pre-select Me in split-with
     final user = supabase.auth.currentUser!;
     final name = (user.userMetadata?['name'] as String?)?.trim();
-    _splitWith = [_Participant(
-      label: (name != null && name.isNotEmpty) ? name : 'Me',
-      userId: user.id,
-    )];
+    _splitWith = [
+      _Participant(
+        label: (name != null && name.isNotEmpty) ? name : 'Me',
+        userId: user.id,
+      )
+    ];
+
+    // Focus amount field and apply prefill after first frame
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _amountFocusNode.requestFocus();
+      _applyPrefill();
+    });
   }
 
-  void _rebuild() => setState(() {});
+  void _onFieldChanged() {
+    if (!_touched) setState(() => _touched = true);
+    setState(() {});
+  }
+
+  void _applyPrefill() {
+    final prefill = ref.read(expensePrefillProvider);
+    if (prefill == null) return;
+    ref.read(expensePrefillProvider.notifier).state = null;
+
+    if (prefill.prefillPersonId != null) {
+      final contacts = ref.read(contactsProvider).valueOrNull ?? [];
+      final matching = contacts.where((c) =>
+          c.id == prefill.prefillPersonId ||
+          c.linkedUserId == prefill.prefillPersonId);
+      for (final c in matching) {
+        final p = _Participant(
+          label: c.resolvedName ?? 'Unknown',
+          contactId: c.id,
+        );
+        if (!_splitWith.contains(p)) {
+          setState(() => _splitWith = [..._splitWith, p]);
+        }
+        break;
+      }
+    }
+
+    if (prefill.prefillTagId != null) {
+      final tags = ref.read(tagsProvider).valueOrNull ?? [];
+      final tag = tags.where((t) => t.id == prefill.prefillTagId).firstOrNull;
+      if (tag != null) setState(() => _pendingTag = tag);
+    }
+  }
 
   @override
   void dispose() {
     _amountController.dispose();
     _titleController.dispose();
+    _amountFocusNode.dispose();
     super.dispose();
   }
 
@@ -96,7 +146,10 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
   }
 
   String _dayName(int weekday) {
-    const days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+    const days = [
+      'Monday', 'Tuesday', 'Wednesday', 'Thursday',
+      'Friday', 'Saturday', 'Sunday'
+    ];
     return days[weekday - 1];
   }
 
@@ -121,14 +174,17 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
     final selected = await showModalBottomSheet<_Participant>(
       context: context,
       isScrollControlled: true,
-      builder: (_) =>
-          _SinglePickerSheet(title: 'Paid by', participants: _all(contacts), selected: _paidBy),
+      builder: (_) => _SinglePickerSheet(
+        title: 'Paid by',
+        participants: _all(contacts),
+        selected: _paidBy ?? _me(),
+      ),
     );
     ref.invalidate(contactsProvider);
     if (selected != null) {
       setState(() {
         _paidBy = selected;
-        // Auto-add payer to split if not already present
+        _touched = true;
         if (!_splitWith.contains(selected)) {
           _splitWith = [selected, ..._splitWith];
         }
@@ -140,11 +196,30 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
     final selected = await showModalBottomSheet<List<_Participant>>(
       context: context,
       isScrollControlled: true,
-      builder: (_) =>
-          _MultiPickerSheet(title: 'Split with', participants: _all(contacts), selected: _splitWith),
+      builder: (_) => _MultiPickerSheet(
+        title: 'Split with',
+        participants: _all(contacts),
+        selected: _splitWith,
+      ),
     );
     ref.invalidate(contactsProvider);
-    if (selected != null) setState(() => _splitWith = selected);
+    if (selected != null) {
+      setState(() {
+        _splitWith = selected;
+        _touched = true;
+      });
+    }
+  }
+
+  Future<bool> _confirmDiscard() async {
+    if (!_touched) return true;
+    final result = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) => _DiscardSheet(),
+    );
+    return result == true;
   }
 
   Future<void> _proceed() async {
@@ -156,8 +231,9 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
     final paidBy = _paidBy ?? me;
     final participants = _splitWith.isEmpty ? [me] : _splitWith;
 
-    // Warn only when the only participant is the current user (no one else to split with)
-    final onlyMe = participants.length == 1 && participants.first.userId == me.userId;
+    // Warn only when the only participant is the current user
+    final onlyMe =
+        participants.length == 1 && participants.first.userId == me.userId;
     if (onlyMe) {
       final confirm = await showDialog<bool>(
         context: context,
@@ -173,7 +249,9 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
             ElevatedButton(
               onPressed: () => Navigator.of(ctx).pop(true),
               style: ElevatedButton.styleFrom(
-                  backgroundColor: _primary, foregroundColor: Colors.white),
+                backgroundColor: AppColors.primary,
+                foregroundColor: AppColors.onPrimary,
+              ),
               child: const Text('Continue'),
             ),
           ],
@@ -182,116 +260,745 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
       if (confirm != true || !mounted) return;
     }
 
-    Navigator.of(context).push(MaterialPageRoute<void>(
-      builder: (_) => _SplitScreen(
-        totalAmount: amount,
-        title: title,
-        paidBy: paidBy,
-        participants: participants,
-        initialTag: _pendingTag,
-        initialNotes: _pendingNotes,
-        onTagChanged: (t) { _pendingTag = t; },
-        onNotesChanged: (n) { _pendingNotes = n; },
+    final result = await Navigator.of(context).push<_SplitResult>(
+      MaterialPageRoute(
+        builder: (_) => _SplitScreen(
+          totalAmount: amount,
+          title: title,
+          paidBy: paidBy,
+          participants: participants,
+          tag: _pendingTag,
+          notes: _pendingNotes,
+          initialSplitMode: _savedSplitMode,
+          initialSplitValues: _savedSplitValues,
+        ),
       ),
-    ));
+    );
+
+    // Preserve split state when user navigates back from step 2
+    if (result != null && mounted) {
+      setState(() {
+        _savedSplitMode = result.splitMode;
+        _savedSplitValues = result.splitValues;
+      });
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     final contacts = ref.watch(contactsProvider).valueOrNull ?? [];
     final paidBy = _paidBy ?? _me();
+    final splitNames = _splitWith.isEmpty
+        ? 'Add people'
+        : _splitWith.length == 1
+            ? _splitWith.first.label
+            : '${_splitWith.length} people';
 
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('New expense'),
-        leading: IconButton(icon: const Icon(Icons.close), onPressed: () => context.pop()),
-      ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(20, 24, 20, 32),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                const Text(
-                  '₹',
-                  style: TextStyle(fontSize: 36, fontWeight: FontWeight.bold, color: _primary),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: TextField(
-                    controller: _amountController,
-                    keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                    inputFormatters: [
-                      FilteringTextInputFormatter.allow(RegExp(r'^\d*\.?\d{0,2}')),
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) async {
+        if (didPop) return;
+        final ok = await _confirmDiscard();
+        if (ok && mounted) {
+          // ignore: use_build_context_synchronously
+          context.pop();
+        }
+      },
+      child: GestureDetector(
+        onTap: () => FocusScope.of(context).unfocus(),
+        child: Scaffold(
+          backgroundColor: AppColors.surface,
+          resizeToAvoidBottomInset: true,
+          appBar: AppBar(
+            title: const Text('New expense'),
+            leading: IconButton(
+              icon: const Icon(Icons.close_rounded),
+              onPressed: () async {
+                final ok = await _confirmDiscard();
+                if (ok && mounted) {
+                  // ignore: use_build_context_synchronously
+                  context.pop();
+                }
+              },
+            ),
+          ),
+          body: Column(
+            children: [
+              Expanded(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.fromLTRB(16, 24, 16, 16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      // ── Amount area ─────────────────────────────────────
+                      GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onTap: () => _amountFocusNode.requestFocus(),
+                        child: SizedBox(
+                          height: 80,
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            crossAxisAlignment: CrossAxisAlignment.center,
+                            children: [
+                              const Text(
+                                '₹',
+                                style: TextStyle(
+                                  fontSize: 24,
+                                  fontWeight: FontWeight.bold,
+                                  color: AppColors.primary,
+                                ),
+                              ),
+                              const SizedBox(width: 4),
+                              SizedBox(
+                                width: 180,
+                                child: TextField(
+                                  controller: _amountController,
+                                  focusNode: _amountFocusNode,
+                                  keyboardType:
+                                      const TextInputType.numberWithOptions(
+                                          decimal: true),
+                                  inputFormatters: [
+                                    FilteringTextInputFormatter.allow(
+                                        RegExp(r'^\d*\.?\d{0,2}')),
+                                  ],
+                                  textAlign: TextAlign.left,
+                                  style: const TextStyle(
+                                    fontSize: 36,
+                                    fontWeight: FontWeight.bold,
+                                    color: AppColors.primary,
+                                  ),
+                                  decoration: InputDecoration(
+                                    hintText: '0.00',
+                                    hintStyle: TextStyle(
+                                      fontSize: 36,
+                                      fontWeight: FontWeight.bold,
+                                      color: AppColors.generalText
+                                          .withValues(alpha: 0.3),
+                                    ),
+                                    border: InputBorder.none,
+                                    isCollapsed: true,
+                                    contentPadding: EdgeInsets.zero,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+
+                      const SizedBox(height: 16),
+
+                      // ── Description ─────────────────────────────────────
+                      TextField(
+                        controller: _titleController,
+                        keyboardType: TextInputType.text,
+                        style: const TextStyle(
+                            fontSize: 16, color: AppColors.generalText),
+                        decoration: InputDecoration(
+                          hintText: "What's this for?",
+                          hintStyle: TextStyle(
+                            fontSize: 16,
+                            color: AppColors.generalText.withValues(alpha: 0.4),
+                          ),
+                          contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 16, vertical: 14),
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(12),
+                            borderSide:
+                                const BorderSide(color: AppColors.border),
+                          ),
+                          enabledBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(12),
+                            borderSide:
+                                const BorderSide(color: AppColors.border),
+                          ),
+                          focusedBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(12),
+                            borderSide: const BorderSide(
+                                color: AppColors.primary, width: 1.5),
+                          ),
+                        ),
+                      ),
+
+                      const SizedBox(height: 8),
+
+                      // ── Paid By row ──────────────────────────────────────
+                      _PickerRow(
+                        icon: Icons.person_rounded,
+                        label: 'Paid by',
+                        trailingText: paidBy.label,
+                        onTap: () => _pickPaidBy(contacts),
+                      ),
+                      const Divider(height: 1, color: AppColors.border),
+
+                      // ── Split With row ───────────────────────────────────
+                      _PickerRow(
+                        icon: Icons.group_rounded,
+                        label: 'Split with',
+                        trailingText: splitNames,
+                        onTap: () => _pickSplitWith(contacts),
+                      ),
+                      const Divider(height: 1, color: AppColors.border),
+
+                      const SizedBox(height: 16),
+
+                      // ── Tag + Notes pills ────────────────────────────────
+                      _TagNotesPillRow(
+                        selectedTag: _pendingTag,
+                        notes: _pendingNotes,
+                        onTagChanged: (t) => setState(() {
+                          _pendingTag = t;
+                          _touched = true;
+                        }),
+                        onNotesChanged: (n) => setState(() {
+                          _pendingNotes = n;
+                          _touched = true;
+                        }),
+                      ),
                     ],
-                    style: const TextStyle(fontSize: 36, fontWeight: FontWeight.bold),
-                    decoration: const InputDecoration(
-                      hintText: '0',
-                      border: InputBorder.none,
-                      contentPadding: EdgeInsets.zero,
-                    ),
-                    autofocus: true,
                   ),
                 ),
-              ],
-            ),
-            const SizedBox(height: 20),
-            TextField(
-              controller: _titleController,
-              textCapitalization: TextCapitalization.sentences,
-              style: const TextStyle(fontSize: 18),
-              decoration: const InputDecoration(
-                labelText: 'What was this for?',
-                hintText: 'Optional',
-                border: OutlineInputBorder(),
               ),
-            ),
-            const SizedBox(height: 24),
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: const Icon(Icons.group_rounded),
-              title: const Text('Split with'),
-              trailing: TextButton(
-                onPressed: () => _pickSplitWith(contacts),
-                child: Text(
-                  _splitWith.isEmpty
-                      ? 'Add people'
-                      : '${_splitWith.length} ${_splitWith.length == 1 ? 'person' : 'people'}',
-                  style: const TextStyle(color: _primary, fontSize: 15),
+              // ── Next button (sticky footer) ──────────────────────────────
+              SafeArea(
+                top: false,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+                  child: SizedBox(
+                    width: double.infinity,
+                    child: V2PrimaryButton(
+                      label: 'Next →',
+                      onPressed: _canProceed ? _proceed : null,
+                    ),
+                  ),
                 ),
               ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+// ── Discard confirmation sheet ────────────────────────────────────────────────
+
+class _DiscardSheet extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: const BoxDecoration(
+        color: AppColors.surfaceElevated,
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+      ),
+      padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          // drag handle
+          Center(
+            child: Container(
+              width: 36,
+              height: 4,
+              decoration: BoxDecoration(
+                color: AppColors.border,
+                borderRadius: BorderRadius.circular(2),
+              ),
             ),
-            const Divider(height: 1),
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: const Icon(Icons.person_outline),
-              title: const Text('Paid by'),
-              trailing: TextButton(
-                onPressed: () => _pickPaidBy(contacts),
-                child: Text(paidBy.label, style: const TextStyle(color: _primary, fontSize: 15)),
+          ),
+          const SizedBox(height: 20),
+          const Text(
+            'Discard changes?',
+            style: TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.w600,
+              color: AppColors.generalText,
+            ),
+            textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: 8),
+          Text(
+            'Your edits won\'t be saved.',
+            style: TextStyle(
+              fontSize: 14,
+              color: AppColors.generalText.withValues(alpha: 0.6),
+            ),
+            textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: 24),
+          V2DestructiveButton(
+            label: 'Discard',
+            onPressed: () => Navigator.of(context).pop(true),
+          ),
+          const SizedBox(height: 12),
+          V2TextButton(
+            label: 'Keep editing',
+            onPressed: () => Navigator.of(context).pop(false),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// ── Picker row ────────────────────────────────────────────────────────────────
+
+class _PickerRow extends StatelessWidget {
+  const _PickerRow({
+    required this.icon,
+    required this.label,
+    required this.trailingText,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final String trailingText;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      child: SizedBox(
+        height: 52,
+        child: Row(
+          children: [
+            Icon(icon, size: 20, color: AppColors.primary),
+            const SizedBox(width: 12),
+            Text(
+              label,
+              style: const TextStyle(
+                fontSize: 16,
+                color: AppColors.generalText,
+              ),
+            ),
+            const Spacer(),
+            Text(
+              trailingText,
+              style: const TextStyle(
+                fontSize: 16,
+                color: AppColors.primary,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+            const SizedBox(width: 4),
+            const Icon(
+              Icons.chevron_right_rounded,
+              size: 18,
+              color: AppColors.primary,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// ── Tag + Notes pills row ─────────────────────────────────────────────────────
+
+class _TagNotesPillRow extends StatelessWidget {
+  const _TagNotesPillRow({
+    required this.selectedTag,
+    required this.notes,
+    required this.onTagChanged,
+    required this.onNotesChanged,
+  });
+
+  final Tag? selectedTag;
+  final String notes;
+  final ValueChanged<Tag?> onTagChanged;
+  final ValueChanged<String> onNotesChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Expanded(
+          child: _TagPill(
+            selectedTag: selectedTag,
+            onTagChanged: onTagChanged,
+          ),
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: _NotesPill(
+            notes: notes,
+            onNotesChanged: onNotesChanged,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _TagPill extends ConsumerWidget {
+  const _TagPill({required this.selectedTag, required this.onTagChanged});
+
+  final Tag? selectedTag;
+  final ValueChanged<Tag?> onTagChanged;
+
+  Future<void> _open(BuildContext context, List<Tag> allTags) async {
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) => _TagPickerSheet(
+        allTags: allTags,
+        selectedTag: selectedTag,
+        onTagChanged: onTagChanged,
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final allTags = ref.watch(tagsProvider).valueOrNull ?? [];
+    final hasTag = selectedTag != null;
+
+    return GestureDetector(
+      onTap: () => _open(context, allTags),
+      child: Container(
+        height: 44,
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        decoration: BoxDecoration(
+          border: Border.all(color: AppColors.primary),
+          borderRadius: BorderRadius.circular(22),
+          color: hasTag ? AppColors.highlights : Colors.transparent,
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.start,
+          children: [
+            if (hasTag) ...[
+              V2TagChip(tagName: selectedTag!.name),
+            ] else ...[
+              const Icon(Icons.label_rounded, size: 16, color: AppColors.primary),
+              const SizedBox(width: 6),
+              const Text(
+                'Tag',
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w500,
+                  color: AppColors.primary,
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _NotesPill extends StatelessWidget {
+  const _NotesPill({required this.notes, required this.onNotesChanged});
+
+  final String notes;
+  final ValueChanged<String> onNotesChanged;
+
+  Future<void> _open(BuildContext context) async {
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) => _NotesSheet(
+        initialNotes: notes,
+        onNotesChanged: onNotesChanged,
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final hasNotes = notes.isNotEmpty;
+    return GestureDetector(
+      onTap: () => _open(context),
+      child: Container(
+        height: 44,
+        decoration: BoxDecoration(
+          border: Border.all(color: AppColors.primary),
+          borderRadius: BorderRadius.circular(22),
+          color: hasNotes ? AppColors.highlights : Colors.transparent,
+        ),
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.start,
+          children: [
+            const Icon(Icons.notes_rounded, size: 16, color: AppColors.primary),
+            const SizedBox(width: 6),
+            Expanded(
+              child: Text(
+                hasNotes ? notes : 'Notes',
+                style: const TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w500,
+                  color: AppColors.primary,
+                ),
+                overflow: TextOverflow.ellipsis,
+                maxLines: 1,
               ),
             ),
           ],
         ),
       ),
-      bottomNavigationBar: Padding(
-        padding: EdgeInsets.fromLTRB(
-            20, 8, 20, MediaQuery.of(context).viewInsets.bottom + 20),
-        child: ElevatedButton(
-          onPressed: _canProceed ? _proceed : null,
-          style: ElevatedButton.styleFrom(
-            backgroundColor: _primary,
-            foregroundColor: Colors.white,
-            minimumSize: const Size.fromHeight(52),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-          ),
-          child: const Text('Next →', style: TextStyle(fontSize: 16)),
+    );
+  }
+}
+
+// ── Notes sheet ───────────────────────────────────────────────────────────────
+
+class _NotesSheet extends StatefulWidget {
+  const _NotesSheet(
+      {required this.initialNotes, required this.onNotesChanged});
+  final String initialNotes;
+  final ValueChanged<String> onNotesChanged;
+
+  @override
+  State<_NotesSheet> createState() => _NotesSheetState();
+}
+
+class _NotesSheetState extends State<_NotesSheet> {
+  late final TextEditingController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = TextEditingController(text: widget.initialNotes);
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding:
+          EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+      child: Container(
+        decoration: const BoxDecoration(
+          color: AppColors.surfaceElevated,
+          borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+        ),
+        padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Center(
+              child: Container(
+                width: 36,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: AppColors.border,
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+            ),
+            const SizedBox(height: 16),
+            const Text(
+              'Notes',
+              style: TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w600,
+                color: AppColors.generalText,
+              ),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _controller,
+              autofocus: true,
+              maxLines: 4,
+              style:
+                  const TextStyle(fontSize: 16, color: AppColors.generalText),
+              decoration: InputDecoration(
+                hintText: 'Add a note…',
+                filled: true,
+                fillColor: AppColors.surfaceElevated,
+                border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12)),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide:
+                      const BorderSide(color: AppColors.primary, width: 1.5),
+                ),
+              ),
+            ),
+            const SizedBox(height: 16),
+            V2PrimaryButton(
+              label: 'Done',
+              onPressed: () {
+                widget.onNotesChanged(_controller.text);
+                Navigator.of(context).pop();
+              },
+            ),
+          ],
         ),
       ),
     );
   }
+}
+
+// ── Tag picker sheet ──────────────────────────────────────────────────────────
+
+class _TagPickerSheet extends ConsumerStatefulWidget {
+  const _TagPickerSheet({
+    required this.allTags,
+    required this.selectedTag,
+    required this.onTagChanged,
+  });
+  final List<Tag> allTags;
+  final Tag? selectedTag;
+  final ValueChanged<Tag?> onTagChanged;
+
+  @override
+  ConsumerState<_TagPickerSheet> createState() => _TagPickerSheetState();
+}
+
+class _TagPickerSheetState extends ConsumerState<_TagPickerSheet> {
+  final _controller = TextEditingController();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final query = _controller.text.trim();
+    final filtered = query.isEmpty
+        ? widget.allTags
+        : widget.allTags
+            .where((t) => t.name.toLowerCase().contains(query.toLowerCase()))
+            .toList();
+    final showCreate = query.isNotEmpty &&
+        !widget.allTags
+            .any((t) => t.name.toLowerCase() == query.toLowerCase());
+
+    return Container(
+      decoration: const BoxDecoration(
+        color: AppColors.surfaceElevated,
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+      ),
+      padding: EdgeInsets.only(
+        left: 16,
+        right: 16,
+        top: 12,
+        bottom: MediaQuery.viewInsetsOf(context).bottom + 16,
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Center(
+            child: Container(
+              width: 36,
+              height: 4,
+              decoration: BoxDecoration(
+                color: AppColors.border,
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            controller: _controller,
+            autofocus: true,
+            textCapitalization: TextCapitalization.sentences,
+            decoration: InputDecoration(
+              hintText: 'Search or create tag…',
+              prefixIcon: const Icon(Icons.search_rounded, size: 18),
+              isDense: true,
+              filled: true,
+              fillColor: AppColors.surfaceElevated,
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
+            ),
+            onChanged: (_) => setState(() {}),
+          ),
+          const SizedBox(height: 8),
+          if (widget.selectedTag != null)
+            ListTile(
+              dense: true,
+              leading: const Icon(Icons.close_rounded,
+                  size: 16, color: AppColors.negative),
+              title: const Text('Remove tag',
+                  style: TextStyle(color: AppColors.negative)),
+              onTap: () {
+                widget.onTagChanged(null);
+                Navigator.of(context).pop();
+              },
+            ),
+          ConstrainedBox(
+            constraints: BoxConstraints(
+              maxHeight: MediaQuery.of(context).size.height * 0.4,
+            ),
+            child: ListView(
+              shrinkWrap: true,
+              children: [
+                ...filtered.map((tag) => ListTile(
+                      dense: true,
+                      leading: Icon(
+                        Icons.label_outline,
+                        size: 16,
+                        color: tag == widget.selectedTag
+                            ? AppColors.primary
+                            : AppColors.generalText,
+                      ),
+                      title: Text(tag.name),
+                      trailing: tag == widget.selectedTag
+                          ? const Icon(Icons.check_rounded,
+                              size: 16, color: AppColors.primary)
+                          : null,
+                      onTap: () {
+                        widget.onTagChanged(tag);
+                        Navigator.of(context).pop();
+                      },
+                    )),
+                if (showCreate)
+                  ListTile(
+                    dense: true,
+                    leading: const Icon(Icons.add_rounded,
+                        size: 16, color: AppColors.primary),
+                    title: Text('Create "$query"',
+                        style: const TextStyle(color: AppColors.primary)),
+                    onTap: () async {
+                      final name = query;
+                      try {
+                        final newTag = await ref
+                            .read(tagsProvider.notifier)
+                            .createTag(name);
+                        widget.onTagChanged(newTag);
+                      } catch (_) {
+                        widget.onTagChanged(Tag(
+                          id: '',
+                          name: name,
+                          createdByUserId: '',
+                          createdAt: DateTime.now(),
+                        ));
+                      }
+                      if (context.mounted) Navigator.of(context).pop();
+                    },
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// ── Split result (passed back from Step 2) ────────────────────────────────────
+
+class _SplitResult {
+  const _SplitResult({required this.splitMode, required this.splitValues});
+  final String splitMode;
+  final List<String> splitValues;
 }
 
 // ── Step 2: Split ─────────────────────────────────────────────────────────────
@@ -302,56 +1009,58 @@ class _SplitScreen extends ConsumerStatefulWidget {
     required this.title,
     required this.paidBy,
     required this.participants,
-    this.initialTag,
-    this.initialNotes = '',
-    this.onTagChanged,
-    this.onNotesChanged,
+    this.tag,
+    this.notes = '',
+    this.initialSplitMode,
+    this.initialSplitValues,
   });
 
   final double totalAmount;
   final String title;
   final _Participant paidBy;
   final List<_Participant> participants;
-  final Tag? initialTag;
-  final String initialNotes;
-  final ValueChanged<Tag?>? onTagChanged;
-  final ValueChanged<String>? onNotesChanged;
+  final Tag? tag;
+  final String notes;
+  final String? initialSplitMode;
+  final List<String>? initialSplitValues;
 
   @override
   ConsumerState<_SplitScreen> createState() => _SplitScreenState();
 }
 
 class _SplitScreenState extends ConsumerState<_SplitScreen> {
-  // Default: percentage, pre-filled with equal values
   String _splitMode = 'percentage';
   late List<TextEditingController> _controllers;
-  final _notesController = TextEditingController();
   bool _submitting = false;
-  Tag? _selectedTag;
 
   @override
   void initState() {
     super.initState();
+    _splitMode = widget.initialSplitMode ?? 'percentage';
     _controllers = List.generate(
         widget.participants.length, (_) => TextEditingController());
-    _prefillEqualPercentages();
-    for (final c in _controllers) { c.addListener(_rebuild); }
-    // Restore tag/notes from parent (survives back-navigation)
-    _selectedTag = widget.initialTag;
-    if (widget.initialNotes.isNotEmpty) {
-      _notesController.text = widget.initialNotes;
+
+    if (widget.initialSplitValues != null &&
+        widget.initialSplitValues!.length == widget.participants.length) {
+      for (int i = 0; i < _controllers.length; i++) {
+        _controllers[i].text = widget.initialSplitValues![i];
+      }
+    } else {
+      if (_splitMode == 'percentage') _prefillEqualPercentages();
     }
-    _notesController.addListener(() {
-      widget.onNotesChanged?.call(_notesController.text);
-    });
+
+    for (final c in _controllers) {
+      c.addListener(_rebuild);
+    }
   }
 
   void _rebuild() => setState(() {});
 
   @override
   void dispose() {
-    for (final c in _controllers) { c.dispose(); }
-    _notesController.dispose();
+    for (final c in _controllers) {
+      c.dispose();
+    }
     super.dispose();
   }
 
@@ -371,15 +1080,33 @@ class _SplitScreenState extends ConsumerState<_SplitScreen> {
     }
   }
 
+  void _prefillEqualAmounts() {
+    final n = widget.participants.length;
+    if (n == 0) return;
+    final each = widget.totalAmount / n;
+    double assigned = 0;
+    for (int i = 0; i < n; i++) {
+      if (i == n - 1) {
+        _controllers[i].text =
+            (widget.totalAmount - assigned).toStringAsFixed(2);
+      } else {
+        final amt = double.parse(each.toStringAsFixed(2));
+        _controllers[i].text = amt.toStringAsFixed(2);
+        assigned += amt;
+      }
+    }
+  }
+
   double _val(int i) => double.tryParse(_controllers[i].text) ?? 0;
 
   double get _sumOfInputs {
     double s = 0;
-    for (int i = 0; i < _controllers.length; i++) { s += _val(i); }
+    for (int i = 0; i < _controllers.length; i++) {
+      s += _val(i);
+    }
     return s;
   }
 
-  // 'percentage': distance from 100; 'amount': distance from total; 'shares': 0
   double get _unassigned {
     if (_splitMode == 'percentage') return 100.0 - _sumOfInputs;
     if (_splitMode == 'amount') return widget.totalAmount - _sumOfInputs;
@@ -393,34 +1120,44 @@ class _SplitScreenState extends ConsumerState<_SplitScreen> {
     return _unassigned.abs() < 0.01;
   }
 
-  void _assignToMe() {
-    final idx =
-        widget.participants.indexWhere((p) => p.userId == widget.paidBy.userId);
-    if (idx == -1) return;
-    final others = _sumOfInputs - _val(idx);
-    if (_splitMode == 'percentage') {
-      _controllers[idx].text = (100.0 - others).toStringAsFixed(2);
-    } else {
-      _controllers[idx].text =
-          (widget.totalAmount - others).toStringAsFixed(2);
-    }
+  bool get _isOver {
+    if (_splitMode == 'shares') return false;
+    return _unassigned < -0.01;
   }
 
   List<Map<String, dynamic>> _buildShares() {
     final shares = <Map<String, dynamic>>[];
     final weightSum = _splitMode == 'shares' ? _sumOfInputs : 0.0;
+    final n = widget.participants.length;
+    double runningAmountSum = 0;
 
-    for (int i = 0; i < widget.participants.length; i++) {
+    for (int i = 0; i < n; i++) {
       final p = widget.participants[i];
+      final isLast = i == n - 1;
       double amount;
       double? sharePercentage;
 
       if (_splitMode == 'percentage') {
         sharePercentage = _val(i);
-        amount = widget.totalAmount * sharePercentage / 100;
+        if (isLast) {
+          amount = widget.totalAmount - runningAmountSum;
+        } else {
+          amount = double.parse(
+              (widget.totalAmount * sharePercentage / 100).toStringAsFixed(2));
+          runningAmountSum += amount;
+        }
       } else if (_splitMode == 'shares') {
-        sharePercentage = _val(i); // weight stored in share_percentage
-        amount = weightSum > 0 ? widget.totalAmount * sharePercentage / weightSum : 0;
+        sharePercentage = _val(i);
+        if (isLast) {
+          amount = widget.totalAmount - runningAmountSum;
+        } else {
+          amount = double.parse(
+              (weightSum > 0
+                      ? widget.totalAmount * sharePercentage / weightSum
+                      : 0)
+                  .toStringAsFixed(2));
+          runningAmountSum += amount;
+        }
       } else {
         amount = _val(i);
       }
@@ -443,22 +1180,24 @@ class _SplitScreenState extends ConsumerState<_SplitScreen> {
   }
 
   Future<void> _submit() async {
-    if (!_isBalanced || _submitting) return;
+    if (_isOver || _submitting) return;
     setState(() => _submitting = true);
     try {
       final repo = ref.read(expensesRepositoryProvider);
       await repo.createExpense({
-        if (widget.paidBy.userId != null) 'paid_by_user_id': widget.paidBy.userId,
-        if (widget.paidBy.contactId != null) 'paid_by_contact_id': widget.paidBy.contactId,
+        if (widget.paidBy.userId != null)
+          'paid_by_user_id': widget.paidBy.userId,
+        if (widget.paidBy.contactId != null)
+          'paid_by_contact_id': widget.paidBy.contactId,
         'title': widget.title,
         'total_amount': widget.totalAmount,
         'currency': 'INR',
         'split_type': _splitMode,
         'expense_date': DateTime.now().toIso8601String().substring(0, 10),
         'shares': _buildShares(),
-        if (_selectedTag != null) 'tag_id': _selectedTag!.id,
-        if (_notesController.text.trim().isNotEmpty)
-          'notes': _notesController.text.trim(),
+        if (widget.tag != null && widget.tag!.id.isNotEmpty)
+          'tag_id': widget.tag!.id,
+        if (widget.notes.trim().isNotEmpty) 'notes': widget.notes.trim(),
       });
       ref.invalidate(sharesWithContextProvider);
       ref.invalidate(homeDataProvider);
@@ -481,131 +1220,119 @@ class _SplitScreenState extends ConsumerState<_SplitScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final allTags = ref.watch(tagsProvider).valueOrNull ?? [];
-
-    return Scaffold(
-      appBar: AppBar(title: const Text('Split')),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+    return GestureDetector(
+      onTap: () => FocusScope.of(context).unfocus(),
+      child: Scaffold(
+        backgroundColor: AppColors.surface,
+        resizeToAvoidBottomInset: true,
+        appBar: AppBar(title: const Text('Split')),
+        body: Column(
           children: [
-            Center(
-              child: Text(
-                _fmt(widget.totalAmount),
-                style: const TextStyle(
-                    fontSize: 32, fontWeight: FontWeight.bold, color: _primary),
-              ),
-            ),
-            const SizedBox(height: 16),
-            _SplitModeToggle(
-              selected: _splitMode,
-              onChanged: (mode) => setState(() {
-                _splitMode = mode;
-                for (final c in _controllers) { c.text = ''; }
-                if (mode == 'percentage') _prefillEqualPercentages();
-              }),
-            ),
-            const SizedBox(height: 20),
-            ...List.generate(
-              widget.participants.length,
-              (i) => _ParticipantRow(
-                label: widget.participants[i].label,
-                splitMode: _splitMode,
-                totalAmount: widget.totalAmount,
-                controller: _controllers[i],
-                sumOfWeights: _splitMode == 'shares' ? _sumOfInputs : 0,
-              ),
-            ),
-
-            // Unassigned / incomplete warning
-            if (!_isBalanced) ...[
-              const SizedBox(height: 12),
-              Container(
+            Expanded(
+              child: SingleChildScrollView(
                 padding:
-                    const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                decoration: BoxDecoration(
-                  color: Color(0xFFFCECEB),
-                  border: Border.all(color: Color(0xFFF0B0AD)),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Row(
+                    const EdgeInsets.fromLTRB(16, 16, 16, 24),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Icon(Icons.warning_amber_rounded,
-                        color: Color(0xFFD45248), size: 18),
-                    const SizedBox(width: 8),
-                    Expanded(
+                    // Amount display
+                    Center(
                       child: Text(
-                        _splitMode == 'shares'
-                            ? 'Enter a weight for each person'
-                            : _splitMode == 'percentage'
-                                ? '${_unassigned.abs().toStringAsFixed(1)}% unassigned'
-                                : '${_fmt(_unassigned.abs())} unassigned',
-                        style: TextStyle(color: Color(0xFFD45248)),
+                        _fmt(widget.totalAmount),
+                        style: const TextStyle(
+                          fontSize: 32,
+                          fontWeight: FontWeight.bold,
+                          color: AppColors.primary,
+                        ),
                       ),
                     ),
-                    if (_splitMode != 'shares')
-                      TextButton(
-                        onPressed: _assignToMe,
-                        child: const Text('Assign to me',
-                            style: TextStyle(color: _primary)),
+                    const SizedBox(height: 20),
+
+                    // Split mode toggle
+                    _SplitModeToggle(
+                      selected: _splitMode,
+                      onChanged: (mode) {
+                        HapticFeedback.selectionClick();
+                        setState(() {
+                          _splitMode = mode;
+                          for (final c in _controllers) {
+                            c.text = '';
+                          }
+                          if (mode == 'percentage') {
+                            _prefillEqualPercentages();
+                          }
+                        });
+                      },
+                    ),
+                    const SizedBox(height: 12),
+
+                    // Person rows
+                    ...List.generate(
+                      widget.participants.length,
+                      (i) => _PersonRow(
+                        participant: widget.participants[i],
+                        splitMode: _splitMode,
+                        totalAmount: widget.totalAmount,
+                        controller: _controllers[i],
+                        sumOfWeights:
+                            _splitMode == 'shares' ? _sumOfInputs : 0,
                       ),
+                    ),
+
+                    // Split equally button (below rows)
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: TextButton(
+                        onPressed: () {
+                          HapticFeedback.selectionClick();
+                          setState(() {
+                            if (_splitMode == 'percentage') {
+                              _prefillEqualPercentages();
+                            } else if (_splitMode == 'amount') {
+                              _prefillEqualAmounts();
+                            } else {
+                              for (final c in _controllers) {
+                                c.text = '1';
+                              }
+                            }
+                          });
+                        },
+                        child: const Text(
+                          'Split equally',
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w500,
+                            color: AppColors.primary,
+                          ),
+                        ),
+                      ),
+                    ),
                   ],
                 ),
               ),
-            ],
+            ),
 
-            const SizedBox(height: 20),
-            Row(
-              children: [
-                Expanded(
-                  child: _TagPill(
-                    selectedTag: _selectedTag,
-                    allTags: allTags,
-                    onTagChanged: (tag) {
-                      setState(() => _selectedTag = tag);
-                      widget.onTagChanged?.call(tag);
-                    },
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: _NotesPill(
-                    controller: _notesController,
-                    onChanged: () => setState(() {}),
-                  ),
-                ),
-              ],
+            // Sticky validation bar + save button
+            _StickyValidationBar(
+              splitMode: _splitMode,
+              unassigned: _unassigned,
+              isBalanced: _isBalanced,
+              isOver: _isOver,
+              totalAmount: widget.totalAmount,
+              participantCount: widget.participants.length,
+              sumOfInputs: _sumOfInputs,
+              submitting: _submitting,
+              onSave: _submit,
+              saveLabel: 'Save',
             ),
           ],
-        ),
-      ),
-      bottomNavigationBar: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
-        child: ElevatedButton(
-          onPressed: (_isBalanced && !_submitting) ? _submit : null,
-          style: ElevatedButton.styleFrom(
-            backgroundColor: _primary,
-            foregroundColor: Colors.white,
-            minimumSize: const Size.fromHeight(52),
-            shape:
-                RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-          ),
-          child: _submitting
-              ? const SizedBox(
-                  height: 20,
-                  width: 20,
-                  child: CircularProgressIndicator(
-                      color: Colors.white, strokeWidth: 2),
-                )
-              : const Text('Add expense', style: TextStyle(fontSize: 16)),
         ),
       ),
     );
   }
 }
 
-// ── Shared sub-widgets ────────────────────────────────────────────────────────
+// ── Split mode toggle ─────────────────────────────────────────────────────────
 
 class _SplitModeToggle extends StatelessWidget {
   const _SplitModeToggle({required this.selected, required this.onChanged});
@@ -616,86 +1343,65 @@ class _SplitModeToggle extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final effective = selected == 'equal' ? 'percentage' : selected;
-    return Container(
-      height: 48,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.primary, width: 1.5),
-      ),
-      child: Row(
-        children: [
-          _ToggleSegment(
-            label: '%',
-            value: 'percentage',
-            selected: effective == 'percentage',
-            onTap: () => onChanged('percentage'),
-            position: _SegmentPosition.first,
-          ),
-          Container(width: 1, color: AppColors.primary),
-          _ToggleSegment(
-            label: '₹',
-            value: 'amount',
-            selected: effective == 'amount',
-            onTap: () => onChanged('amount'),
-            position: _SegmentPosition.middle,
-          ),
-          Container(width: 1, color: AppColors.primary),
-          _ToggleSegment(
-            label: 'Shares',
-            value: 'shares',
-            selected: effective == 'shares',
-            onTap: () => onChanged('shares'),
-            position: _SegmentPosition.last,
-          ),
-        ],
-      ),
+    return Row(
+      children: [
+        _SplitPill(
+          label: '%',
+          value: 'percentage',
+          active: effective == 'percentage',
+          onTap: () => onChanged('percentage'),
+        ),
+        const SizedBox(width: 8),
+        _SplitPill(
+          label: '₹',
+          value: 'amount',
+          active: effective == 'amount',
+          onTap: () => onChanged('amount'),
+        ),
+        const SizedBox(width: 8),
+        _SplitPill(
+          label: 'Shares',
+          value: 'shares',
+          active: effective == 'shares',
+          onTap: () => onChanged('shares'),
+        ),
+      ],
     );
   }
 }
 
-enum _SegmentPosition { first, middle, last }
-
-class _ToggleSegment extends StatelessWidget {
-  const _ToggleSegment({
+class _SplitPill extends StatelessWidget {
+  const _SplitPill({
     required this.label,
     required this.value,
-    required this.selected,
+    required this.active,
     required this.onTap,
-    required this.position,
   });
 
   final String label;
   final String value;
-  final bool selected;
+  final bool active;
   final VoidCallback onTap;
-  final _SegmentPosition position;
 
   @override
   Widget build(BuildContext context) {
-    final radius = BorderRadius.horizontal(
-      left: position == _SegmentPosition.first
-          ? const Radius.circular(10.5)
-          : Radius.zero,
-      right: position == _SegmentPosition.last
-          ? const Radius.circular(10.5)
-          : Radius.zero,
-    );
     return Expanded(
       child: GestureDetector(
         onTap: onTap,
-        child: Container(
-          height: double.infinity,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          height: 44,
           decoration: BoxDecoration(
-            color: selected ? AppColors.primary : Colors.transparent,
-            borderRadius: radius,
+            color: active ? AppColors.primary : AppColors.highlights,
+            borderRadius: BorderRadius.circular(22),
           ),
           child: Center(
             child: Text(
               label,
               style: TextStyle(
-                color: selected ? AppColors.textOnDark : AppColors.generalText,
-                fontWeight: FontWeight.w600,
-                fontSize: 15,
+                fontSize: 16,
+                fontWeight: FontWeight.w500,
+                color: active ? AppColors.onPrimary : AppColors.generalText,
               ),
             ),
           ),
@@ -705,24 +1411,24 @@ class _ToggleSegment extends StatelessWidget {
   }
 }
 
-/// Row for one participant: name on the left, input on the right.
-/// For percentage and shares modes a calculated ₹ amount is shown below the input.
-class _ParticipantRow extends StatelessWidget {
-  const _ParticipantRow({
-    required this.label,
+// ── Person row ────────────────────────────────────────────────────────────────
+
+class _PersonRow extends StatelessWidget {
+  const _PersonRow({
+    required this.participant,
     required this.splitMode,
     required this.totalAmount,
     required this.controller,
     this.sumOfWeights = 0,
   });
 
-  final String label;
+  final _Participant participant;
   final String splitMode;
   final double totalAmount;
   final TextEditingController controller;
   final double sumOfWeights;
 
-  String? _calcSubtitle() {
+  String? _calcEquiv() {
     final v = double.tryParse(controller.text) ?? 0;
     if (splitMode == 'percentage' && v > 0) {
       return _fmt(totalAmount * v / 100);
@@ -735,21 +1441,39 @@ class _ParticipantRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final sub = _calcSubtitle();
+    final equiv = _calcEquiv();
+    final String? prefixText = splitMode == 'amount' ? '₹ ' : null;
+    final String? suffixText = splitMode == 'percentage'
+        ? ' %'
+        : splitMode == 'shares'
+            ? ' pt'
+            : null;
+
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 6),
-      child: Row(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Expanded(
-              child: Text(label, style: const TextStyle(fontSize: 15))),
-          const SizedBox(width: 12),
-          SizedBox(
-            width: 130,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                TextField(
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              MonogramAvatar(displayName: participant.label, size: 36),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  participant.label,
+                  style: const TextStyle(
+                    fontSize: 17,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.generalText,
+                  ),
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+              const SizedBox(width: 12),
+              SizedBox(
+                width: 120,
+                child: TextFormField(
                   controller: controller,
                   keyboardType:
                       const TextInputType.numberWithOptions(decimal: true),
@@ -758,34 +1482,170 @@ class _ParticipantRow extends StatelessWidget {
                         RegExp(r'^\d*\.?\d{0,2}')),
                   ],
                   textAlign: TextAlign.right,
+                  style: const TextStyle(
+                    fontSize: 17,
+                    color: AppColors.generalText,
+                  ),
                   decoration: InputDecoration(
-                    suffixText: splitMode == 'percentage'
-                        ? '%'
-                        : splitMode == 'shares'
-                            ? 'pt'
-                            : '₹',
+                    prefixText: prefixText,
+                    suffixText: suffixText,
                     isDense: true,
-                    border: const OutlineInputBorder(),
-                    contentPadding:
-                        const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+                    filled: true,
+                    fillColor: AppColors.surfaceElevated,
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(8),
+                      borderSide:
+                          const BorderSide(color: AppColors.border),
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(8),
+                      borderSide:
+                          const BorderSide(color: AppColors.border),
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(8),
+                      borderSide: const BorderSide(
+                          color: AppColors.primary, width: 2),
+                    ),
+                    contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 8, vertical: 8),
                   ),
                 ),
-                if (sub != null) ...[
-                  const SizedBox(height: 2),
-                  Text(
-                    sub,
-                    style: const TextStyle(
-                        fontSize: 11, color: Color(0x991A1A1A)),
+              ),
+            ],
+          ),
+          if (equiv != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 2),
+              child: Align(
+                alignment: Alignment.centerRight,
+                child: Text(
+                  equiv,
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: AppColors.generalText.withValues(alpha: 0.6),
                   ),
-                ],
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+// ── Sticky validation bar ─────────────────────────────────────────────────────
+
+class _StickyValidationBar extends StatelessWidget {
+  const _StickyValidationBar({
+    required this.splitMode,
+    required this.unassigned,
+    required this.isBalanced,
+    required this.isOver,
+    required this.totalAmount,
+    required this.participantCount,
+    required this.sumOfInputs,
+    required this.submitting,
+    required this.onSave,
+    required this.saveLabel,
+  });
+
+  final String splitMode;
+  final double unassigned;
+  final bool isBalanced;
+  final bool isOver;
+  final double totalAmount;
+  final int participantCount;
+  final double sumOfInputs;
+  final bool submitting;
+  final VoidCallback onSave;
+  final String saveLabel;
+
+  @override
+  Widget build(BuildContext context) {
+    final bottomPad = MediaQuery.of(context).viewInsets.bottom;
+
+    Color barColor;
+    Color textColor;
+    IconData barIcon;
+    String barText;
+
+    if (isBalanced) {
+      barColor = AppColors.positiveLight;
+      textColor = AppColors.positive;
+      barIcon = Icons.check_circle_rounded;
+      if (splitMode == 'shares') {
+        barText = '$participantCount shares';
+      } else if (splitMode == 'percentage') {
+        barText = 'Total: 100% ✓';
+      } else {
+        barText = 'Total: ${_fmt(totalAmount)} ✓';
+      }
+    } else if (isOver) {
+      barColor = AppColors.negativeLight;
+      textColor = AppColors.negative;
+      barIcon = Icons.warning_rounded;
+      if (splitMode == 'percentage') {
+        barText = 'Over by ${(-unassigned).toStringAsFixed(1)}%';
+      } else {
+        barText = 'Over by ${_fmt(-unassigned)}';
+      }
+    } else {
+      barColor = AppColors.highlights;
+      textColor = AppColors.generalText;
+      barIcon = Icons.info_rounded;
+      if (splitMode == 'shares') {
+        barText = 'Enter a weight for each person';
+      } else if (splitMode == 'percentage') {
+        barText = 'Remaining: ${unassigned.toStringAsFixed(1)}%';
+      } else {
+        barText = 'Remaining: ${_fmt(unassigned)}';
+      }
+    }
+
+    return Container(
+      color: AppColors.surface,
+      padding: EdgeInsets.fromLTRB(16, 0, 16, bottomPad + 16),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          // Validation bar
+          Container(
+            height: 48,
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            decoration: BoxDecoration(
+              color: barColor,
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Row(
+              children: [
+                Icon(barIcon, size: 16, color: textColor),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    barText,
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w500,
+                      color: textColor,
+                    ),
+                  ),
+                ),
               ],
             ),
+          ),
+          const SizedBox(height: 12),
+          V2PrimaryButton(
+            label: submitting ? '' : saveLabel,
+            onPressed: (isOver || submitting) ? null : onSave,
           ),
         ],
       ),
     );
   }
 }
+
+// ── Single picker sheet ───────────────────────────────────────────────────────
 
 class _SinglePickerSheet extends StatefulWidget {
   const _SinglePickerSheet({
@@ -845,8 +1705,8 @@ class _SinglePickerSheetState extends State<_SinglePickerSheet> {
     if (name.isEmpty) return;
 
     try {
-      final contact = await ContactsRepository()
-          .addContact(displayName: name, phoneNumber: null);
+      final contact =
+          await ContactsRepository().addContact(displayName: name, phoneNumber: null);
       final newParticipant = _Participant(label: name, contactId: contact.id);
       setState(() => _participants.add(newParticipant));
       if (mounted) Navigator.of(context).pop(newParticipant);
@@ -864,34 +1724,53 @@ class _SinglePickerSheetState extends State<_SinglePickerSheet> {
       expand: false,
       initialChildSize: 0.5,
       maxChildSize: 0.9,
-      builder: (ctx, scrollController) => SafeArea(
+      builder: (ctx, scrollController) => Container(
+        decoration: const BoxDecoration(
+          color: AppColors.surfaceElevated,
+          borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+        ),
         child: Column(
           children: [
+            const SizedBox(height: 12),
+            Center(
+              child: Container(
+                width: 36,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: AppColors.border,
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+            ),
             Padding(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
               child: Text(widget.title,
                   style: const TextStyle(
                       fontSize: 18, fontWeight: FontWeight.bold)),
             ),
+            const SizedBox(height: 8),
             const Divider(height: 1),
             Expanded(
               child: ListView(
                 controller: scrollController,
                 children: [
                   ListTile(
-                    leading: const Icon(Icons.person_add_rounded, color: _primary),
+                    leading: const Icon(Icons.person_add_rounded,
+                        color: AppColors.primary),
                     title: const Text('Add new contact',
-                        style: TextStyle(color: _primary)),
+                        style: TextStyle(color: AppColors.primary)),
                     onTap: _addNewContact,
                   ),
                   const Divider(height: 1),
                   ..._participants.map((p) => ListTile(
                         title: Text(p.label),
                         trailing: widget.selected == p
-                            ? const Icon(Icons.check, color: _primary)
+                            ? const Icon(Icons.check_rounded,
+                                color: AppColors.primary)
                             : null,
                         onTap: () => Navigator.of(context).pop(p),
                       )),
+                  const SizedBox(height: 16),
                 ],
               ),
             ),
@@ -901,6 +1780,8 @@ class _SinglePickerSheetState extends State<_SinglePickerSheet> {
     );
   }
 }
+
+// ── Multi picker sheet ────────────────────────────────────────────────────────
 
 class _MultiPickerSheet extends StatefulWidget {
   const _MultiPickerSheet({
@@ -962,8 +1843,8 @@ class _MultiPickerSheetState extends State<_MultiPickerSheet> {
     if (name.isEmpty) return;
 
     try {
-      final contact = await ContactsRepository()
-          .addContact(displayName: name, phoneNumber: null);
+      final contact =
+          await ContactsRepository().addContact(displayName: name, phoneNumber: null);
       final newParticipant = _Participant(label: name, contactId: contact.id);
       setState(() {
         _participants.add(newParticipant);
@@ -979,15 +1860,30 @@ class _MultiPickerSheetState extends State<_MultiPickerSheet> {
 
   @override
   Widget build(BuildContext context) {
-    return SafeArea(
-      child: DraggableScrollableSheet(
-        expand: false,
-        initialChildSize: 0.6,
-        maxChildSize: 0.9,
-        builder: (ctx, scrollController) => Column(
+    return DraggableScrollableSheet(
+      expand: false,
+      initialChildSize: 0.6,
+      maxChildSize: 0.9,
+      builder: (ctx, scrollController) => Container(
+        decoration: const BoxDecoration(
+          color: AppColors.surfaceElevated,
+          borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+        ),
+        child: Column(
           children: [
+            const SizedBox(height: 12),
+            Center(
+              child: Container(
+                width: 36,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: AppColors.border,
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+            ),
             Padding(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
               child: Row(
                 children: [
                   Expanded(
@@ -998,7 +1894,7 @@ class _MultiPickerSheetState extends State<_MultiPickerSheet> {
                   ElevatedButton(
                     onPressed: () => Navigator.of(context).pop(_selected),
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: _primary,
+                      backgroundColor: AppColors.primary,
                       foregroundColor: Colors.white,
                     ),
                     child: const Text('Done'),
@@ -1006,17 +1902,26 @@ class _MultiPickerSheetState extends State<_MultiPickerSheet> {
                 ],
               ),
             ),
+            const SizedBox(height: 8),
             const Divider(height: 1),
             Expanded(
               child: ListView(
                 controller: scrollController,
                 children: [
+                  ListTile(
+                    leading: const Icon(Icons.person_add_rounded,
+                        color: AppColors.primary),
+                    title: const Text('Add new contact',
+                        style: TextStyle(color: AppColors.primary)),
+                    onTap: _addNewContact,
+                  ),
+                  const Divider(height: 1),
                   ..._participants.map((p) {
                     final checked = _selected.contains(p);
                     return CheckboxListTile(
                       value: checked,
                       title: Text(p.label),
-                      activeColor: _primary,
+                      activeColor: AppColors.primary,
                       onChanged: (_) => setState(() {
                         if (checked) {
                           _selected.remove(p);
@@ -1026,245 +1931,12 @@ class _MultiPickerSheetState extends State<_MultiPickerSheet> {
                       }),
                     );
                   }),
-                  ListTile(
-                    leading: const Icon(Icons.person_add_rounded,
-                        color: _primary),
-                    title: const Text('Add new contact',
-                        style: TextStyle(color: _primary)),
-                    onTap: _addNewContact,
-                  ),
+                  const SizedBox(height: 16),
                 ],
               ),
             ),
           ],
         ),
-      ),
-    );
-  }
-}
-
-// ── Tag & Notes pills ─────────────────────────────────────────────────────────
-
-class _TagPill extends StatelessWidget {
-  const _TagPill({
-    required this.selectedTag,
-    required this.allTags,
-    required this.onTagChanged,
-  });
-
-  final Tag? selectedTag;
-  final List<Tag> allTags;
-  final ValueChanged<Tag?> onTagChanged;
-
-  Future<void> _open(BuildContext context) async {
-    await showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      builder: (ctx) => _TagPickerSheet(
-        allTags: allTags,
-        selectedTag: selectedTag,
-        onTagChanged: onTagChanged,
-      ),
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final hasTag = selectedTag != null;
-    return OutlinedButton.icon(
-      onPressed: () => _open(context),
-      icon: Icon(hasTag ? Icons.label : Icons.label_outline, size: 16),
-      label: Text(
-        hasTag ? selectedTag!.name : 'Tag',
-        overflow: TextOverflow.ellipsis,
-      ),
-      style: OutlinedButton.styleFrom(
-        backgroundColor: hasTag ? AppColors.highlights : null,
-        foregroundColor: AppColors.primary,
-        side: const BorderSide(color: AppColors.primary),
-        minimumSize: const Size(0, 44),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
-      ),
-    );
-  }
-}
-
-class _NotesPill extends StatelessWidget {
-  const _NotesPill({required this.controller, required this.onChanged});
-  final TextEditingController controller;
-  final VoidCallback onChanged;
-
-  Future<void> _open(BuildContext context) async {
-    final tmp = TextEditingController(text: controller.text);
-    await showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      builder: (ctx) => Padding(
-        padding: EdgeInsets.only(
-          left: 20, right: 20, top: 20,
-          bottom: MediaQuery.viewInsetsOf(ctx).bottom + 20,
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            const Text('Notes',
-                style: TextStyle(
-                    fontWeight: FontWeight.w600,
-                    fontSize: 16,
-                    color: AppColors.generalText)),
-            const SizedBox(height: 12),
-            TextField(
-              controller: tmp,
-              autofocus: true,
-              maxLines: 4,
-              decoration: const InputDecoration(
-                hintText: 'Add a note…',
-                border: OutlineInputBorder(),
-              ),
-            ),
-            const SizedBox(height: 12),
-            ElevatedButton(
-              onPressed: () {
-                controller.text = tmp.text;
-                onChanged();
-                Navigator.of(ctx).pop();
-              },
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.primary,
-                foregroundColor: AppColors.textOnDark,
-                minimumSize: const Size(0, 48),
-              ),
-              child: const Text('Done'),
-            ),
-          ],
-        ),
-      ),
-    );
-    tmp.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final hasNotes = controller.text.isNotEmpty;
-    return OutlinedButton.icon(
-      onPressed: () => _open(context),
-      icon: const Icon(Icons.notes, size: 16),
-      label: const Text('Notes'),
-      style: OutlinedButton.styleFrom(
-        backgroundColor: hasNotes ? AppColors.highlights : null,
-        foregroundColor: AppColors.primary,
-        side: const BorderSide(color: AppColors.primary),
-        minimumSize: const Size(0, 44),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
-      ),
-    );
-  }
-}
-
-class _TagPickerSheet extends StatefulWidget {
-  const _TagPickerSheet({
-    required this.allTags,
-    required this.selectedTag,
-    required this.onTagChanged,
-  });
-  final List<Tag> allTags;
-  final Tag? selectedTag;
-  final ValueChanged<Tag?> onTagChanged;
-
-  @override
-  State<_TagPickerSheet> createState() => _TagPickerSheetState();
-}
-
-class _TagPickerSheetState extends State<_TagPickerSheet> {
-  final _controller = TextEditingController();
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final query = _controller.text.trim();
-    final filtered = query.isEmpty
-        ? widget.allTags
-        : widget.allTags
-            .where((t) => t.name.toLowerCase().contains(query.toLowerCase()))
-            .toList();
-    final showCreate = query.isNotEmpty &&
-        !widget.allTags
-            .any((t) => t.name.toLowerCase() == query.toLowerCase());
-
-    return Padding(
-      padding: EdgeInsets.only(
-        left: 16, right: 16, top: 16,
-        bottom: MediaQuery.viewInsetsOf(context).bottom + 16,
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          TextField(
-            controller: _controller,
-            autofocus: true,
-            textCapitalization: TextCapitalization.sentences,
-            decoration: const InputDecoration(
-              hintText: 'Search or create tag…',
-              prefixIcon: Icon(Icons.search, size: 18),
-              isDense: true,
-              border: OutlineInputBorder(),
-            ),
-            onChanged: (_) => setState(() {}),
-          ),
-          const SizedBox(height: 8),
-          if (widget.selectedTag != null)
-            ListTile(
-              dense: true,
-              leading: const Icon(Icons.close, size: 16, color: AppColors.negative),
-              title: const Text('Remove tag',
-                  style: TextStyle(color: AppColors.negative)),
-              onTap: () {
-                widget.onTagChanged(null);
-                Navigator.of(context).pop();
-              },
-            ),
-          ...filtered.map((tag) => ListTile(
-                dense: true,
-                leading: Icon(
-                  Icons.label_outline,
-                  size: 16,
-                  color: tag == widget.selectedTag
-                      ? AppColors.primary
-                      : AppColors.generalText,
-                ),
-                title: Text(tag.name),
-                trailing: tag == widget.selectedTag
-                    ? const Icon(Icons.check, size: 16, color: AppColors.primary)
-                    : null,
-                onTap: () {
-                  widget.onTagChanged(tag);
-                  Navigator.of(context).pop();
-                },
-              )),
-          if (showCreate)
-            ListTile(
-              dense: true,
-              leading:
-                  const Icon(Icons.add, size: 16, color: AppColors.primary),
-              title: Text('Create "$query"',
-                  style: const TextStyle(color: AppColors.primary)),
-              onTap: () {
-                widget.onTagChanged(Tag(
-                  id: '',
-                  name: query,
-                  createdByUserId: '',
-                  createdAt: DateTime.now(),
-                ));
-                Navigator.of(context).pop();
-              },
-            ),
-        ],
       ),
     );
   }
