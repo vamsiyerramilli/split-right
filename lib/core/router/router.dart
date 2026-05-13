@@ -29,6 +29,9 @@ import '../../screens/home/person_detail_screen.dart';
 import '../../screens/home/tag_detail_screen.dart';
 import '../../screens/ledger/ledger_screen.dart';
 import '../../screens/settlement/record_settlement_screen.dart';
+import '../../providers/contact_provider.dart';
+import '../../providers/home_provider.dart';
+import '../../providers/ledger_provider.dart';
 import '../../providers/realtime_provider.dart';
 
 // ── Bottom-nav shell ──────────────────────────────────────────────────────────
@@ -48,6 +51,9 @@ class _AppShellState extends ConsumerState<_AppShell> {
   void initState() {
     super.initState();
     _setupNotificationHandlers();
+    ref.invalidate(contactsProvider);
+    ref.invalidate(sharesWithContextProvider);
+    ref.invalidate(ledgerEntriesProvider);
   }
 
   void _setupNotificationHandlers() {
