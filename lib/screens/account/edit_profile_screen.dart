@@ -218,7 +218,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                             height: 52,
                             padding: const EdgeInsets.symmetric(horizontal: 16),
                             decoration: BoxDecoration(
-                              color: AppColors.surfaceElevated,
+                              color: context.appSurfaceElevated,
                               borderRadius: BorderRadius.circular(12),
                             ),
                             child: Row(

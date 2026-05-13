@@ -204,7 +204,7 @@ class V2DestructiveButton extends StatelessWidget {
       onPressed: onPressed,
       minHeight: 52,
       minWidth: minWidth,
-      backgroundColor: AppColors.negativeLight,
+      backgroundColor: context.appNegativeLight,
       foregroundColor: AppColors.negative,
       borderRadius: 14,
       child: Center(child: _buttonLabel(label, AppColors.negative)),

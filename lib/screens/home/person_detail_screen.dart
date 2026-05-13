@@ -418,7 +418,7 @@ class _EntryTile extends StatelessWidget {
     // Expense tile
     final iOwe = entry.fromUserId == myId;
     final amountColor = iOwe ? AppColors.negative : AppColors.positive;
-    final iconBgColor = iOwe ? AppColors.negativeLight : AppColors.positiveLight;
+    final iconBgColor = iOwe ? context.appNegativeLight : context.appPositiveLight;
     final title = entry.expenseTitle ?? 'Expense';
     final directionLabel = iOwe ? 'You owe' : 'Owed to you';
 

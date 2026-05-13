@@ -199,7 +199,7 @@ class _PersonTile extends StatelessWidget {
                   padding: const EdgeInsets.symmetric(
                       horizontal: 10, vertical: 4),
                   decoration: BoxDecoration(
-                    color: AppColors.positiveLight,
+                    color: context.appPositiveLight,
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: Text(

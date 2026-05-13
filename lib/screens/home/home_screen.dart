@@ -225,7 +225,7 @@ class _HomeBody extends StatelessWidget {
                 margin: const EdgeInsets.fromLTRB(16, 0, 16, 12),
                 height: 52,
                 decoration: BoxDecoration(
-                  color: AppColors.positiveLight,
+                  color: context.appPositiveLight,
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Row(
@@ -470,7 +470,7 @@ class _PersonTile extends StatelessWidget {
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                   decoration: BoxDecoration(
-                    color: AppColors.positiveLight,
+                    color: context.appPositiveLight,
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: Text(

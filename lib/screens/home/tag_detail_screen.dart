@@ -391,7 +391,7 @@ class _SimplifiedSettlementCardState
     return Container(
       margin: const EdgeInsets.fromLTRB(16, 8, 16, 0),
       decoration: BoxDecoration(
-        color: AppColors.surfaceElevated,
+        color: context.appSurfaceElevated,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(color: context.appBorder),
       ),

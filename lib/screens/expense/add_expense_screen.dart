@@ -344,7 +344,7 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
                                 style: TextStyle(
                                   fontSize: 24,
                                   fontWeight: FontWeight.bold,
-                                  color: AppColors.primary,
+                                  color: context.isDark ? context.appTextColor : AppColors.primary,
                                 ),
                               ),
                               const SizedBox(width: 4),
@@ -364,7 +364,7 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
                                   style: TextStyle(
                                     fontSize: 36,
                                     fontWeight: FontWeight.bold,
-                                    color: AppColors.primary,
+                                    color: context.isDark ? context.appTextColor : AppColors.primary,
                                   ),
                                   decoration: InputDecoration(
                                     hintText: '0.00',
@@ -487,7 +487,7 @@ class _DiscardSheet extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       decoration: BoxDecoration(
-        color: AppColors.surfaceElevated,
+        color: context.appSurfaceElevated,
         borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
       ),
       padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
@@ -779,7 +779,7 @@ class _NotesSheetState extends State<_NotesSheet> {
           EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
       child: Container(
         decoration: BoxDecoration(
-          color: AppColors.surfaceElevated,
+          color: context.appSurfaceElevated,
           borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
         ),
         padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
@@ -816,7 +816,7 @@ class _NotesSheetState extends State<_NotesSheet> {
               decoration: InputDecoration(
                 hintText: 'Add a note…',
                 filled: true,
-                fillColor: AppColors.surfaceElevated,
+                fillColor: context.appSurfaceElevated,
                 border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(12)),
                 focusedBorder: OutlineInputBorder(
@@ -880,7 +880,7 @@ class _TagPickerSheetState extends ConsumerState<_TagPickerSheet> {
 
     return Container(
       decoration: BoxDecoration(
-        color: AppColors.surfaceElevated,
+        color: context.appSurfaceElevated,
         borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
       ),
       padding: EdgeInsets.only(
@@ -912,7 +912,7 @@ class _TagPickerSheetState extends ConsumerState<_TagPickerSheet> {
               prefixIcon: Icon(Icons.search_rounded, size: 18),
               isDense: true,
               filled: true,
-              fillColor: AppColors.surfaceElevated,
+              fillColor: context.appSurfaceElevated,
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(12),
               ),
@@ -1489,7 +1489,7 @@ class _PersonRow extends StatelessWidget {
                     suffixText: suffixText,
                     isDense: true,
                     filled: true,
-                    fillColor: AppColors.surfaceElevated,
+                    fillColor: context.appSurfaceElevated,
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(8),
                       borderSide:
@@ -1569,7 +1569,7 @@ class _StickyValidationBar extends StatelessWidget {
     String barText;
 
     if (isBalanced) {
-      barColor = AppColors.positiveLight;
+      barColor = context.appPositiveLight;
       textColor = AppColors.positive;
       barIcon = Icons.check_circle_rounded;
       if (splitMode == 'shares') {
@@ -1580,7 +1580,7 @@ class _StickyValidationBar extends StatelessWidget {
         barText = 'Total: ${_fmt(totalAmount)} ✓';
       }
     } else if (isOver) {
-      barColor = AppColors.negativeLight;
+      barColor = context.appNegativeLight;
       textColor = AppColors.negative;
       barIcon = Icons.warning_rounded;
       if (splitMode == 'percentage') {
@@ -1602,7 +1602,7 @@ class _StickyValidationBar extends StatelessWidget {
     }
 
     return Container(
-      color: AppColors.surface,
+      color: context.appSurface,
       padding: EdgeInsets.fromLTRB(16, 0, 16, bottomPad + 16),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -1724,7 +1724,7 @@ class _SinglePickerSheetState extends State<_SinglePickerSheet> {
       maxChildSize: 0.9,
       builder: (ctx, scrollController) => Container(
         decoration: BoxDecoration(
-          color: AppColors.surfaceElevated,
+          color: context.appSurfaceElevated,
           borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
         ),
         child: Column(
@@ -1864,7 +1864,7 @@ class _MultiPickerSheetState extends State<_MultiPickerSheet> {
       maxChildSize: 0.9,
       builder: (ctx, scrollController) => Container(
         decoration: BoxDecoration(
-          color: AppColors.surfaceElevated,
+          color: context.appSurfaceElevated,
           borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
         ),
         child: Column(

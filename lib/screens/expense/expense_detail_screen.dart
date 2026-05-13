@@ -74,7 +74,7 @@ class ExpenseDetailScreen extends ConsumerWidget {
             backgroundColor: Colors.transparent,
             builder: (ctx) => Container(
               decoration: BoxDecoration(
-                color: AppColors.surfaceElevated,
+                color: context.appSurfaceElevated,
                 borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
               ),
               padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
@@ -294,7 +294,7 @@ class ExpenseDetailScreen extends ConsumerWidget {
                           decoration: BoxDecoration(
                             color: isMe
                                 ? context.appHighlights
-                                : AppColors.surfaceElevated,
+                                : context.appSurfaceElevated,
                             border: Border.all(
                               color: isMe
                                   ? AppColors.primary.withValues(alpha: 0.4)
@@ -380,7 +380,7 @@ class ExpenseDetailScreen extends ConsumerWidget {
                           width: double.infinity,
                           padding: const EdgeInsets.all(14),
                           decoration: BoxDecoration(
-                            color: AppColors.surfaceElevated,
+                            color: context.appSurfaceElevated,
                             border: Border.all(color: context.appBorder),
                             borderRadius: BorderRadius.circular(12),
                           ),

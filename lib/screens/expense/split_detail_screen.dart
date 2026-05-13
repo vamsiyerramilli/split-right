@@ -536,7 +536,7 @@ class _PersonRow extends StatelessWidget {
                     suffixText: suffix,
                     isDense: true,
                     filled: true,
-                    fillColor: AppColors.surfaceElevated,
+                    fillColor: context.appSurfaceElevated,
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(8),
                       borderSide: BorderSide(color: context.appBorder),
@@ -608,7 +608,7 @@ class _StickyBar extends StatelessWidget {
     final String barText;
 
     if (isBalanced) {
-      barColor = AppColors.positiveLight;
+      barColor = context.appPositiveLight;
       textColor = AppColors.positive;
       barIcon = Icons.check_circle_rounded;
       if (splitMode == 'shares') {
@@ -619,7 +619,7 @@ class _StickyBar extends StatelessWidget {
         barText = 'Total: ${_sdFmt(totalAmount)} ✓';
       }
     } else if (isOver) {
-      barColor = AppColors.negativeLight;
+      barColor = context.appNegativeLight;
       textColor = AppColors.negative;
       barIcon = Icons.warning_rounded;
       barText = splitMode == 'percentage'
@@ -639,7 +639,7 @@ class _StickyBar extends StatelessWidget {
     }
 
     return Container(
-      color: AppColors.surface,
+      color: context.appSurface,
       padding: EdgeInsets.fromLTRB(16, 0, 16, bottomPad + 16),
       child: Column(
         mainAxisSize: MainAxisSize.min,

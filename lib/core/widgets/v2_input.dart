@@ -53,16 +53,27 @@ class V2Input extends StatelessWidget {
         hintText: hint,
         suffixIcon: suffixIcon,
         filled: true,
-        fillColor: AppColors.surfaceElevated,
+        fillColor: context.appSurfaceElevated,
         contentPadding:
             const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide.none,
+          borderSide: context.isDark
+              ? BorderSide(color: context.appInputBorder)
+              : BorderSide.none,
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: context.isDark
+              ? BorderSide(color: context.appInputBorder)
+              : BorderSide.none,
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: AppColors.primary, width: 1.5),
+          borderSide: BorderSide(
+            color: context.isDark ? AppColors.darkPrimary : AppColors.primary,
+            width: 1.5,
+          ),
         ),
         errorBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),

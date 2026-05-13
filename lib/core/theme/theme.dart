@@ -78,6 +78,12 @@ extension AppTheme on BuildContext {
   bool get isDark => Theme.of(this).brightness == Brightness.dark;
   Color get appTextColor => isDark ? AppColors.darkGeneralText : AppColors.generalText;
   Color get appHighlights => isDark ? AppColors.darkHighlights : AppColors.highlights;
-  Color get appBorder => isDark ? AppColors.darkBorder : AppColors.border;
+  // darkBorder spec value (#4A3868) has insufficient contrast on darkSurface —
+  // use a brighter value to keep borders legible.
+  Color get appBorder => isDark ? const Color(0xFF7A6BA8) : AppColors.border;
+  Color get appInputBorder => isDark ? AppColors.darkPrimary.withValues(alpha: 0.6) : AppColors.border;
+  Color get appSurface => isDark ? AppColors.darkSurface : AppColors.surface;
   Color get appSurfaceElevated => isDark ? AppColors.darkSurfaceElevated : AppColors.surfaceElevated;
+  Color get appPositiveLight => isDark ? AppColors.darkPositive.withValues(alpha: 0.15) : AppColors.positiveLight;
+  Color get appNegativeLight => isDark ? AppColors.darkNegative.withValues(alpha: 0.15) : AppColors.negativeLight;
 }

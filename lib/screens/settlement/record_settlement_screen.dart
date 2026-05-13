@@ -80,7 +80,7 @@ class _RecordSettlementScreenState
       backgroundColor: Colors.transparent,
       builder: (ctx) => Container(
         decoration: BoxDecoration(
-          color: AppColors.surfaceElevated,
+          color: context.appSurfaceElevated,
           borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
         ),
         padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
@@ -140,7 +140,7 @@ class _RecordSettlementScreenState
         data: Theme.of(ctx).copyWith(
           colorScheme: ColorScheme.light(
             primary: AppColors.primary,
-            surface: AppColors.surfaceElevated,
+            surface: context.appSurfaceElevated,
           ),
         ),
         child: child!,
@@ -400,7 +400,7 @@ class _RecordSettlementScreenState
 
                 // ── Sticky confirm button ────────────────────────────────────
                 Container(
-                  color: AppColors.surface,
+                  color: context.appSurface,
                   padding: EdgeInsets.fromLTRB(
                     20,
                     12,
