@@ -73,10 +73,8 @@ class _EditContactScreenState extends ConsumerState<EditContactScreen> {
     _prefill(contacts);
 
     return Scaffold(
-      backgroundColor: AppColors.surface,
       appBar: AppBar(
         title: const Text('Edit contact'),
-        backgroundColor: AppColors.surface,
         centerTitle: false,
         scrolledUnderElevation: 0,
       ),

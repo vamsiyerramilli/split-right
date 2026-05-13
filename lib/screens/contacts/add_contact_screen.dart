@@ -136,7 +136,6 @@ class _AddContactScreenState extends ConsumerState<AddContactScreen> {
         }
       },
       child: Scaffold(
-        backgroundColor: AppColors.surface,
         appBar: AppBar(
           title: const Text('Add contact'),
           centerTitle: false,

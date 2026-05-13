@@ -41,14 +41,12 @@ class PersonDetailScreen extends ConsumerWidget {
         .firstOrNull;
 
     return Scaffold(
-      backgroundColor: AppColors.surface,
       appBar: AppBar(
         title: Text(
           displayName,
           overflow: TextOverflow.ellipsis,
         ),
         centerTitle: false,
-        backgroundColor: AppColors.surface,
         actions: [
           IconButton(
             icon: const Icon(Icons.edit_rounded),

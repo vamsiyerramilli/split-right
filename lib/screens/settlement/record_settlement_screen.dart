@@ -241,7 +241,6 @@ class _RecordSettlementScreenState
       child: GestureDetector(
         onTap: () => FocusScope.of(context).unfocus(),
         child: Scaffold(
-          backgroundColor: AppColors.surface,
           resizeToAvoidBottomInset: true,
           appBar: AppBar(
             title: const Text(
@@ -249,7 +248,6 @@ class _RecordSettlementScreenState
               style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
             ),
             centerTitle: false,
-            backgroundColor: AppColors.surface,
             elevation: 0,
             scrolledUnderElevation: 0,
           ),

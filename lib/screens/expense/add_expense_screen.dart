@@ -307,7 +307,6 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
       child: GestureDetector(
         onTap: () => FocusScope.of(context).unfocus(),
         child: Scaffold(
-          backgroundColor: AppColors.surface,
           resizeToAvoidBottomInset: true,
           appBar: AppBar(
             title: const Text('New expense'),
@@ -1223,7 +1222,6 @@ class _SplitScreenState extends ConsumerState<_SplitScreen> {
     return GestureDetector(
       onTap: () => FocusScope.of(context).unfocus(),
       child: Scaffold(
-        backgroundColor: AppColors.surface,
         resizeToAvoidBottomInset: true,
         appBar: AppBar(title: const Text('Split')),
         body: Column(

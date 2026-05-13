@@ -43,11 +43,9 @@ class TagDetailScreen extends ConsumerWidget {
     final tagColor = colourForTag(tagName);
 
     return Scaffold(
-      backgroundColor: AppColors.surface,
       appBar: AppBar(
         title: Text(tagName, overflow: TextOverflow.ellipsis),
         centerTitle: false,
-        backgroundColor: AppColors.surface,
       ),
       floatingActionButton: FloatingActionButton(
         backgroundColor: AppColors.primary,

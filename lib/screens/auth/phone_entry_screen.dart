@@ -67,18 +67,25 @@ class _PhoneEntryScreenState extends ConsumerState<PhoneEntryScreen> {
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 40),
           child: Column(
-            crossAxisAlignment: CrossAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const SizedBox(height: 24),
-              const Text(
-                'Enter your phone number',
-                style: TextStyle(
-                  fontSize: 18,
-                  color: AppColors.generalText,
-                ),
-                textAlign: TextAlign.center,
-              ),
               const SizedBox(height: 32),
+              Text(
+                'SplitRight',
+                style: theme.textTheme.headlineMedium?.copyWith(
+                  fontWeight: FontWeight.bold,
+                  color: AppColors.primary,
+                ),
+              ),
+              const SizedBox(height: 12),
+              Text(
+                'Enter your mobile number to get started.',
+                style: TextStyle(
+                  fontSize: 16,
+                  color: AppColors.generalText.withValues(alpha: 0.7),
+                ),
+              ),
+              const SizedBox(height: 40),
               // Phone input row: country code prefix + number field
               Container(
                 height: 52,

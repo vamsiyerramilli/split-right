@@ -150,7 +150,6 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
         }
       },
       child: Scaffold(
-        backgroundColor: AppColors.surface,
         appBar: AppBar(
           title: const Text('Edit profile'),
           centerTitle: false,

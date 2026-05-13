@@ -143,7 +143,6 @@ class _LedgerScreenState extends ConsumerState<LedgerScreen> {
     final myId = supabase.auth.currentUser?.id ?? '';
 
     return Scaffold(
-      backgroundColor: AppColors.surface,
       appBar: AppBar(
         title: const Text(
           'SplitRight',
@@ -153,7 +152,6 @@ class _LedgerScreenState extends ConsumerState<LedgerScreen> {
             color: AppColors.primary,
           ),
         ),
-        backgroundColor: AppColors.surface,
         scrolledUnderElevation: 0,
         centerTitle: false,
       ),

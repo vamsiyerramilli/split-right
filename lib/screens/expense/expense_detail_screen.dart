@@ -35,11 +35,9 @@ class ExpenseDetailScreen extends ConsumerWidget {
 
     return expenseAsync.when(
       loading: () => const Scaffold(
-        backgroundColor: AppColors.surface,
         body: Center(child: CircularProgressIndicator(color: AppColors.primary)),
       ),
       error: (e, _) => Scaffold(
-        backgroundColor: AppColors.surface,
         appBar: AppBar(title: const Text('Expense')),
         body: Center(
           child: Padding(
@@ -194,7 +192,6 @@ class ExpenseDetailScreen extends ConsumerWidget {
         );
 
         return Scaffold(
-          backgroundColor: AppColors.surface,
           appBar: AppBar(
             title: Text(expense.title),
             centerTitle: false,
