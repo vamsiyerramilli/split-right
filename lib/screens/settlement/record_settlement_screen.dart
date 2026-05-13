@@ -114,32 +114,14 @@ class _RecordSettlementScreenState
               ),
             ),
             const SizedBox(height: 20),
-            SizedBox(
-              width: double.infinity,
-              child: TextButton(
-                onPressed: () => Navigator.of(ctx).pop(true),
-                child: const Text(
-                  'Discard',
-                  style: TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.w500,
-                    color: AppColors.negative,
-                  ),
-                ),
-              ),
+            V2DestructiveButton(
+              label: 'Discard',
+              onPressed: () => Navigator.of(ctx).pop(true),
             ),
-            SizedBox(
-              width: double.infinity,
-              child: TextButton(
-                onPressed: () => Navigator.of(ctx).pop(false),
-                child: const Text(
-                  'Keep editing',
-                  style: TextStyle(
-                    fontSize: 18,
-                    color: AppColors.generalText,
-                  ),
-                ),
-              ),
+            const SizedBox(height: 12),
+            V2TextButton(
+              label: 'Keep editing',
+              onPressed: () => Navigator.of(ctx).pop(false),
             ),
           ],
         ),
@@ -286,41 +268,45 @@ class _RecordSettlementScreenState
                         GlassContainer(
                           borderRadius: 16,
                           padding: const EdgeInsets.all(20),
-                          child: SizedBox(
-                            width: double.infinity,
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  name,
-                                  style: const TextStyle(
-                                    fontSize: 17,
-                                    fontWeight: FontWeight.w600,
-                                    color: AppColors.generalText,
-                                  ),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.center,
+                            children: [
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      name,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                        fontSize: 17,
+                                        fontWeight: FontWeight.w600,
+                                        color: AppColors.generalText,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      directionLabel,
+                                      style: TextStyle(
+                                        fontSize: 13,
+                                        color: AppColors.generalText
+                                            .withValues(alpha: 0.6),
+                                      ),
+                                    ),
+                                  ],
                                 ),
-                                const SizedBox(height: 4),
-                                Text(
-                                  directionLabel,
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    color: AppColors.generalText
-                                        .withValues(alpha: 0.6),
-                                  ),
+                              ),
+                              const SizedBox(width: 12),
+                              Text(
+                                _fmt(_balance.absBalance),
+                                style: const TextStyle(
+                                  fontSize: 26,
+                                  fontWeight: FontWeight.bold,
+                                  color: AppColors.generalText,
                                 ),
-                                const SizedBox(height: 8),
-                                Text(
-                                  _fmt(_balance.absBalance),
-                                  style: const TextStyle(
-                                    fontSize: 28,
-                                    fontWeight: FontWeight.bold,
-                                    color: AppColors.generalText,
-                                  ),
-                                ),
-                              ],
-                            ),
+                              ),
+                            ],
                           ),
                         ),
 
