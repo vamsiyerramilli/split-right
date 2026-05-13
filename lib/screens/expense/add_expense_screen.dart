@@ -323,121 +323,133 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
               },
             ),
           ),
-          body: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(16, 24, 16, 32),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // ── Amount area ───────────────────────────────────────────
-                GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTap: () => _amountFocusNode.requestFocus(),
-                  child: SizedBox(
-                    height: 80,
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      crossAxisAlignment: CrossAxisAlignment.center,
-                      children: [
-                        const Text(
-                          '₹',
-                          style: TextStyle(
-                            fontSize: 24,
-                            fontWeight: FontWeight.bold,
-                            color: AppColors.primary,
-                          ),
-                        ),
-                        const SizedBox(width: 4),
-                        SizedBox(
-                          width: 180,
-                          child: TextField(
-                            controller: _amountController,
-                            focusNode: _amountFocusNode,
-                            keyboardType: const TextInputType.numberWithOptions(
-                                decimal: true),
-                            inputFormatters: [
-                              FilteringTextInputFormatter.allow(
-                                  RegExp(r'^\d*\.?\d{0,2}')),
-                            ],
-                            textAlign: TextAlign.left,
-                            style: const TextStyle(
-                              fontSize: 36,
-                              fontWeight: FontWeight.bold,
-                              color: AppColors.primary,
-                            ),
-                            decoration: InputDecoration(
-                              hintText: '0.00',
-                              hintStyle: TextStyle(
-                                fontSize: 36,
-                                fontWeight: FontWeight.bold,
-                                color: AppColors.generalText
-                                    .withValues(alpha: 0.3),
+          body: Column(
+            children: [
+              Expanded(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.fromLTRB(16, 24, 16, 16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      // ── Amount area ─────────────────────────────────────
+                      GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onTap: () => _amountFocusNode.requestFocus(),
+                        child: SizedBox(
+                          height: 80,
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            crossAxisAlignment: CrossAxisAlignment.center,
+                            children: [
+                              const Text(
+                                '₹',
+                                style: TextStyle(
+                                  fontSize: 24,
+                                  fontWeight: FontWeight.bold,
+                                  color: AppColors.primary,
+                                ),
                               ),
-                              border: InputBorder.none,
-                              isCollapsed: true,
-                              contentPadding: EdgeInsets.zero,
-                            ),
+                              const SizedBox(width: 4),
+                              SizedBox(
+                                width: 180,
+                                child: TextField(
+                                  controller: _amountController,
+                                  focusNode: _amountFocusNode,
+                                  keyboardType:
+                                      const TextInputType.numberWithOptions(
+                                          decimal: true),
+                                  inputFormatters: [
+                                    FilteringTextInputFormatter.allow(
+                                        RegExp(r'^\d*\.?\d{0,2}')),
+                                  ],
+                                  textAlign: TextAlign.left,
+                                  style: const TextStyle(
+                                    fontSize: 36,
+                                    fontWeight: FontWeight.bold,
+                                    color: AppColors.primary,
+                                  ),
+                                  decoration: InputDecoration(
+                                    hintText: '0.00',
+                                    hintStyle: TextStyle(
+                                      fontSize: 36,
+                                      fontWeight: FontWeight.bold,
+                                      color: AppColors.generalText
+                                          .withValues(alpha: 0.3),
+                                    ),
+                                    border: InputBorder.none,
+                                    isCollapsed: true,
+                                    contentPadding: EdgeInsets.zero,
+                                  ),
+                                ),
+                              ),
+                            ],
                           ),
                         ),
-                      ],
+                      ),
+
+                      const SizedBox(height: 16),
+
+                      // ── Description ─────────────────────────────────────
+                      V2Input(
+                        controller: _titleController,
+                        label: "What's this for?",
+                        keyboardType: TextInputType.text,
+                      ),
+
+                      const SizedBox(height: 8),
+
+                      // ── Paid By row ──────────────────────────────────────
+                      _PickerRow(
+                        icon: Icons.person_rounded,
+                        label: 'Paid by',
+                        trailingText: paidBy.label,
+                        onTap: () => _pickPaidBy(contacts),
+                      ),
+                      const Divider(height: 1, color: AppColors.border),
+
+                      // ── Split With row ───────────────────────────────────
+                      _PickerRow(
+                        icon: Icons.group_rounded,
+                        label: 'Split with',
+                        trailingText: splitNames,
+                        onTap: () => _pickSplitWith(contacts),
+                      ),
+                      const Divider(height: 1, color: AppColors.border),
+
+                      const SizedBox(height: 16),
+
+                      // ── Tag + Notes pills ────────────────────────────────
+                      _TagNotesPillRow(
+                        selectedTag: _pendingTag,
+                        notes: _pendingNotes,
+                        onTagChanged: (t) => setState(() {
+                          _pendingTag = t;
+                          _touched = true;
+                        }),
+                        onNotesChanged: (n) => setState(() {
+                          _pendingNotes = n;
+                          _touched = true;
+                        }),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              // ── Next button (sticky footer) ──────────────────────────────
+              SafeArea(
+                top: false,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+                  child: SizedBox(
+                    width: double.infinity,
+                    child: V2PrimaryButton(
+                      label: 'Next →',
+                      onPressed: _canProceed ? _proceed : null,
                     ),
                   ),
                 ),
-
-                const SizedBox(height: 16),
-
-                // ── Description ───────────────────────────────────────────
-                V2Input(
-                  controller: _titleController,
-                  label: "What's this for?",
-                  keyboardType: TextInputType.text,
-                ),
-
-                const SizedBox(height: 8),
-
-                // ── Paid By row ───────────────────────────────────────────
-                _PickerRow(
-                  icon: Icons.person_rounded,
-                  label: 'Paid by',
-                  trailingText: paidBy.label,
-                  onTap: () => _pickPaidBy(contacts),
-                ),
-                const Divider(height: 1, color: AppColors.border),
-
-                // ── Split With row ────────────────────────────────────────
-                _PickerRow(
-                  icon: Icons.group_rounded,
-                  label: 'Split with',
-                  trailingText: splitNames,
-                  onTap: () => _pickSplitWith(contacts),
-                ),
-                const Divider(height: 1, color: AppColors.border),
-
-                const SizedBox(height: 16),
-
-                // ── Tag + Notes pills ─────────────────────────────────────
-                _TagNotesPillRow(
-                  selectedTag: _pendingTag,
-                  notes: _pendingNotes,
-                  onTagChanged: (t) => setState(() {
-                    _pendingTag = t;
-                    _touched = true;
-                  }),
-                  onNotesChanged: (n) => setState(() {
-                    _pendingNotes = n;
-                    _touched = true;
-                  }),
-                ),
-              ],
-            ),
-          ),
-          bottomNavigationBar: SafeArea(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-              child: V2PrimaryButton(
-                label: 'Next →',
-                onPressed: _canProceed ? _proceed : null,
               ),
-            ),
+            ],
           ),
         ),
       ),
