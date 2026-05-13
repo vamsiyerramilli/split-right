@@ -272,9 +272,6 @@ class _EditStep1ScreenState extends ConsumerState<_EditStep1Screen> {
             ? splitWith.first.label
             : '${splitWith.length} people';
 
-    final amountText = _amountController.text;
-    final hasAmount = amountText.isNotEmpty && amountText != '0';
-
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, _) async {
@@ -303,11 +300,14 @@ class _EditStep1ScreenState extends ConsumerState<_EditStep1Screen> {
               },
             ),
           ),
-          body: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(16, 24, 16, 32),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
+          body: Column(
+            children: [
+              Expanded(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.fromLTRB(16, 24, 16, 16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
                 // ── Amount area ───────────────────────────────────────────
                 GestureDetector(
                   behavior: HitTestBehavior.opaque,
@@ -327,28 +327,9 @@ class _EditStep1ScreenState extends ConsumerState<_EditStep1Screen> {
                           ),
                         ),
                         const SizedBox(width: 4),
-                        hasAmount
-                            ? Text(
-                                amountText,
-                                style: const TextStyle(
-                                  fontSize: 36,
-                                  fontWeight: FontWeight.bold,
-                                  color: AppColors.primary,
-                                ),
-                              )
-                            : Text(
-                                '0.00',
-                                style: TextStyle(
-                                  fontSize: 36,
-                                  fontWeight: FontWeight.bold,
-                                  color: AppColors.generalText
-                                      .withValues(alpha: 0.3),
-                                ),
-                              ),
                         SizedBox(
-                          width: 0,
-                          height: 0,
-                          child: TextFormField(
+                          width: 180,
+                          child: TextField(
                             controller: _amountController,
                             focusNode: _amountFocusNode,
                             keyboardType: const TextInputType.numberWithOptions(
@@ -357,8 +338,24 @@ class _EditStep1ScreenState extends ConsumerState<_EditStep1Screen> {
                               FilteringTextInputFormatter.allow(
                                   RegExp(r'^\d*\.?\d{0,2}')),
                             ],
-                            decoration:
-                                const InputDecoration(border: InputBorder.none),
+                            textAlign: TextAlign.left,
+                            style: const TextStyle(
+                              fontSize: 36,
+                              fontWeight: FontWeight.bold,
+                              color: AppColors.primary,
+                            ),
+                            decoration: InputDecoration(
+                              hintText: '0.00',
+                              hintStyle: TextStyle(
+                                fontSize: 36,
+                                fontWeight: FontWeight.bold,
+                                color: AppColors.generalText
+                                    .withValues(alpha: 0.3),
+                              ),
+                              border: InputBorder.none,
+                              isCollapsed: true,
+                              contentPadding: EdgeInsets.zero,
+                            ),
                           ),
                         ),
                       ],
@@ -408,15 +405,22 @@ class _EditStep1ScreenState extends ConsumerState<_EditStep1Screen> {
                 ),
               ],
             ),
-          ),
-          bottomNavigationBar: SafeArea(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-              child: V2PrimaryButton(
-                label: 'Next →',
-                onPressed: _canProceed ? () => _proceed(contacts) : null,
+                ),
               ),
-            ),
+              SafeArea(
+                top: false,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+                  child: SizedBox(
+                    width: double.infinity,
+                    child: V2PrimaryButton(
+                      label: 'Next →',
+                      onPressed: _canProceed ? () => _proceed(contacts) : null,
+                    ),
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
       ),
