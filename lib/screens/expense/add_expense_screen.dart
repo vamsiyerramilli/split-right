@@ -698,79 +698,15 @@ class _NotesPill extends StatelessWidget {
   final ValueChanged<String> onNotesChanged;
 
   Future<void> _open(BuildContext context) async {
-    final tmp = TextEditingController(text: notes);
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (ctx) => Padding(
-        padding: EdgeInsets.only(
-          bottom: MediaQuery.viewInsetsOf(ctx).bottom,
-        ),
-        child: Container(
-          decoration: const BoxDecoration(
-            color: AppColors.surfaceElevated,
-            borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-          ),
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Center(
-                child: Container(
-                  width: 36,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: AppColors.border,
-                    borderRadius: BorderRadius.circular(2),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 16),
-              const Text(
-                'Notes',
-                style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.generalText,
-                ),
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: tmp,
-                autofocus: true,
-                maxLines: 4,
-                style: const TextStyle(
-                    fontSize: 16, color: AppColors.generalText),
-                decoration: InputDecoration(
-                  hintText: 'Add a note…',
-                  filled: true,
-                  fillColor: AppColors.surfaceElevated,
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  focusedBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    borderSide: const BorderSide(
-                        color: AppColors.primary, width: 1.5),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 16),
-              V2PrimaryButton(
-                label: 'Done',
-                onPressed: () {
-                  onNotesChanged(tmp.text);
-                  Navigator.of(ctx).pop();
-                },
-              ),
-            ],
-          ),
-        ),
+      builder: (ctx) => _NotesSheet(
+        initialNotes: notes,
+        onNotesChanged: onNotesChanged,
       ),
     );
-    tmp.dispose();
   }
 
   @override
@@ -802,6 +738,102 @@ class _NotesPill extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
                 maxLines: 1,
               ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// ── Notes sheet ───────────────────────────────────────────────────────────────
+
+class _NotesSheet extends StatefulWidget {
+  const _NotesSheet(
+      {required this.initialNotes, required this.onNotesChanged});
+  final String initialNotes;
+  final ValueChanged<String> onNotesChanged;
+
+  @override
+  State<_NotesSheet> createState() => _NotesSheetState();
+}
+
+class _NotesSheetState extends State<_NotesSheet> {
+  late final TextEditingController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = TextEditingController(text: widget.initialNotes);
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding:
+          EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+      child: Container(
+        decoration: const BoxDecoration(
+          color: AppColors.surfaceElevated,
+          borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+        ),
+        padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Center(
+              child: Container(
+                width: 36,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: AppColors.border,
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+            ),
+            const SizedBox(height: 16),
+            const Text(
+              'Notes',
+              style: TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w600,
+                color: AppColors.generalText,
+              ),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _controller,
+              autofocus: true,
+              maxLines: 4,
+              style:
+                  const TextStyle(fontSize: 16, color: AppColors.generalText),
+              decoration: InputDecoration(
+                hintText: 'Add a note…',
+                filled: true,
+                fillColor: AppColors.surfaceElevated,
+                border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12)),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide:
+                      const BorderSide(color: AppColors.primary, width: 1.5),
+                ),
+              ),
+            ),
+            const SizedBox(height: 16),
+            V2PrimaryButton(
+              label: 'Done',
+              onPressed: () {
+                widget.onNotesChanged(_controller.text);
+                Navigator.of(context).pop();
+              },
             ),
           ],
         ),

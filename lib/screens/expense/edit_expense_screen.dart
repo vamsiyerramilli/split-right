@@ -17,7 +17,7 @@ import '../../providers/expense_provider.dart';
 import '../../providers/home_provider.dart';
 import '../../providers/ledger_provider.dart';
 import '../../providers/tags_provider.dart';
-// contacts_repository imported indirectly via picker sheets below
+import '../../repositories/contacts_repository.dart';
 
 final _currencyFmt2 = NumberFormat.currency(locale: 'en_IN', symbol: '₹');
 String _fmt2(double v) => _currencyFmt2.format(v);
@@ -238,12 +238,15 @@ class _EditStep1ScreenState extends ConsumerState<_EditStep1Screen> {
         initialSplitValues: _savedSplitValues,
       ),
     )).then((result) {
-      if (result != null && mounted) {
-        setState(() {
-          _savedSplitMode = result.splitMode;
-          _savedSplitValues = result.splitValues;
-        });
+      if (result == null || !mounted) return;
+      if (result.saved) {
+        context.pop(); // pop EditExpenseScreen after successful save
+        return;
       }
+      setState(() {
+        _savedSplitMode = result.splitMode;
+        _savedSplitValues = result.splitValues;
+      });
     });
   }
 
@@ -669,79 +672,15 @@ class _NotesPill extends StatelessWidget {
   final ValueChanged<String> onNotesChanged;
 
   Future<void> _open(BuildContext context) async {
-    final tmp = TextEditingController(text: notes);
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (ctx) => Padding(
-        padding: EdgeInsets.only(
-          bottom: MediaQuery.viewInsetsOf(ctx).bottom,
-        ),
-        child: Container(
-          decoration: const BoxDecoration(
-            color: AppColors.surfaceElevated,
-            borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-          ),
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Center(
-                child: Container(
-                  width: 36,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: AppColors.border,
-                    borderRadius: BorderRadius.circular(2),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 16),
-              const Text(
-                'Notes',
-                style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.generalText,
-                ),
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: tmp,
-                autofocus: true,
-                maxLines: 4,
-                style: const TextStyle(
-                    fontSize: 16, color: AppColors.generalText),
-                decoration: InputDecoration(
-                  hintText: 'Add a note…',
-                  filled: true,
-                  fillColor: AppColors.surfaceElevated,
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  focusedBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    borderSide: const BorderSide(
-                        color: AppColors.primary, width: 1.5),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 16),
-              V2PrimaryButton(
-                label: 'Done',
-                onPressed: () {
-                  onNotesChanged(tmp.text);
-                  Navigator.of(ctx).pop();
-                },
-              ),
-            ],
-          ),
-        ),
+      builder: (ctx) => _NotesSheet(
+        initialNotes: notes,
+        onNotesChanged: onNotesChanged,
       ),
     );
-    tmp.dispose();
   }
 
   @override
@@ -774,6 +713,102 @@ class _NotesPill extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
                 maxLines: 1,
               ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// ── Notes sheet ───────────────────────────────────────────────────────────────
+
+class _NotesSheet extends StatefulWidget {
+  const _NotesSheet(
+      {required this.initialNotes, required this.onNotesChanged});
+  final String initialNotes;
+  final ValueChanged<String> onNotesChanged;
+
+  @override
+  State<_NotesSheet> createState() => _NotesSheetState();
+}
+
+class _NotesSheetState extends State<_NotesSheet> {
+  late final TextEditingController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = TextEditingController(text: widget.initialNotes);
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding:
+          EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+      child: Container(
+        decoration: const BoxDecoration(
+          color: AppColors.surfaceElevated,
+          borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+        ),
+        padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Center(
+              child: Container(
+                width: 36,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: AppColors.border,
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+            ),
+            const SizedBox(height: 16),
+            const Text(
+              'Notes',
+              style: TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w600,
+                color: AppColors.generalText,
+              ),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _controller,
+              autofocus: true,
+              maxLines: 4,
+              style:
+                  const TextStyle(fontSize: 16, color: AppColors.generalText),
+              decoration: InputDecoration(
+                hintText: 'Add a note…',
+                filled: true,
+                fillColor: AppColors.surfaceElevated,
+                border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12)),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide:
+                      const BorderSide(color: AppColors.primary, width: 1.5),
+                ),
+              ),
+            ),
+            const SizedBox(height: 16),
+            V2PrimaryButton(
+              label: 'Done',
+              onPressed: () {
+                widget.onNotesChanged(_controller.text);
+                Navigator.of(context).pop();
+              },
             ),
           ],
         ),
@@ -936,9 +971,13 @@ class _TagPickerSheetState extends ConsumerState<_TagPickerSheet> {
 // ── Split result (passed back from Step 2) ────────────────────────────────────
 
 class _SplitResult {
-  const _SplitResult({required this.splitMode, required this.splitValues});
+  const _SplitResult(
+      {required this.splitMode,
+      required this.splitValues,
+      this.saved = false});
   final String splitMode;
   final List<String> splitValues;
+  final bool saved;
 }
 
 // ── Step 2: Edit split ────────────────────────────────────────────────────────
@@ -1159,7 +1198,9 @@ class _EditSplitScreenState extends ConsumerState<_EditSplitScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context)
             .showSnackBar(const SnackBar(content: Text('Expense updated!')));
-        context.pop();
+        Navigator.of(context).pop(
+          const _SplitResult(splitMode: '', splitValues: [], saved: true),
+        );
       }
     } catch (e) {
       if (mounted) {
@@ -1612,7 +1653,7 @@ class _StickyValidationBar extends StatelessWidget {
 
 // ── Single picker sheet ───────────────────────────────────────────────────────
 
-class _SinglePickerSheet extends StatelessWidget {
+class _SinglePickerSheet extends StatefulWidget {
   const _SinglePickerSheet({
     required this.title,
     required this.participants,
@@ -1622,6 +1663,65 @@ class _SinglePickerSheet extends StatelessWidget {
   final String title;
   final List<_Participant> participants;
   final _Participant? selected;
+
+  @override
+  State<_SinglePickerSheet> createState() => _SinglePickerSheetState();
+}
+
+class _SinglePickerSheetState extends State<_SinglePickerSheet> {
+  late List<_Participant> _participants;
+
+  @override
+  void initState() {
+    super.initState();
+    _participants = List.of(widget.participants);
+  }
+
+  Future<void> _addNewContact() async {
+    final nameController = TextEditingController();
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          title: const Text('New contact'),
+          content: TextField(
+            controller: nameController,
+            autofocus: true,
+            decoration: const InputDecoration(hintText: 'Name'),
+            onChanged: (_) => setDialogState(() {}),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(false),
+              child: const Text('Cancel'),
+            ),
+            TextButton(
+              onPressed: nameController.text.trim().isEmpty
+                  ? null
+                  : () => Navigator.of(ctx).pop(true),
+              child: const Text('Add'),
+            ),
+          ],
+        ),
+      ),
+    );
+    final name = nameController.text.trim();
+    nameController.dispose();
+    if (confirmed != true || !mounted) return;
+    if (name.isEmpty) return;
+    try {
+      final contact =
+          await ContactsRepository().addContact(displayName: name, phoneNumber: null);
+      final newP = _Participant(label: name, contactId: contact.id);
+      setState(() => _participants.add(newP));
+      if (mounted) Navigator.of(context).pop(newP);
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('Failed to add contact: $e')));
+      }
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -1649,7 +1749,7 @@ class _SinglePickerSheet extends StatelessWidget {
             ),
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-              child: Text(title,
+              child: Text(widget.title,
                   style: const TextStyle(
                       fontSize: 18, fontWeight: FontWeight.bold)),
             ),
@@ -1659,9 +1759,17 @@ class _SinglePickerSheet extends StatelessWidget {
               child: ListView(
                 controller: scrollController,
                 children: [
-                  ...participants.map((p) => ListTile(
+                  ListTile(
+                    leading: const Icon(Icons.person_add_rounded,
+                        color: AppColors.primary),
+                    title: const Text('Add new contact',
+                        style: TextStyle(color: AppColors.primary)),
+                    onTap: _addNewContact,
+                  ),
+                  const Divider(height: 1),
+                  ..._participants.map((p) => ListTile(
                         title: Text(p.label),
-                        trailing: selected == p
+                        trailing: widget.selected == p
                             ? const Icon(Icons.check_rounded,
                                 color: AppColors.primary)
                             : null,
@@ -1697,11 +1805,61 @@ class _MultiPickerSheet extends StatefulWidget {
 
 class _MultiPickerSheetState extends State<_MultiPickerSheet> {
   late List<_Participant> _selected;
+  late List<_Participant> _participants;
 
   @override
   void initState() {
     super.initState();
     _selected = List.of(widget.selected);
+    _participants = List.of(widget.participants);
+  }
+
+  Future<void> _addNewContact() async {
+    final nameController = TextEditingController();
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          title: const Text('New contact'),
+          content: TextField(
+            controller: nameController,
+            autofocus: true,
+            decoration: const InputDecoration(hintText: 'Name'),
+            onChanged: (_) => setDialogState(() {}),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(false),
+              child: const Text('Cancel'),
+            ),
+            TextButton(
+              onPressed: nameController.text.trim().isEmpty
+                  ? null
+                  : () => Navigator.of(ctx).pop(true),
+              child: const Text('Add'),
+            ),
+          ],
+        ),
+      ),
+    );
+    final name = nameController.text.trim();
+    nameController.dispose();
+    if (confirmed != true || !mounted) return;
+    if (name.isEmpty) return;
+    try {
+      final contact =
+          await ContactsRepository().addContact(displayName: name, phoneNumber: null);
+      final newP = _Participant(label: name, contactId: contact.id);
+      setState(() {
+        _participants.add(newP);
+        _selected.add(newP);
+      });
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('Failed to add contact: $e')));
+      }
+    }
   }
 
   @override
@@ -1754,7 +1912,15 @@ class _MultiPickerSheetState extends State<_MultiPickerSheet> {
               child: ListView(
                 controller: scrollController,
                 children: [
-                  ...widget.participants.map((p) {
+                  ListTile(
+                    leading: const Icon(Icons.person_add_rounded,
+                        color: AppColors.primary),
+                    title: const Text('Add new contact',
+                        style: TextStyle(color: AppColors.primary)),
+                    onTap: _addNewContact,
+                  ),
+                  const Divider(height: 1),
+                  ..._participants.map((p) {
                     final checked = _selected.contains(p);
                     return CheckboxListTile(
                       value: checked,
