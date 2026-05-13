@@ -46,14 +46,23 @@ class _AppShell extends ConsumerStatefulWidget {
 
 class _AppShellState extends ConsumerState<_AppShell> {
   static const _primary = Color(0xFF61428A);
+  bool _didInvalidate = false;
 
   @override
   void initState() {
     super.initState();
     _setupNotificationHandlers();
-    ref.invalidate(contactsProvider);
-    ref.invalidate(sharesWithContextProvider);
-    ref.invalidate(ledgerEntriesProvider);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!_didInvalidate) {
+      _didInvalidate = true;
+      ref.invalidate(contactsProvider);
+      ref.invalidate(sharesWithContextProvider);
+      ref.invalidate(ledgerEntriesProvider);
+    }
   }
 
   void _setupNotificationHandlers() {
