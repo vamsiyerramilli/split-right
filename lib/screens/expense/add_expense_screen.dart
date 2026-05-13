@@ -1128,20 +1128,36 @@ class _SplitScreenState extends ConsumerState<_SplitScreen> {
   List<Map<String, dynamic>> _buildShares() {
     final shares = <Map<String, dynamic>>[];
     final weightSum = _splitMode == 'shares' ? _sumOfInputs : 0.0;
+    final n = widget.participants.length;
+    double runningAmountSum = 0;
 
-    for (int i = 0; i < widget.participants.length; i++) {
+    for (int i = 0; i < n; i++) {
       final p = widget.participants[i];
+      final isLast = i == n - 1;
       double amount;
       double? sharePercentage;
 
       if (_splitMode == 'percentage') {
         sharePercentage = _val(i);
-        amount = widget.totalAmount * sharePercentage / 100;
+        if (isLast) {
+          amount = widget.totalAmount - runningAmountSum;
+        } else {
+          amount = double.parse(
+              (widget.totalAmount * sharePercentage / 100).toStringAsFixed(2));
+          runningAmountSum += amount;
+        }
       } else if (_splitMode == 'shares') {
         sharePercentage = _val(i);
-        amount = weightSum > 0
-            ? widget.totalAmount * sharePercentage / weightSum
-            : 0;
+        if (isLast) {
+          amount = widget.totalAmount - runningAmountSum;
+        } else {
+          amount = double.parse(
+              (weightSum > 0
+                      ? widget.totalAmount * sharePercentage / weightSum
+                      : 0)
+                  .toStringAsFixed(2));
+          runningAmountSum += amount;
+        }
       } else {
         amount = _val(i);
       }
