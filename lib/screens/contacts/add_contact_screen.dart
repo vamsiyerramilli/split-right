@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/theme/theme.dart';
+import '../../core/widgets/v2_buttons.dart';
+import '../../core/widgets/v2_input.dart';
 import '../../providers/contact_provider.dart';
 
 class AddContactScreen extends ConsumerStatefulWidget {
@@ -19,8 +21,8 @@ class _AddContactScreenState extends ConsumerState<AddContactScreen> {
 
   bool _loading = false;
   String? _error;
-
-  static const _primary = Color(0xFF61428A);
+  bool _nameTouched = false;
+  bool _phoneTouched = false;
 
   @override
   void dispose() {
@@ -29,18 +31,78 @@ class _AddContactScreenState extends ConsumerState<AddContactScreen> {
     super.dispose();
   }
 
-  Future<void> _submit() async {
-    // Run form validators first.
-    if (!(_formKey.currentState?.validate() ?? false)) return;
+  bool get _hasChanges => _nameTouched || _phoneTouched;
 
+  bool get _canSubmit => _nameController.text.trim().isNotEmpty;
+
+  Future<bool> _onWillPop() async {
+    if (!_hasChanges) return true;
+    final result = await showModalBottomSheet<bool>(
+      context: context,
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const SizedBox(height: 8),
+            Container(
+              width: 36,
+              height: 4,
+              decoration: BoxDecoration(
+                color: AppColors.border,
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
+            const SizedBox(height: 16),
+            const Text(
+              'Discard changes?',
+              style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              "Your edits won't be saved.",
+              style: TextStyle(
+                fontSize: 14,
+                color: AppColors.generalText.withValues(alpha: 0.6),
+              ),
+            ),
+            const SizedBox(height: 16),
+            ListTile(
+              title: const Text(
+                'Discard',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w500,
+                  color: AppColors.negative,
+                ),
+              ),
+              onTap: () => Navigator.of(ctx).pop(true),
+            ),
+            ListTile(
+              title: const Text(
+                'Keep editing',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w500,
+                  color: AppColors.generalText,
+                ),
+              ),
+              onTap: () => Navigator.of(ctx).pop(false),
+            ),
+            const SizedBox(height: 8),
+          ],
+        ),
+      ),
+    );
+    return result ?? false;
+  }
+
+  Future<void> _submit() async {
     final name = _nameController.text.trim();
     final phone = _phoneController.text.trim();
 
-    // At least one field must be filled.
-    if (name.isEmpty && phone.isEmpty) {
-      setState(() => _error = 'Please enter a name or phone number.');
-      return;
-    }
+    if (name.isEmpty) return;
 
     setState(() {
       _loading = true;
@@ -64,129 +126,81 @@ class _AddContactScreenState extends ConsumerState<AddContactScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Add contact'),
-      ),
-      body: SafeArea(
-        child: Form(
-          key: _formKey,
-          child: ListView(
-            padding:
-                const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
-            children: [
-              // Name field
-              _buildLabel('Name'),
-              const SizedBox(height: 8),
-              TextFormField(
-                controller: _nameController,
-                textCapitalization: TextCapitalization.words,
-                decoration: _inputDecoration(
-                  hint: 'What do you call them?',
-                ),
-                onChanged: (_) => setState(() => _error = null),
-              ),
-
-              const SizedBox(height: 24),
-
-              // Phone field
-              _buildLabel('Phone number'),
-              const SizedBox(height: 8),
-              TextFormField(
-                controller: _phoneController,
-                keyboardType: TextInputType.phone,
-                inputFormatters: [
-                  FilteringTextInputFormatter.allow(RegExp(r'[+\d]')),
-                ],
-                decoration: _inputDecoration(hint: '+91XXXXXXXXXX'),
-                onChanged: (_) => setState(() => _error = null),
-              ),
-
-              if (_error != null) ...[
-                const SizedBox(height: 12),
-                Text(
-                  _error!,
-                  style: TextStyle(
-                    color: Color(0xFFD45248),
-                    fontSize: 13,
+    return PopScope(
+      canPop: !_hasChanges,
+      onPopInvokedWithResult: (didPop, _) async {
+        if (!didPop && _hasChanges) {
+          final router = GoRouter.of(context);
+          final shouldPop = await _onWillPop();
+          if (shouldPop && mounted) router.pop();
+        }
+      },
+      child: Scaffold(
+        backgroundColor: AppColors.surface,
+        appBar: AppBar(
+          title: const Text('Add contact'),
+          centerTitle: false,
+        ),
+        body: SafeArea(
+          child: Form(
+            key: _formKey,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 24, 16, 16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  V2Input(
+                    controller: _nameController,
+                    label: 'Full name',
+                    hint: 'What do you call them?',
+                    onChanged: (_) => setState(() {
+                      _nameTouched = true;
+                      _error = null;
+                    }),
                   ),
-                ),
-              ],
 
-              const SizedBox(height: 32),
+                  const SizedBox(height: 16),
 
-              // Submit button
-              SizedBox(
-                width: double.infinity,
-                height: 52,
-                child: ElevatedButton(
-                  onPressed: _loading ? null : _submit,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: _primary,
-                    foregroundColor: Colors.white,
-                    disabledBackgroundColor:
-                        _primary.withValues(alpha: 0.4),
-                    disabledForegroundColor: Colors.white,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
+                  V2Input(
+                    controller: _phoneController,
+                    label: 'Phone number',
+                    hint: '+91XXXXXXXXXX',
+                    keyboardType: TextInputType.phone,
+                    onChanged: (_) => setState(() {
+                      _phoneTouched = true;
+                      _error = null;
+                    }),
+                  ),
+
+                  if (_error != null) ...[
+                    const SizedBox(height: 12),
+                    Text(
+                      _error!,
+                      style: const TextStyle(
+                        fontSize: 13,
+                        color: AppColors.negative,
+                      ),
                     ),
-                    elevation: 0,
+                  ],
+
+                  const Spacer(),
+
+                  SizedBox(
+                    width: double.infinity,
+                    child: _loading
+                        ? const Center(
+                            child: CircularProgressIndicator(
+                                color: AppColors.primary))
+                        : V2PrimaryButton(
+                            label: 'Add contact',
+                            onPressed: _canSubmit ? _submit : null,
+                          ),
                   ),
-                  child: _loading
-                      ? const SizedBox(
-                          height: 22,
-                          width: 22,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2.5,
-                            color: Colors.white,
-                          ),
-                        )
-                      : const Text(
-                          'Add contact',
-                          style: TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                ),
+                ],
               ),
-            ],
+            ),
           ),
         ),
-      ),
-    );
-  }
-
-  Widget _buildLabel(String text) {
-    return Text(
-      text,
-      style: const TextStyle(
-        fontSize: 14,
-        fontWeight: FontWeight.w600,
-        color: Color(0xFF1A1A1A),
-      ),
-    );
-  }
-
-  InputDecoration _inputDecoration({required String hint}) {
-    return InputDecoration(
-      hintText: hint,
-      hintStyle: const TextStyle(color: Color(0x661A1A1A)),
-      filled: true,
-      fillColor: Colors.white,
-      contentPadding:
-          const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-      border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: Color(0xFFE0D8D0)),
-      ),
-      enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: Color(0xFFE0D8D0)),
-      ),
-      focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: Color(0xFF61428A), width: 1.5),
       ),
     );
   }
