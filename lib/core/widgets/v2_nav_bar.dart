@@ -39,7 +39,7 @@ class V2NavBar extends StatelessWidget {
         NavigationBar(
           backgroundColor: Colors.transparent,
           indicatorColor:
-              isDark ? AppColors.darkHighlights : AppColors.highlights,
+              isDark ? AppColors.darkHighlights : context.appHighlights,
           selectedIndex: currentIndex,
           onDestinationSelected: (i) {
             HapticFeedback.selectionClick();

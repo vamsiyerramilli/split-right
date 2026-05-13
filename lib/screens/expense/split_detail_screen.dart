@@ -437,7 +437,7 @@ class _SplitPill extends StatelessWidget {
           duration: const Duration(milliseconds: 180),
           height: 44,
           decoration: BoxDecoration(
-            color: active ? AppColors.primary : AppColors.highlights,
+            color: active ? AppColors.primary : context.appHighlights,
             borderRadius: BorderRadius.circular(22),
           ),
           child: Center(
@@ -539,16 +539,16 @@ class _PersonRow extends StatelessWidget {
                     fillColor: AppColors.surfaceElevated,
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(8),
-                      borderSide: const BorderSide(color: AppColors.border),
+                      borderSide: BorderSide(color: context.appBorder),
                     ),
                     enabledBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(8),
-                      borderSide: const BorderSide(color: AppColors.border),
+                      borderSide: BorderSide(color: context.appBorder),
                     ),
                     focusedBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(8),
                       borderSide:
-                          const BorderSide(color: AppColors.primary, width: 2),
+                          BorderSide(color: AppColors.primary, width: 2),
                     ),
                     contentPadding: const EdgeInsets.symmetric(
                         horizontal: 8, vertical: 8),
@@ -626,7 +626,7 @@ class _StickyBar extends StatelessWidget {
           ? 'Over by ${(-unassigned).toStringAsFixed(1)}%'
           : 'Over by ${_sdFmt(-unassigned)}';
     } else {
-      barColor = AppColors.highlights;
+      barColor = context.appHighlights;
       textColor = context.appTextColor;
       barIcon = Icons.info_rounded;
       if (splitMode == 'shares') {

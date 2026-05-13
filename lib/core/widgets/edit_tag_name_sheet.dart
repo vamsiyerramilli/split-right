@@ -42,9 +42,9 @@ class _EditTagNameSheetState extends State<EditTagNameSheet> {
               decoration: InputDecoration(
                 labelText: 'Tag name',
                 filled: true,
-                fillColor: AppColors.highlights,
+                fillColor: context.appHighlights,
                 border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
-                focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: AppColors.primary)),
+                focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: AppColors.primary)),
               ),
             ),
             const SizedBox(height: 24),
@@ -67,7 +67,7 @@ Future<String?> showEditTagNameSheet(BuildContext context, String currentName) {
   return showModalBottomSheet<String>(
     context: context,
     isScrollControlled: true,
-    backgroundColor: AppColors.highlights,
+    backgroundColor: context.appHighlights,
     shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(28))),
     builder: (_) => EditTagNameSheet(currentName: currentName),
   );

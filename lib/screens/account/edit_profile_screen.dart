@@ -64,7 +64,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
               width: 36,
               height: 4,
               decoration: BoxDecoration(
-                color: AppColors.border,
+                color: context.appBorder,
                 borderRadius: BorderRadius.circular(2),
               ),
             ),
@@ -163,11 +163,11 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                   Container(
                     width: double.infinity,
                     constraints: const BoxConstraints(minHeight: 120),
-                    decoration: const BoxDecoration(
+                    decoration: BoxDecoration(
                       gradient: LinearGradient(
                         begin: Alignment.topLeft,
                         end: Alignment.bottomRight,
-                        colors: [AppColors.highlights, AppColors.primary],
+                        colors: [context.appHighlights, AppColors.primary],
                       ),
                     ),
                     child: Padding(

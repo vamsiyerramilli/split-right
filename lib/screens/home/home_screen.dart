@@ -711,7 +711,7 @@ class _DashedPlaceholderTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return CustomPaint(
-      painter: _DashedBorderPainter(),
+      painter: _DashedBorderPainter(borderColor: context.appBorder),
       child: SizedBox(
         height: 64,
         child: Center(
@@ -729,12 +729,15 @@ class _DashedPlaceholderTile extends StatelessWidget {
 }
 
 class _DashedBorderPainter extends CustomPainter {
+  const _DashedBorderPainter({required this.borderColor});
+  final Color borderColor;
+
   @override
   void paint(Canvas canvas, Size size) {
     const double dashWidth = 6;
     const double dashGap = 4;
     final paint = Paint()
-      ..color = AppColors.border
+      ..color = borderColor
       ..strokeWidth = 1
       ..style = PaintingStyle.stroke;
     final radius = const Radius.circular(12);

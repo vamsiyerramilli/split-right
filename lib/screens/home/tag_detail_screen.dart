@@ -393,7 +393,7 @@ class _SimplifiedSettlementCardState
       decoration: BoxDecoration(
         color: AppColors.surfaceElevated,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: context.appBorder),
       ),
       child: Padding(
         padding: const EdgeInsets.all(16),
@@ -640,10 +640,10 @@ class _ExpenseRow extends StatelessWidget {
           width: 44,
           height: 44,
           decoration: BoxDecoration(
-            color: AppColors.highlights,
+            color: context.appHighlights,
             borderRadius: BorderRadius.circular(12),
             border: Border.all(
-              color: AppColors.border.withValues(alpha: 0.5),
+              color: context.appBorder.withValues(alpha: 0.5),
               width: 1,
             ),
           ),

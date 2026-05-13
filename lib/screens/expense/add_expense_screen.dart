@@ -404,16 +404,16 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
                           border: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(12),
                             borderSide:
-                                const BorderSide(color: AppColors.border),
+                                BorderSide(color: context.appBorder),
                           ),
                           enabledBorder: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(12),
                             borderSide:
-                                const BorderSide(color: AppColors.border),
+                                BorderSide(color: context.appBorder),
                           ),
                           focusedBorder: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(12),
-                            borderSide: const BorderSide(
+                            borderSide: BorderSide(
                                 color: AppColors.primary, width: 1.5),
                           ),
                         ),
@@ -428,7 +428,7 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
                         trailingText: paidBy.label,
                         onTap: () => _pickPaidBy(contacts),
                       ),
-                      const Divider(height: 1, color: AppColors.border),
+                      Divider(height: 1, color: context.appBorder),
 
                       // ── Split With row ───────────────────────────────────
                       _PickerRow(
@@ -437,7 +437,7 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
                         trailingText: splitNames,
                         onTap: () => _pickSplitWith(contacts),
                       ),
-                      const Divider(height: 1, color: AppColors.border),
+                      Divider(height: 1, color: context.appBorder),
 
                       const SizedBox(height: 16),
 
@@ -486,7 +486,7 @@ class _DiscardSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         color: AppColors.surfaceElevated,
         borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
       ),
@@ -501,7 +501,7 @@ class _DiscardSheet extends StatelessWidget {
               width: 36,
               height: 4,
               decoration: BoxDecoration(
-                color: AppColors.border,
+                color: context.appBorder,
                 borderRadius: BorderRadius.circular(2),
               ),
             ),
@@ -664,7 +664,7 @@ class _TagPill extends ConsumerWidget {
         decoration: BoxDecoration(
           border: Border.all(color: AppColors.primary),
           borderRadius: BorderRadius.circular(22),
-          color: hasTag ? AppColors.highlights : Colors.transparent,
+          color: hasTag ? context.appHighlights : Colors.transparent,
         ),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.start,
@@ -718,7 +718,7 @@ class _NotesPill extends StatelessWidget {
         decoration: BoxDecoration(
           border: Border.all(color: AppColors.primary),
           borderRadius: BorderRadius.circular(22),
-          color: hasNotes ? AppColors.highlights : Colors.transparent,
+          color: hasNotes ? context.appHighlights : Colors.transparent,
         ),
         padding: const EdgeInsets.symmetric(horizontal: 12),
         child: Row(
@@ -778,7 +778,7 @@ class _NotesSheetState extends State<_NotesSheet> {
       padding:
           EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
       child: Container(
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           color: AppColors.surfaceElevated,
           borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
         ),
@@ -792,7 +792,7 @@ class _NotesSheetState extends State<_NotesSheet> {
                 width: 36,
                 height: 4,
                 decoration: BoxDecoration(
-                  color: AppColors.border,
+                  color: context.appBorder,
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
@@ -822,7 +822,7 @@ class _NotesSheetState extends State<_NotesSheet> {
                 focusedBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
                   borderSide:
-                      const BorderSide(color: AppColors.primary, width: 1.5),
+                      BorderSide(color: AppColors.primary, width: 1.5),
                 ),
               ),
             ),
@@ -879,7 +879,7 @@ class _TagPickerSheetState extends ConsumerState<_TagPickerSheet> {
             .any((t) => t.name.toLowerCase() == query.toLowerCase());
 
     return Container(
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         color: AppColors.surfaceElevated,
         borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
       ),
@@ -897,7 +897,7 @@ class _TagPickerSheetState extends ConsumerState<_TagPickerSheet> {
               width: 36,
               height: 4,
               decoration: BoxDecoration(
-                color: AppColors.border,
+                color: context.appBorder,
                 borderRadius: BorderRadius.circular(2),
               ),
             ),
@@ -1390,7 +1390,7 @@ class _SplitPill extends StatelessWidget {
           duration: const Duration(milliseconds: 180),
           height: 44,
           decoration: BoxDecoration(
-            color: active ? AppColors.primary : AppColors.highlights,
+            color: active ? AppColors.primary : context.appHighlights,
             borderRadius: BorderRadius.circular(22),
           ),
           child: Center(
@@ -1493,16 +1493,16 @@ class _PersonRow extends StatelessWidget {
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(8),
                       borderSide:
-                          const BorderSide(color: AppColors.border),
+                          BorderSide(color: context.appBorder),
                     ),
                     enabledBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(8),
                       borderSide:
-                          const BorderSide(color: AppColors.border),
+                          BorderSide(color: context.appBorder),
                     ),
                     focusedBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(8),
-                      borderSide: const BorderSide(
+                      borderSide: BorderSide(
                           color: AppColors.primary, width: 2),
                     ),
                     contentPadding: const EdgeInsets.symmetric(
@@ -1589,7 +1589,7 @@ class _StickyValidationBar extends StatelessWidget {
         barText = 'Over by ${_fmt(-unassigned)}';
       }
     } else {
-      barColor = AppColors.highlights;
+      barColor = context.appHighlights;
       textColor = context.appTextColor;
       barIcon = Icons.info_rounded;
       if (splitMode == 'shares') {
@@ -1679,7 +1679,7 @@ class _SinglePickerSheetState extends State<_SinglePickerSheet> {
           content: TextField(
             controller: nameController,
             autofocus: true,
-            decoration: const InputDecoration(hintText: 'Name'),
+            decoration: InputDecoration(hintText: 'Name'),
             onChanged: (_) => setDialogState(() {}),
           ),
           actions: [
@@ -1723,7 +1723,7 @@ class _SinglePickerSheetState extends State<_SinglePickerSheet> {
       initialChildSize: 0.5,
       maxChildSize: 0.9,
       builder: (ctx, scrollController) => Container(
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           color: AppColors.surfaceElevated,
           borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
         ),
@@ -1735,7 +1735,7 @@ class _SinglePickerSheetState extends State<_SinglePickerSheet> {
                 width: 36,
                 height: 4,
                 decoration: BoxDecoration(
-                  color: AppColors.border,
+                  color: context.appBorder,
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
@@ -1747,7 +1747,7 @@ class _SinglePickerSheetState extends State<_SinglePickerSheet> {
                       fontSize: 18, fontWeight: FontWeight.bold)),
             ),
             const SizedBox(height: 8),
-            const Divider(height: 1),
+            Divider(height: 1),
             Expanded(
               child: ListView(
                 controller: scrollController,
@@ -1759,7 +1759,7 @@ class _SinglePickerSheetState extends State<_SinglePickerSheet> {
                         style: TextStyle(color: AppColors.primary)),
                     onTap: _addNewContact,
                   ),
-                  const Divider(height: 1),
+                  Divider(height: 1),
                   ..._participants.map((p) => ListTile(
                         title: Text(p.label),
                         trailing: widget.selected == p
@@ -1817,7 +1817,7 @@ class _MultiPickerSheetState extends State<_MultiPickerSheet> {
           content: TextField(
             controller: nameController,
             autofocus: true,
-            decoration: const InputDecoration(hintText: 'Name'),
+            decoration: InputDecoration(hintText: 'Name'),
             onChanged: (_) => setDialogState(() {}),
           ),
           actions: [
@@ -1863,7 +1863,7 @@ class _MultiPickerSheetState extends State<_MultiPickerSheet> {
       initialChildSize: 0.6,
       maxChildSize: 0.9,
       builder: (ctx, scrollController) => Container(
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           color: AppColors.surfaceElevated,
           borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
         ),
@@ -1875,7 +1875,7 @@ class _MultiPickerSheetState extends State<_MultiPickerSheet> {
                 width: 36,
                 height: 4,
                 decoration: BoxDecoration(
-                  color: AppColors.border,
+                  color: context.appBorder,
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
@@ -1901,7 +1901,7 @@ class _MultiPickerSheetState extends State<_MultiPickerSheet> {
               ),
             ),
             const SizedBox(height: 8),
-            const Divider(height: 1),
+            Divider(height: 1),
             Expanded(
               child: ListView(
                 controller: scrollController,
@@ -1913,7 +1913,7 @@ class _MultiPickerSheetState extends State<_MultiPickerSheet> {
                         style: TextStyle(color: AppColors.primary)),
                     onTap: _addNewContact,
                   ),
-                  const Divider(height: 1),
+                  Divider(height: 1),
                   ..._participants.map((p) {
                     final checked = _selected.contains(p);
                     return CheckboxListTile(

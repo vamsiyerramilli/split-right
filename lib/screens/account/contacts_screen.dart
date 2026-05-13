@@ -142,7 +142,7 @@ class _ContactsScreenState extends ConsumerState<ContactsScreen> {
               physics: const AlwaysScrollableScrollPhysics(),
               itemCount: sorted.length,
               separatorBuilder: (context, index) =>
-                  const Divider(height: 1, indent: 68),
+                  Divider(height: 1, indent: 68),
               itemBuilder: (context, index) {
                 final contact = sorted[index];
                 return _ContactTile(
@@ -201,7 +201,7 @@ class _ContactTile extends StatelessWidget {
               )
             : null,
         trailing: Icon(Icons.chevron_right_rounded,
-            color: AppColors.border),
+            color: context.appBorder),
       );
   }
 }

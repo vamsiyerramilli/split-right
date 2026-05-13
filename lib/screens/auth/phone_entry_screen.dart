@@ -90,21 +90,21 @@ class _PhoneEntryScreenState extends ConsumerState<PhoneEntryScreen> {
               Container(
                 height: 52,
                 decoration: BoxDecoration(
-                  color: AppColors.highlights,
+                  color: context.appHighlights,
                   borderRadius: BorderRadius.circular(12),
                   border: Border.all(
                     color: _error != null
                         ? AppColors.negative
-                        : AppColors.border,
+                        : context.appBorder,
                   ),
                 ),
                 child: Row(
                   children: [
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 16),
-                      decoration: const BoxDecoration(
+                      decoration: BoxDecoration(
                         border: Border(
-                          right: BorderSide(color: AppColors.border),
+                          right: BorderSide(color: context.appBorder),
                         ),
                       ),
                       child: Text(
@@ -131,7 +131,7 @@ class _PhoneEntryScreenState extends ConsumerState<PhoneEntryScreen> {
                             fontSize: 18,
                             color: context.appTextColor,
                           ),
-                          decoration: const InputDecoration(
+                          decoration: InputDecoration(
                             hintText: '10-digit number',
                             hintStyle: TextStyle(
                               color: Color(0x66383E40),

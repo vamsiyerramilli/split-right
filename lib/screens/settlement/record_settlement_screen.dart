@@ -92,7 +92,7 @@ class _RecordSettlementScreenState
               width: 36,
               height: 4,
               decoration: BoxDecoration(
-                color: AppColors.border,
+                color: context.appBorder,
                 borderRadius: BorderRadius.circular(2),
               ),
             ),
@@ -343,7 +343,7 @@ class _RecordSettlementScreenState
                                     fontWeight: FontWeight.bold,
                                     color: AppColors.primary,
                                   ),
-                                  decoration: const InputDecoration(
+                                  decoration: InputDecoration(
                                     border: InputBorder.none,
                                     contentPadding: EdgeInsets.zero,
                                     isDense: true,

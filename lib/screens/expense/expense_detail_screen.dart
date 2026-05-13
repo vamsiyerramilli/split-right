@@ -73,7 +73,7 @@ class ExpenseDetailScreen extends ConsumerWidget {
             context: context,
             backgroundColor: Colors.transparent,
             builder: (ctx) => Container(
-              decoration: const BoxDecoration(
+              decoration: BoxDecoration(
                 color: AppColors.surfaceElevated,
                 borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
               ),
@@ -87,7 +87,7 @@ class ExpenseDetailScreen extends ConsumerWidget {
                       width: 36,
                       height: 4,
                       decoration: BoxDecoration(
-                        color: AppColors.border,
+                        color: context.appBorder,
                         borderRadius: BorderRadius.circular(2),
                       ),
                     ),
@@ -215,11 +215,11 @@ class ExpenseDetailScreen extends ConsumerWidget {
                 // ── Hero header ─────────────────────────────────────────────
                 Container(
                   width: double.infinity,
-                  decoration: const BoxDecoration(
+                  decoration: BoxDecoration(
                     gradient: LinearGradient(
                       begin: Alignment.topLeft,
                       end: Alignment.bottomRight,
-                      colors: [AppColors.highlights, AppColors.primary],
+                      colors: [context.appHighlights, AppColors.primary],
                     ),
                   ),
                   padding: const EdgeInsets.fromLTRB(20, 24, 20, 28),
@@ -293,12 +293,12 @@ class ExpenseDetailScreen extends ConsumerWidget {
                               horizontal: 14, vertical: 12),
                           decoration: BoxDecoration(
                             color: isMe
-                                ? AppColors.highlights
+                                ? context.appHighlights
                                 : AppColors.surfaceElevated,
                             border: Border.all(
                               color: isMe
                                   ? AppColors.primary.withValues(alpha: 0.4)
-                                  : AppColors.border,
+                                  : context.appBorder,
                             ),
                             borderRadius: BorderRadius.circular(12),
                           ),
@@ -381,7 +381,7 @@ class ExpenseDetailScreen extends ConsumerWidget {
                           padding: const EdgeInsets.all(14),
                           decoration: BoxDecoration(
                             color: AppColors.surfaceElevated,
-                            border: Border.all(color: AppColors.border),
+                            border: Border.all(color: context.appBorder),
                             borderRadius: BorderRadius.circular(12),
                           ),
                           child: Text(

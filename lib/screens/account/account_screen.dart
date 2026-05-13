@@ -29,32 +29,32 @@ class AccountScreen extends ConsumerWidget {
 
           // ── Settings rows ─────────────────────────────────────────────────
           ListTile(
-            leading: const Icon(Icons.person_outline_rounded),
-            title: const Text('Edit profile'),
-            trailing: const Icon(Icons.chevron_right_rounded),
+            leading: Icon(Icons.person_outline_rounded),
+            title: Text('Edit profile'),
+            trailing: Icon(Icons.chevron_right_rounded),
             onTap: () => context.push('/account/edit-profile'),
           ),
-          const Divider(height: 1, indent: 56),
+          Divider(height: 1, indent: 56),
 
           ListTile(
-            leading: const Icon(Icons.people_outline_rounded),
-            title: const Text('Contacts'),
-            trailing: const Icon(Icons.chevron_right_rounded),
+            leading: Icon(Icons.people_outline_rounded),
+            title: Text('Contacts'),
+            trailing: Icon(Icons.chevron_right_rounded),
             onTap: () => context.push('/account/contacts'),
           ),
-          const Divider(height: 1, indent: 56),
+          Divider(height: 1, indent: 56),
 
           ListTile(
-            leading: const Icon(Icons.notifications_outlined),
-            title: const Text('Notification preferences'),
-            trailing: const Icon(Icons.chevron_right_rounded),
+            leading: Icon(Icons.notifications_outlined),
+            title: Text('Notification preferences'),
+            trailing: Icon(Icons.chevron_right_rounded),
             onTap: () => context.push('/account/notifications'),
           ),
-          const Divider(height: 1, indent: 56),
+          Divider(height: 1, indent: 56),
 
           ListTile(
-            leading: const Icon(Icons.dark_mode_rounded),
-            title: const Text('Dark mode'),
+            leading: Icon(Icons.dark_mode_rounded),
+            title: Text('Dark mode'),
             trailing: Switch(
               value: isDark,
               onChanged: (_) => ref.read(themeModeProvider.notifier).toggle(),
@@ -62,13 +62,13 @@ class AccountScreen extends ConsumerWidget {
             ),
           ),
 
-          const Divider(height: 16, thickness: 1),
+          Divider(height: 16, thickness: 1),
 
           // ── Sign out ──────────────────────────────────────────────────────
           ListTile(
-            leading: const Icon(Icons.logout_rounded,
+            leading: Icon(Icons.logout_rounded,
                 color: AppColors.negative),
-            title: const Text('Sign out',
+            title: Text('Sign out',
                 style: TextStyle(color: AppColors.negative)),
             iconColor: AppColors.negative,
             textColor: AppColors.negative,
@@ -76,15 +76,15 @@ class AccountScreen extends ConsumerWidget {
               final confirm = await showDialog<bool>(
                 context: context,
                 builder: (ctx) => AlertDialog(
-                  title: const Text('Sign out?'),
+                  title: Text('Sign out?'),
                   actions: [
                     TextButton(
                       onPressed: () => Navigator.of(ctx).pop(false),
-                      child: const Text('Cancel'),
+                      child: Text('Cancel'),
                     ),
                     TextButton(
                       onPressed: () => Navigator.of(ctx).pop(true),
-                      child: const Text('Sign out',
+                      child: Text('Sign out',
                           style: TextStyle(color: AppColors.negative)),
                     ),
                   ],
@@ -113,11 +113,11 @@ class _Hero extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       width: double.infinity,
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [AppColors.highlights, AppColors.primary],
+          colors: [context.appHighlights, AppColors.primary],
         ),
       ),
       child: SafeArea(
@@ -129,7 +129,7 @@ class _Hero extends StatelessWidget {
             top: 4,
             right: 8,
             child: IconButton(
-              icon: const Icon(Icons.edit_rounded, color: Colors.white),
+              icon: Icon(Icons.edit_rounded, color: Colors.white),
               onPressed: () => GoRouter.of(context).push('/account/edit-profile'),
             ),
           ),
@@ -147,7 +147,7 @@ class _Hero extends StatelessWidget {
                 const SizedBox(height: 8),
                 Text(
                   userName.isNotEmpty ? userName : 'Your account',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 20,
                     fontWeight: FontWeight.w600,
                     color: Colors.white,

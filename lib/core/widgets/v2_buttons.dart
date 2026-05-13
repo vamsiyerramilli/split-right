@@ -152,7 +152,7 @@ class V2GlassButton extends StatelessWidget {
       backgroundColor: Colors.transparent,
       foregroundColor: AppColors.primary,
       borderRadius: 14,
-      side: const BorderSide(color: AppColors.primary, width: 1),
+      side: BorderSide(color: AppColors.primary, width: 1),
       child: Center(child: _buttonLabel(label, AppColors.primary)),
     );
   }
@@ -177,7 +177,7 @@ class V2SecondaryButton extends StatelessWidget {
       onPressed: onPressed,
       minHeight: 52,
       minWidth: minWidth,
-      backgroundColor: AppColors.highlights,
+      backgroundColor: context.appHighlights,
       foregroundColor: AppColors.primary,
       borderRadius: 14,
       child: Center(child: _buttonLabel(label, AppColors.primary)),

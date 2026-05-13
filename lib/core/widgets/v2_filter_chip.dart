@@ -26,7 +26,7 @@ class V2FilterChip extends StatelessWidget {
       selected: selected,
       onSelected: onSelected,
       selectedColor: AppColors.primary,
-      backgroundColor: AppColors.highlights,
+      backgroundColor: context.appHighlights,
       checkmarkColor: AppColors.textOnDark,
       showCheckmark: false,
       labelPadding: const EdgeInsets.symmetric(horizontal: 2),

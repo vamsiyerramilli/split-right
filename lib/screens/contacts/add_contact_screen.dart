@@ -48,7 +48,7 @@ class _AddContactScreenState extends ConsumerState<AddContactScreen> {
               width: 36,
               height: 4,
               decoration: BoxDecoration(
-                color: AppColors.border,
+                color: context.appBorder,
                 borderRadius: BorderRadius.circular(2),
               ),
             ),

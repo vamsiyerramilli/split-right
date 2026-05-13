@@ -90,7 +90,7 @@ class _NotificationPrefsScreenState extends State<NotificationPrefsScreen> {
             activeThumbColor: AppColors.primary,
           ),
 
-          const Divider(height: 1, color: AppColors.border),
+          Divider(height: 1, color: context.appBorder),
 
           // ── Individual rows ───────────────────────────────────────────────
           IgnorePointer(
@@ -109,7 +109,7 @@ class _NotificationPrefsScreenState extends State<NotificationPrefsScreen> {
                         _keyExpenseAdded, v, (b) => _expenseAdded = b),
                     activeThumbColor: AppColors.primary,
                   ),
-                  const Divider(height: 1, indent: 72),
+                  Divider(height: 1, indent: 72),
                   SwitchListTile(
                     title: Text('Settlement recorded'),
                     subtitle: Text(
@@ -119,7 +119,7 @@ class _NotificationPrefsScreenState extends State<NotificationPrefsScreen> {
                         _keySettlement, v, (b) => _settlement = b),
                     activeThumbColor: AppColors.primary,
                   ),
-                  const Divider(height: 1, indent: 72),
+                  Divider(height: 1, indent: 72),
                   SwitchListTile(
                     title: Text('Contact joined'),
                     subtitle: Text(
@@ -129,7 +129,7 @@ class _NotificationPrefsScreenState extends State<NotificationPrefsScreen> {
                         _keyContactJoined, v, (b) => _contactJoined = b),
                     activeThumbColor: AppColors.primary,
                   ),
-                  const Divider(height: 1, indent: 72),
+                  Divider(height: 1, indent: 72),
                   SwitchListTile(
                     title: Text('Overdue reminders'),
                     subtitle: Text(
