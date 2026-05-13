@@ -3,6 +3,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/theme/theme.dart';
+import '../../core/widgets/v2_buttons.dart';
 import '../../providers/auth_provider.dart';
 
 class PhoneEntryScreen extends ConsumerStatefulWidget {
@@ -17,8 +19,6 @@ class _PhoneEntryScreenState extends ConsumerState<PhoneEntryScreen> {
   final _focusNode = FocusNode();
   bool _loading = false;
   String? _error;
-
-  static const _primary = Color(0xFF61428A);
 
   @override
   void dispose() {
@@ -62,81 +62,84 @@ class _PhoneEntryScreenState extends ConsumerState<PhoneEntryScreen> {
     final isValid = _controller.text.trim().length == 10;
 
     return Scaffold(
-      backgroundColor: const Color(0xFFFEFBF0),
+      backgroundColor: AppColors.surface,
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 40),
           child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
+              const SizedBox(height: 24),
+              const Text(
+                'Enter your phone number',
+                style: TextStyle(
+                  fontSize: 18,
+                  color: AppColors.generalText,
+                ),
+                textAlign: TextAlign.center,
+              ),
               const SizedBox(height: 32),
-              Text(
-                'SplitRight',
-                style: theme.textTheme.headlineMedium?.copyWith(
-                  fontWeight: FontWeight.bold,
-                  color: _primary,
-                ),
-              ),
-              const SizedBox(height: 12),
-              Text(
-                'Enter your mobile number to get started.',
-                style: theme.textTheme.bodyLarge?.copyWith(
-                  color: const Color(0x991A1A1A),
-                ),
-              ),
-              const SizedBox(height: 40),
-              // Phone field with inline +91 prefix
+              // Phone input row: country code prefix + number field
               Container(
+                height: 52,
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: AppColors.highlights,
                   borderRadius: BorderRadius.circular(12),
                   border: Border.all(
                     color: _error != null
-                        ? Color(0xFFD45248)
-                        : const Color(0xFFE0D8D0),
+                        ? AppColors.negative
+                        : AppColors.border,
                   ),
                 ),
                 child: Row(
                   children: [
                     Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 16, vertical: 18),
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
                       decoration: const BoxDecoration(
                         border: Border(
-                          right: BorderSide(color: Color(0xFFE0D8D0)),
+                          right: BorderSide(color: AppColors.border),
                         ),
                       ),
-                      child: Text(
+                      child: const Text(
                         '+91',
-                        style: theme.textTheme.bodyLarge?.copyWith(
+                        style: TextStyle(
+                          fontSize: 18,
                           fontWeight: FontWeight.w600,
-                          color: const Color(0xFF1A1A1A),
+                          color: AppColors.generalText,
                         ),
                       ),
                     ),
                     Expanded(
-                      child: TextField(
-                        controller: _controller,
-                        focusNode: _focusNode,
-                        keyboardType: TextInputType.number,
-                        inputFormatters: [
-                          FilteringTextInputFormatter.digitsOnly,
-                          LengthLimitingTextInputFormatter(10),
-                        ],
-                        style: theme.textTheme.bodyLarge?.copyWith(
-                          color: const Color(0xFF1A1A1A),
+                      child: Focus(
+                        onFocusChange: (_) => setState(() {}),
+                        child: TextField(
+                          controller: _controller,
+                          focusNode: _focusNode,
+                          keyboardType: TextInputType.number,
+                          inputFormatters: [
+                            FilteringTextInputFormatter.digitsOnly,
+                            LengthLimitingTextInputFormatter(10),
+                          ],
+                          style: const TextStyle(
+                            fontSize: 18,
+                            color: AppColors.generalText,
+                          ),
+                          decoration: const InputDecoration(
+                            hintText: '10-digit number',
+                            hintStyle: TextStyle(
+                              color: Color(0x66383E40),
+                            ),
+                            border: InputBorder.none,
+                            contentPadding: EdgeInsets.symmetric(
+                              horizontal: 16,
+                              vertical: 14,
+                            ),
+                          ),
+                          onChanged: (_) => setState(() => _error = null),
+                          onSubmitted: (_) {
+                            if (isValid && !_loading) _sendOtp();
+                          },
                         ),
-                        decoration: const InputDecoration(
-                          hintText: '10-digit number',
-                          hintStyle: TextStyle(color: Color(0x661A1A1A)),
-                          border: InputBorder.none,
-                          contentPadding: EdgeInsets.symmetric(
-                              horizontal: 16, vertical: 18),
-                        ),
-                        onChanged: (_) => setState(() => _error = null),
-                        onSubmitted: (_) {
-                          if (isValid && !_loading) _sendOtp();
-                        },
                       ),
                     ),
                   ],
@@ -147,44 +150,32 @@ class _PhoneEntryScreenState extends ConsumerState<PhoneEntryScreen> {
                 Text(
                   _error!,
                   style: theme.textTheme.bodySmall?.copyWith(
-                    color: Color(0xFFD45248),
+                    color: AppColors.negative,
+                  ),
+                ),
+              ],
+              const Spacer(),
+              SizedBox(
+                width: double.infinity,
+                child: V2PrimaryButton(
+                  label: _loading ? '' : 'Send code',
+                  onPressed: (isValid && !_loading) ? _sendOtp : null,
+                ),
+              ),
+              if (_loading) ...[
+                const SizedBox(height: 16),
+                const Center(
+                  child: SizedBox(
+                    height: 22,
+                    width: 22,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2.5,
+                      color: AppColors.primary,
+                    ),
                   ),
                 ),
               ],
               const SizedBox(height: 32),
-              SizedBox(
-                width: double.infinity,
-                height: 52,
-                child: ElevatedButton(
-                  onPressed: (isValid && !_loading) ? _sendOtp : null,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: _primary,
-                    foregroundColor: Colors.white,
-                    disabledBackgroundColor: _primary.withValues(alpha: 0.4),
-                    disabledForegroundColor: Colors.white,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    elevation: 0,
-                  ),
-                  child: _loading
-                      ? const SizedBox(
-                          height: 22,
-                          width: 22,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2.5,
-                            color: Colors.white,
-                          ),
-                        )
-                      : const Text(
-                          'Send OTP',
-                          style: TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                ),
-              ),
             ],
           ),
         ),
