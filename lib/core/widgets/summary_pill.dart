@@ -24,10 +24,12 @@ class SummaryPill extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         decoration: BoxDecoration(
-          color: isDark ? AppColors.darkGlass : AppColors.glass,
+          color: isDark ? AppColors.darkSurfaceElevated : AppColors.glass,
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
-            color: selected ? AppColors.primary : (isDark ? AppColors.darkGlassBorder : AppColors.glassBorder),
+            color: selected
+                ? (isDark ? AppColors.darkPrimary : AppColors.primary)
+                : (isDark ? AppColors.darkBorder : AppColors.glassBorder),
             width: selected ? 2 : 1,
           ),
         ),
@@ -36,7 +38,12 @@ class SummaryPill extends StatelessWidget {
           children: [
             Text(
               label.toUpperCase(),
-              style: TextStyle(fontSize: 11, fontWeight: FontWeight.w500, color: AppColors.generalText.withValues(alpha: 0.6), letterSpacing: 0.5),
+              style: TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w500,
+                color: (isDark ? AppColors.darkGeneralText : AppColors.generalText).withValues(alpha: 0.6),
+                letterSpacing: 0.5,
+              ),
             ),
             const SizedBox(height: 4),
             Text(amountText, style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: amountColor)),

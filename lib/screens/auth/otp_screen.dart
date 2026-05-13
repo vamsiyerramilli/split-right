@@ -140,9 +140,9 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
     final theme = Theme.of(context);
 
     return Scaffold(
-      backgroundColor: AppColors.surface,
+      
       appBar: AppBar(
-        backgroundColor: AppColors.surface,
+        
         elevation: 0,
         leading: BackButton(
           color: AppColors.generalText,

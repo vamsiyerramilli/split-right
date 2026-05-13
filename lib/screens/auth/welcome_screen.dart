@@ -30,7 +30,7 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
     final name = nameAsync.valueOrNull ?? '';
 
     return Scaffold(
-      backgroundColor: AppColors.surface,
+      
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 28),

@@ -71,7 +71,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     final isValid = _controller.text.trim().isNotEmpty;
 
     return Scaffold(
-      backgroundColor: AppColors.surface,
+      
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 40),
