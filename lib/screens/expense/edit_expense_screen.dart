@@ -8,7 +8,6 @@ import '../../core/supabase/client.dart';
 import '../../core/theme/theme.dart';
 import '../../core/widgets/monogram_avatar.dart';
 import '../../core/widgets/v2_buttons.dart';
-import '../../core/widgets/v2_input.dart';
 import '../../core/widgets/v2_tag_chip.dart';
 import '../../models/contact.dart';
 import '../../models/expense.dart';
@@ -365,10 +364,35 @@ class _EditStep1ScreenState extends ConsumerState<_EditStep1Screen> {
 
                 const SizedBox(height: 16),
 
-                V2Input(
+                TextField(
                   controller: _titleController,
-                  label: "What's this for?",
                   keyboardType: TextInputType.text,
+                  style: const TextStyle(
+                      fontSize: 16, color: AppColors.generalText),
+                  decoration: InputDecoration(
+                    hintText: "What's this for?",
+                    hintStyle: TextStyle(
+                      fontSize: 16,
+                      color: AppColors.generalText.withValues(alpha: 0.4),
+                    ),
+                    contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 16, vertical: 14),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide:
+                          const BorderSide(color: AppColors.border),
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide:
+                          const BorderSide(color: AppColors.border),
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: const BorderSide(
+                          color: AppColors.primary, width: 1.5),
+                    ),
+                  ),
                 ),
 
                 const SizedBox(height: 8),
@@ -607,13 +631,14 @@ class _TagPill extends ConsumerWidget {
       onTap: () => _open(context, allTags),
       child: Container(
         height: 44,
+        padding: const EdgeInsets.symmetric(horizontal: 12),
         decoration: BoxDecoration(
           border: Border.all(color: AppColors.primary),
           borderRadius: BorderRadius.circular(22),
           color: hasTag ? AppColors.highlights : Colors.transparent,
         ),
         child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
+          mainAxisAlignment: MainAxisAlignment.start,
           children: [
             if (hasTag) ...[
               V2TagChip(tagName: selectedTag!.name),
@@ -733,7 +758,7 @@ class _NotesPill extends StatelessWidget {
         ),
         padding: const EdgeInsets.symmetric(horizontal: 12),
         child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
+          mainAxisAlignment: MainAxisAlignment.start,
           children: [
             const Icon(Icons.notes_rounded,
                 size: 16, color: AppColors.primary),
@@ -1205,9 +1230,22 @@ class _EditSplitScreenState extends ConsumerState<_EditSplitScreen> {
                         });
                       },
                     ),
-                    const SizedBox(height: 8),
+                    const SizedBox(height: 12),
 
-                    // Split equally button
+                    // Person rows
+                    ...List.generate(
+                      widget.participants.length,
+                      (i) => _PersonRow(
+                        participant: widget.participants[i],
+                        splitMode: _splitMode,
+                        totalAmount: widget.totalAmount,
+                        controller: _controllers[i],
+                        sumOfWeights:
+                            _splitMode == 'shares' ? _sumOfInputs : 0,
+                      ),
+                    ),
+
+                    // Split equally button (below rows)
                     Align(
                       alignment: Alignment.centerRight,
                       child: TextButton(
@@ -1233,20 +1271,6 @@ class _EditSplitScreenState extends ConsumerState<_EditSplitScreen> {
                             color: AppColors.primary,
                           ),
                         ),
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-
-                    // Person rows
-                    ...List.generate(
-                      widget.participants.length,
-                      (i) => _PersonRow(
-                        participant: widget.participants[i],
-                        splitMode: _splitMode,
-                        totalAmount: widget.totalAmount,
-                        controller: _controllers[i],
-                        sumOfWeights:
-                            _splitMode == 'shares' ? _sumOfInputs : 0,
                       ),
                     ),
                   ],
@@ -1384,39 +1408,38 @@ class _PersonRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final equiv = _calcEquiv();
-    final suffix = splitMode == 'percentage'
-        ? '%'
+    final String? prefixText = splitMode == 'amount' ? '₹ ' : null;
+    final String? suffixText = splitMode == 'percentage'
+        ? ' %'
         : splitMode == 'shares'
-            ? 'pt'
-            : '₹';
+            ? ' pt'
+            : null;
 
-    return Container(
-      constraints: const BoxConstraints(minHeight: 64),
+    return Padding(
       padding: const EdgeInsets.symmetric(vertical: 8),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          MonogramAvatar(displayName: participant.label, size: 36),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Text(
-              participant.label,
-              style: const TextStyle(
-                fontSize: 17,
-                fontWeight: FontWeight.w600,
-                color: AppColors.generalText,
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              MonogramAvatar(displayName: participant.label, size: 36),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  participant.label,
+                  style: const TextStyle(
+                    fontSize: 17,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.generalText,
+                  ),
+                  overflow: TextOverflow.ellipsis,
+                ),
               ),
-              overflow: TextOverflow.ellipsis,
-            ),
-          ),
-          const SizedBox(width: 12),
-          SizedBox(
-            width: 120,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                TextFormField(
+              const SizedBox(width: 12),
+              SizedBox(
+                width: 120,
+                child: TextFormField(
                   controller: controller,
                   keyboardType:
                       const TextInputType.numberWithOptions(decimal: true),
@@ -1430,7 +1453,8 @@ class _PersonRow extends StatelessWidget {
                     color: AppColors.generalText,
                   ),
                   decoration: InputDecoration(
-                    suffixText: suffix,
+                    prefixText: prefixText,
+                    suffixText: suffixText,
                     isDense: true,
                     filled: true,
                     fillColor: AppColors.surfaceElevated,
@@ -1453,19 +1477,23 @@ class _PersonRow extends StatelessWidget {
                         horizontal: 8, vertical: 8),
                   ),
                 ),
-                if (equiv != null) ...[
-                  const SizedBox(height: 2),
-                  Text(
-                    equiv,
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: AppColors.generalText.withValues(alpha: 0.6),
-                    ),
-                  ),
-                ],
-              ],
-            ),
+              ),
+            ],
           ),
+          if (equiv != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 2),
+              child: Align(
+                alignment: Alignment.centerRight,
+                child: Text(
+                  equiv,
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: AppColors.generalText.withValues(alpha: 0.6),
+                  ),
+                ),
+              ),
+            ),
         ],
       ),
     );
@@ -1597,26 +1625,54 @@ class _SinglePickerSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SafeArea(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Padding(
-            padding: const EdgeInsets.all(16),
-            child: Text(title,
-                style: const TextStyle(
-                    fontSize: 18, fontWeight: FontWeight.bold)),
-          ),
-          const Divider(height: 1),
-          ...participants.map((p) => ListTile(
-                title: Text(p.label),
-                trailing: selected == p
-                    ? const Icon(Icons.check_rounded, color: AppColors.primary)
-                    : null,
-                onTap: () => Navigator.of(context).pop(p),
-              )),
-          const SizedBox(height: 8),
-        ],
+    return DraggableScrollableSheet(
+      expand: false,
+      initialChildSize: 0.5,
+      maxChildSize: 0.9,
+      builder: (ctx, scrollController) => Container(
+        decoration: const BoxDecoration(
+          color: AppColors.surfaceElevated,
+          borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+        ),
+        child: Column(
+          children: [
+            const SizedBox(height: 12),
+            Center(
+              child: Container(
+                width: 36,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: AppColors.border,
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+              child: Text(title,
+                  style: const TextStyle(
+                      fontSize: 18, fontWeight: FontWeight.bold)),
+            ),
+            const SizedBox(height: 8),
+            const Divider(height: 1),
+            Expanded(
+              child: ListView(
+                controller: scrollController,
+                children: [
+                  ...participants.map((p) => ListTile(
+                        title: Text(p.label),
+                        trailing: selected == p
+                            ? const Icon(Icons.check_rounded,
+                                color: AppColors.primary)
+                            : null,
+                        onTap: () => Navigator.of(context).pop(p),
+                      )),
+                  const SizedBox(height: 16),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -1650,15 +1706,30 @@ class _MultiPickerSheetState extends State<_MultiPickerSheet> {
 
   @override
   Widget build(BuildContext context) {
-    return SafeArea(
-      child: DraggableScrollableSheet(
-        expand: false,
-        initialChildSize: 0.6,
-        maxChildSize: 0.9,
-        builder: (ctx, scrollController) => Column(
+    return DraggableScrollableSheet(
+      expand: false,
+      initialChildSize: 0.6,
+      maxChildSize: 0.9,
+      builder: (ctx, scrollController) => Container(
+        decoration: const BoxDecoration(
+          color: AppColors.surfaceElevated,
+          borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+        ),
+        child: Column(
           children: [
+            const SizedBox(height: 12),
+            Center(
+              child: Container(
+                width: 36,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: AppColors.border,
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+            ),
             Padding(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
               child: Row(
                 children: [
                   Expanded(
@@ -1677,25 +1748,29 @@ class _MultiPickerSheetState extends State<_MultiPickerSheet> {
                 ],
               ),
             ),
+            const SizedBox(height: 8),
             const Divider(height: 1),
             Expanded(
               child: ListView(
                 controller: scrollController,
-                children: widget.participants.map((p) {
-                  final checked = _selected.contains(p);
-                  return CheckboxListTile(
-                    value: checked,
-                    title: Text(p.label),
-                    activeColor: AppColors.primary,
-                    onChanged: (_) => setState(() {
-                      if (checked) {
-                        _selected.remove(p);
-                      } else {
-                        _selected.add(p);
-                      }
-                    }),
-                  );
-                }).toList(),
+                children: [
+                  ...widget.participants.map((p) {
+                    final checked = _selected.contains(p);
+                    return CheckboxListTile(
+                      value: checked,
+                      title: Text(p.label),
+                      activeColor: AppColors.primary,
+                      onChanged: (_) => setState(() {
+                        if (checked) {
+                          _selected.remove(p);
+                        } else {
+                          _selected.add(p);
+                        }
+                      }),
+                    );
+                  }),
+                  const SizedBox(height: 16),
+                ],
               ),
             ),
           ],
