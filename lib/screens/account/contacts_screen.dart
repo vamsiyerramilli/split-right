@@ -148,7 +148,6 @@ class _ContactsScreenState extends ConsumerState<ContactsScreen> {
                 return _ContactTile(
                   contact: contact,
                   onTap: () => context.push('/person/${contact.id}'),
-                  onDelete: () => _confirmDelete(context, ref, contact),
                 );
               },
             ),
@@ -156,35 +155,6 @@ class _ContactsScreenState extends ConsumerState<ContactsScreen> {
         },
       ),
     );
-  }
-
-  Future<void> _confirmDelete(
-    BuildContext context,
-    WidgetRef ref,
-    Contact contact,
-  ) async {
-    final name = contact.resolvedName ?? 'this contact';
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Delete contact'),
-        content: Text('Remove $name from your contacts?'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('Cancel'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(true),
-            child: const Text('Delete',
-                style: TextStyle(color: AppColors.negative)),
-          ),
-        ],
-      ),
-    );
-    if (confirmed == true) {
-      await ref.read(contactsProvider.notifier).deleteContact(contact.id);
-    }
   }
 }
 
@@ -194,31 +164,16 @@ class _ContactTile extends StatelessWidget {
   const _ContactTile({
     required this.contact,
     required this.onTap,
-    required this.onDelete,
   });
 
   final Contact contact;
   final VoidCallback onTap;
-  final VoidCallback onDelete;
 
   @override
   Widget build(BuildContext context) {
     final name = contact.resolvedName ?? '';
 
-    return Dismissible(
-      key: ValueKey(contact.id),
-      direction: DismissDirection.endToStart,
-      background: Container(
-        alignment: Alignment.centerRight,
-        color: AppColors.negative,
-        padding: const EdgeInsets.only(right: 20),
-        child: const Icon(Icons.delete_outline_rounded, color: Colors.white),
-      ),
-      confirmDismiss: (_) async {
-        onDelete();
-        return false;
-      },
-      child: ListTile(
+    return ListTile(
         onTap: onTap,
         leading: MonogramAvatar(
           displayName: name.isNotEmpty ? name : '?',
@@ -247,7 +202,6 @@ class _ContactTile extends StatelessWidget {
             : null,
         trailing: const Icon(Icons.chevron_right_rounded,
             color: AppColors.border),
-      ),
-    );
+      );
   }
 }

@@ -3,6 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/theme/theme.dart';
+import '../../core/widgets/monogram_avatar.dart';
+import '../../core/widgets/v2_buttons.dart';
+import '../../core/widgets/v2_input.dart';
 import '../../models/contact.dart';
 import '../../providers/contact_provider.dart';
 
@@ -16,10 +19,7 @@ class ContactDetailScreen extends ConsumerStatefulWidget {
       _ContactDetailScreenState();
 }
 
-class _ContactDetailScreenState
-    extends ConsumerState<ContactDetailScreen> {
-  static const _primary = Color(0xFF61428A);
-
+class _ContactDetailScreenState extends ConsumerState<ContactDetailScreen> {
   // Inline name editing
   bool _editingName = false;
   final _nameController = TextEditingController();
@@ -51,8 +51,6 @@ class _ContactDetailScreenState
     }
   }
 
-  // ── Name editing ────────────────────────────────────────────────────────────
-
   void _startEditingName(Contact contact) {
     _nameController.text = contact.displayName ?? '';
     setState(() => _editingName = true);
@@ -61,7 +59,6 @@ class _ContactDetailScreenState
   Future<void> _saveName() async {
     final newName = _nameController.text.trim();
     if (newName.isEmpty) return;
-
     setState(() => _savingName = true);
     try {
       await ref.read(contactsProvider.notifier).updateDisplayName(
@@ -73,8 +70,6 @@ class _ContactDetailScreenState
       if (mounted) setState(() => _savingName = false);
     }
   }
-
-  // ── Phone editing ────────────────────────────────────────────────────────────
 
   void _startEditingPhone(Contact contact) {
     _phoneController.text = contact.phoneNumber ?? '';
@@ -96,27 +91,22 @@ class _ContactDetailScreenState
     }
   }
 
-  // ── Link contact ────────────────────────────────────────────────────────────
-
   Future<void> _linkContact(Contact contact) async {
     final linkedUserId = _linkIdController.text.trim();
     if (linkedUserId.isEmpty) {
       setState(() => _linkError = 'Please enter a user ID.');
       return;
     }
-
     setState(() {
       _linking = true;
       _linkError = null;
     });
-
     try {
       final repo = ref.read(contactsRepositoryProvider);
       await repo.linkContact(
         contactId: contact.id,
         linkedUserId: linkedUserId,
       );
-      // Refresh the full list so the linked user name is resolved.
       ref.invalidate(contactsProvider);
       if (mounted) {
         _linkIdController.clear();
@@ -131,38 +121,69 @@ class _ContactDetailScreenState
     }
   }
 
-  // ── Delete contact ──────────────────────────────────────────────────────────
-
   Future<void> _confirmDelete(Contact contact) async {
     final name = contact.resolvedName ?? 'this contact';
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showModalBottomSheet<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Delete contact'),
-        content: Text('Remove $name from your contacts? This cannot be undone.'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('Cancel'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(true),
-            child:
-                const Text('Delete', style: TextStyle(color: Color(0xFFD45248))),
-          ),
-        ],
+      backgroundColor: Colors.transparent,
+      builder: (ctx) => Container(
+        decoration: const BoxDecoration(
+          color: AppColors.surfaceElevated,
+          borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+        ),
+        padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Center(
+              child: Container(
+                width: 36,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: AppColors.border,
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+            ),
+            const SizedBox(height: 20),
+            const Text(
+              'Delete contact?',
+              style: TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.w600,
+                color: AppColors.generalText,
+              ),
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'Remove $name from your contacts? This cannot be undone.',
+              style: TextStyle(
+                fontSize: 14,
+                color: AppColors.generalText.withValues(alpha: 0.6),
+              ),
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 24),
+            V2DestructiveButton(
+              label: 'Delete',
+              onPressed: () => Navigator.of(ctx).pop(true),
+            ),
+            const SizedBox(height: 12),
+            V2TextButton(
+              label: 'Cancel',
+              onPressed: () => Navigator.of(ctx).pop(false),
+            ),
+          ],
+        ),
       ),
     );
-
     if (confirmed == true && mounted) {
-      await ref
-          .read(contactsProvider.notifier)
-          .deleteContact(contact.id);
+      await ref.read(contactsProvider.notifier).deleteContact(contact.id);
       if (mounted) context.pop();
     }
   }
-
-  // ── Build ───────────────────────────────────────────────────────────────────
 
   @override
   Widget build(BuildContext context) {
@@ -170,9 +191,12 @@ class _ContactDetailScreenState
 
     return contactsAsync.when(
       loading: () => const Scaffold(
-        body: Center(child: CircularProgressIndicator(color: _primary)),
+        backgroundColor: AppColors.surface,
+        body: Center(
+            child: CircularProgressIndicator(color: AppColors.primary)),
       ),
       error: (err, _) => Scaffold(
+        backgroundColor: AppColors.surface,
         appBar: AppBar(),
         body: Center(
           child: Padding(
@@ -180,19 +204,20 @@ class _ContactDetailScreenState
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(Icons.error_rounded, size: 48, color: Color(0xFFD45248)),
+                const Icon(Icons.error_rounded,
+                    size: 48, color: AppColors.negative),
                 const SizedBox(height: 12),
-                Text('Failed to load', style: Theme.of(context).textTheme.titleMedium),
+                Text('Failed to load',
+                    style: Theme.of(context).textTheme.titleMedium),
                 const SizedBox(height: 8),
-                Text('$err', textAlign: TextAlign.center, style: const TextStyle(color: Colors.grey)),
+                Text('$err',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                        color: AppColors.generalText.withValues(alpha: 0.6))),
                 const SizedBox(height: 20),
-                ElevatedButton(
+                V2PrimaryButton(
+                  label: 'Retry',
                   onPressed: () => ref.refresh(contactsProvider),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: _primary,
-                    foregroundColor: Colors.white,
-                  ),
-                  child: const Text('Retry'),
                 ),
               ],
             ),
@@ -203,25 +228,27 @@ class _ContactDetailScreenState
         final contact = _findContact(contacts);
         if (contact == null) {
           return Scaffold(
+            backgroundColor: AppColors.surface,
             appBar: AppBar(title: const Text('Contact')),
             body: Center(
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(Icons.person_off_rounded, size: 56, color: Colors.grey.shade400),
+                  Icon(Icons.person_off_rounded,
+                      size: 56,
+                      color: AppColors.generalText.withValues(alpha: 0.3)),
                   const SizedBox(height: 12),
                   Text(
                     'Contact not found',
-                    style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600),
+                    style: Theme.of(context)
+                        .textTheme
+                        .titleMedium
+                        ?.copyWith(fontWeight: FontWeight.w600),
                   ),
                   const SizedBox(height: 20),
-                  ElevatedButton(
+                  V2PrimaryButton(
+                    label: 'Go back',
                     onPressed: () => context.pop(),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: _primary,
-                      foregroundColor: Colors.white,
-                    ),
-                    child: const Text('Go back'),
                   ),
                 ],
               ),
@@ -234,180 +261,225 @@ class _ContactDetailScreenState
   }
 
   Widget _buildScaffold(Contact contact) {
+    final name = contact.resolvedName ?? 'Unnamed contact';
+
     return Scaffold(
+      backgroundColor: AppColors.surface,
       appBar: AppBar(
-        title: Text(contact.resolvedName ?? 'Unnamed contact'),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.delete_outline),
-            tooltip: 'Delete contact',
-            onPressed: () => _confirmDelete(contact),
-          ),
-        ],
+        title: Text(name),
+        centerTitle: false,
       ),
-      body: ListView(
-        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
-        children: [
-          // ── Balance placeholder ────────────────────────────────────────
-          _SectionCard(
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                const Text(
-                  'Balance',
-                  style: TextStyle(
-                    color: Color(0x991A1A1A),
-                    fontSize: 14,
-                  ),
-                ),
-                const Text(
-                  '₹0.00',
-                  style: TextStyle(
-                    color: Color(0x661A1A1A),
-                    fontSize: 20,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-              ],
-            ),
-          ),
-
-          const SizedBox(height: 16),
-
-          // ── Name section ───────────────────────────────────────────────
-          if (!contact.isLinked) ...[
-            _SectionHeader(
-              label: 'Name',
-              trailing: !_editingName
-                  ? IconButton(
-                      icon: const Icon(Icons.edit_rounded, size: 18),
-                      color: _primary,
-                      onPressed: () => _startEditingName(contact),
-                    )
-                  : null,
-            ),
-            const SizedBox(height: 8),
-            _SectionCard(
-              child: _editingName
-                  ? Row(
-                      children: [
-                        Expanded(
-                          child: TextField(
-                            controller: _nameController,
-                            autofocus: true,
-                            textCapitalization: TextCapitalization.words,
-                            decoration: const InputDecoration(
-                              border: InputBorder.none,
-                              hintText: 'Enter a name',
-                            ),
-                          ),
-                        ),
-                        if (_savingName)
-                          const SizedBox(
-                            width: 18,
-                            height: 18,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        else ...[
-                          TextButton(
-                            onPressed: () =>
-                                setState(() => _editingName = false),
-                            child: const Text('Cancel'),
-                          ),
-                          TextButton(
-                            onPressed: _saveName,
-                            child: Text(
-                              'Save',
-                              style: TextStyle(color: _primary),
-                            ),
-                          ),
-                        ],
-                      ],
-                    )
-                  : Text(
-                      contact.displayName ?? 'Not set',
-                      style: const TextStyle(
-                        fontSize: 16,
-                        color: Color(0xFF1A1A1A),
-                      ),
-                    ),
-            ),
-            const SizedBox(height: 16),
-          ] else ...[
-            _SectionHeader(label: 'Name'),
-            const SizedBox(height: 8),
-            _SectionCard(
-              child: Text(
-                contact.linkedUserName ?? 'Unknown',
-                style: const TextStyle(
-                  fontSize: 16,
-                  color: Color(0xFF1A1A1A),
+      body: SingleChildScrollView(
+        child: Column(
+          children: [
+            // ── Hero ──────────────────────────────────────────────────────────
+            Container(
+              width: double.infinity,
+              decoration: const BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [AppColors.highlights, AppColors.primary],
                 ),
               ),
-            ),
-            const SizedBox(height: 16),
-          ],
-
-          // ── Phone section ──────────────────────────────────────────────
-          _SectionHeader(
-            label: 'Phone number',
-            trailing: !_editingPhone
-                ? IconButton(
-                    icon: const Icon(Icons.edit_outlined, size: 18),
-                    color: _primary,
-                    onPressed: () => _startEditingPhone(contact),
-                  )
-                : null,
-          ),
-          const SizedBox(height: 8),
-          _SectionCard(
-            child: _editingPhone
-                ? Row(
-                    children: [
-                      Expanded(
-                        child: TextField(
-                          controller: _phoneController,
-                          autofocus: true,
-                          keyboardType: TextInputType.phone,
-                          decoration: const InputDecoration(
-                            border: InputBorder.none,
-                            hintText: '+91XXXXXXXXXX',
+              padding: const EdgeInsets.fromLTRB(20, 24, 20, 28),
+              child: Column(
+                children: [
+                  MonogramAvatar(displayName: name, size: 64),
+                  const SizedBox(height: 10),
+                  Text(
+                    name,
+                    style: const TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.w600,
+                      color: Colors.white,
+                    ),
+                    textAlign: TextAlign.center,
+                  ),
+                  if (contact.isLinked) ...[
+                    const SizedBox(height: 4),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(Icons.verified_rounded,
+                            size: 14,
+                            color: Colors.white.withValues(alpha: 0.8)),
+                        const SizedBox(width: 4),
+                        Text(
+                          'On SplitRight',
+                          style: TextStyle(
+                            fontSize: 13,
+                            color: Colors.white.withValues(alpha: 0.8),
                           ),
                         ),
-                      ),
-                      if (_savingPhone)
-                        const SizedBox(
-                          width: 18,
-                          height: 18,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      else ...[
-                        TextButton(
-                          onPressed: () => setState(() => _editingPhone = false),
-                          child: const Text('Cancel'),
-                        ),
-                        TextButton(
-                          onPressed: _savePhone,
-                          child: Text('Save', style: TextStyle(color: _primary)),
-                        ),
                       ],
-                    ],
-                  )
-                : Text(
-                    contact.phoneNumber ?? 'Not set',
-                    style: TextStyle(
-                      fontSize: 16,
-                      color: contact.phoneNumber != null
-                          ? const Color(0xFF1A1A1A)
-                          : const Color(0x661A1A1A),
                     ),
-                  ),
-          ),
-          const SizedBox(height: 16),
+                  ],
+                ],
+              ),
+            ),
 
-          // ── Link status section ────────────────────────────────────────
-          _buildLinkStatus(contact),
-        ],
+            // ── Fields ────────────────────────────────────────────────────────
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 24, 16, 32),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // Name
+                  const _SectionLabel('Name'),
+                  const SizedBox(height: 8),
+                  _SectionCard(
+                    trailing: !contact.isLinked && !_editingName
+                        ? IconButton(
+                            icon: const Icon(Icons.edit_rounded, size: 18),
+                            color: AppColors.primary,
+                            onPressed: () => _startEditingName(contact),
+                          )
+                        : null,
+                    child: _editingName
+                        ? Row(
+                            children: [
+                              Expanded(
+                                child: TextField(
+                                  controller: _nameController,
+                                  autofocus: true,
+                                  textCapitalization:
+                                      TextCapitalization.words,
+                                  style: const TextStyle(
+                                      fontSize: 16,
+                                      color: AppColors.generalText),
+                                  decoration: InputDecoration(
+                                    border: InputBorder.none,
+                                    hintText: 'Enter a name',
+                                    hintStyle: TextStyle(
+                                      color: AppColors.generalText
+                                          .withValues(alpha: 0.4),
+                                    ),
+                                    isDense: true,
+                                    contentPadding: EdgeInsets.zero,
+                                  ),
+                                ),
+                              ),
+                              if (_savingName)
+                                const SizedBox(
+                                  width: 18,
+                                  height: 18,
+                                  child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                      color: AppColors.primary),
+                                )
+                              else ...[
+                                TextButton(
+                                  onPressed: () =>
+                                      setState(() => _editingName = false),
+                                  child: Text('Cancel',
+                                      style: TextStyle(
+                                          color: AppColors.generalText
+                                              .withValues(alpha: 0.6))),
+                                ),
+                                TextButton(
+                                  onPressed: _saveName,
+                                  child: const Text('Save',
+                                      style: TextStyle(
+                                          color: AppColors.primary)),
+                                ),
+                              ],
+                            ],
+                          )
+                        : Text(
+                            contact.isLinked
+                                ? (contact.linkedUserName ?? 'Unknown')
+                                : (contact.displayName ?? 'Not set'),
+                            style: const TextStyle(
+                              fontSize: 16,
+                              color: AppColors.generalText,
+                            ),
+                          ),
+                  ),
+
+                  const SizedBox(height: 20),
+
+                  // Phone
+                  const _SectionLabel('Phone number'),
+                  const SizedBox(height: 8),
+                  _SectionCard(
+                    trailing: !_editingPhone
+                        ? IconButton(
+                            icon: const Icon(Icons.edit_outlined, size: 18),
+                            color: AppColors.primary,
+                            onPressed: () => _startEditingPhone(contact),
+                          )
+                        : null,
+                    child: _editingPhone
+                        ? Row(
+                            children: [
+                              Expanded(
+                                child: TextField(
+                                  controller: _phoneController,
+                                  autofocus: true,
+                                  keyboardType: TextInputType.phone,
+                                  style: const TextStyle(
+                                      fontSize: 16,
+                                      color: AppColors.generalText),
+                                  decoration: InputDecoration(
+                                    border: InputBorder.none,
+                                    hintText: '+91XXXXXXXXXX',
+                                    hintStyle: TextStyle(
+                                      color: AppColors.generalText
+                                          .withValues(alpha: 0.4),
+                                    ),
+                                    isDense: true,
+                                    contentPadding: EdgeInsets.zero,
+                                  ),
+                                ),
+                              ),
+                              if (_savingPhone)
+                                const SizedBox(
+                                  width: 18,
+                                  height: 18,
+                                  child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                      color: AppColors.primary),
+                                )
+                              else ...[
+                                TextButton(
+                                  onPressed: () =>
+                                      setState(() => _editingPhone = false),
+                                  child: Text('Cancel',
+                                      style: TextStyle(
+                                          color: AppColors.generalText
+                                              .withValues(alpha: 0.6))),
+                                ),
+                                TextButton(
+                                  onPressed: _savePhone,
+                                  child: const Text('Save',
+                                      style: TextStyle(
+                                          color: AppColors.primary)),
+                                ),
+                              ],
+                            ],
+                          )
+                        : Text(
+                            contact.phoneNumber ?? 'Not set',
+                            style: TextStyle(
+                              fontSize: 16,
+                              color: contact.phoneNumber != null
+                                  ? AppColors.generalText
+                                  : AppColors.generalText
+                                      .withValues(alpha: 0.4),
+                            ),
+                          ),
+                  ),
+
+                  const SizedBox(height: 20),
+
+                  // Link status
+                  _buildLinkStatus(contact),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -417,22 +489,22 @@ class _ContactDetailScreenState
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const _SectionHeader(label: 'Link status'),
+          const _SectionLabel('Link status'),
           const SizedBox(height: 8),
           _SectionCard(
             child: Row(
               children: [
-                Icon(Icons.verified_user_rounded,
-                    color: Color(0xFF5A9E5D), size: 20),
-                const SizedBox(width: 8),
+                const Icon(Icons.verified_user_rounded,
+                    color: AppColors.positive, size: 20),
+                const SizedBox(width: 10),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
+                      const Text(
                         'Linked to SplitRight',
                         style: TextStyle(
-                          color: Color(0xFF5A9E5D),
+                          color: AppColors.positive,
                           fontWeight: FontWeight.w600,
                           fontSize: 14,
                         ),
@@ -440,8 +512,8 @@ class _ContactDetailScreenState
                       if (contact.linkedUserName != null)
                         Text(
                           contact.linkedUserName!,
-                          style: const TextStyle(
-                            color: Color(0x991A1A1A),
+                          style: TextStyle(
+                            color: AppColors.generalText.withValues(alpha: 0.6),
                             fontSize: 13,
                           ),
                         ),
@@ -457,86 +529,41 @@ class _ContactDetailScreenState
 
     if (contact.phoneNumber == null) return const SizedBox.shrink();
 
-    // Not linked, has phone — show the link flow.
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const _SectionHeader(label: 'Link status'),
+        const _SectionLabel('Link status'),
         const SizedBox(height: 8),
         _SectionCard(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
+              Text(
                 'Not on SplitRight yet',
                 style: TextStyle(
-                  color: Color(0x991A1A1A),
+                  color: AppColors.generalText.withValues(alpha: 0.6),
                   fontSize: 14,
                 ),
               ),
               const SizedBox(height: 12),
-              // Temporary: let user enter the linked user's UUID directly.
-              TextField(
+              V2Input(
                 controller: _linkIdController,
-                decoration: InputDecoration(
-                  labelText: 'User ID (temporary)',
-                  hintText: 'Enter the user\'s UUID',
-                  filled: true,
-                  fillColor: AppColors.highlights,
-                  contentPadding: const EdgeInsets.symmetric(
-                      horizontal: 12, vertical: 12),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(10),
-                    borderSide:
-                        const BorderSide(color: Color(0xFFE0D8D0)),
-                  ),
-                  enabledBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(10),
-                    borderSide:
-                        const BorderSide(color: Color(0xFFE0D8D0)),
-                  ),
-                  focusedBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(10),
-                    borderSide: const BorderSide(
-                        color: Color(0xFF61428A), width: 1.5),
-                  ),
-                ),
+                label: 'User ID (temporary)',
+                hint: "Enter the user's UUID",
                 onChanged: (_) => setState(() => _linkError = null),
               ),
               if (_linkError != null) ...[
                 const SizedBox(height: 6),
                 Text(
                   _linkError!,
-                  style: TextStyle(
-                      color: Color(0xFFD45248), fontSize: 12),
+                  style: const TextStyle(
+                      color: AppColors.negative, fontSize: 12),
                 ),
               ],
               const SizedBox(height: 12),
-              SizedBox(
-                width: double.infinity,
-                child: ElevatedButton(
-                  onPressed:
-                      _linking ? null : () => _linkContact(contact),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.primary,
-                    foregroundColor: AppColors.textOnDark,
-                    disabledBackgroundColor:
-                        AppColors.primary.withValues(alpha: 0.4),
-                    disabledForegroundColor: AppColors.textOnDark,
-                    elevation: 0,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                  ),
-                  child: _linking
-                      ? const SizedBox(
-                          height: 18,
-                          width: 18,
-                          child: CircularProgressIndicator(
-                              strokeWidth: 2, color: Colors.white),
-                        )
-                      : const Text('Find & link'),
-                ),
+              V2PrimaryButton(
+                label: _linking ? '' : 'Find & link',
+                onPressed: _linking ? null : () => _linkContact(contact),
               ),
             ],
           ),
@@ -548,48 +575,47 @@ class _ContactDetailScreenState
 
 // ── Shared UI components ──────────────────────────────────────────────────────
 
-class _SectionHeader extends StatelessWidget {
-  const _SectionHeader({required this.label, this.trailing});
-
+class _SectionLabel extends StatelessWidget {
+  const _SectionLabel(this.label);
   final String label;
-  final Widget? trailing;
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
-        Text(
-          label,
-          style: const TextStyle(
-            fontSize: 12,
-            fontWeight: FontWeight.w600,
-            color: Color(0x991A1A1A),
-            letterSpacing: 0.5,
-          ),
-        ),
-        ?trailing,
-      ],
+    return Text(
+      label,
+      style: const TextStyle(
+        fontSize: 13,
+        fontWeight: FontWeight.w600,
+        color: AppColors.primary,
+        letterSpacing: 0.5,
+      ),
     );
   }
 }
 
 class _SectionCard extends StatelessWidget {
-  const _SectionCard({required this.child});
-
+  const _SectionCard({required this.child, this.trailing});
   final Widget child;
+  final Widget? trailing;
 
   @override
   Widget build(BuildContext context) {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      padding: const EdgeInsets.fromLTRB(16, 12, 8, 12),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.surfaceElevated,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFE0D8D0)),
+        border: Border.all(color: AppColors.border),
       ),
-      child: child,
+      child: trailing != null
+          ? Row(
+              children: [
+                Expanded(child: child),
+                trailing!,
+              ],
+            )
+          : child,
     );
   }
 }

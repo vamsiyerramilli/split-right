@@ -33,12 +33,7 @@ class _AddContactScreenState extends ConsumerState<AddContactScreen> {
 
   bool get _hasChanges => _nameTouched || _phoneTouched;
 
-  bool get _canSubmit {
-    final name = _nameController.text.trim();
-    final digits =
-        _phoneController.text.trim().replaceAll(RegExp(r'\D'), '');
-    return name.isNotEmpty && digits.length >= 6;
-  }
+  bool get _canSubmit => _nameController.text.trim().isNotEmpty;
 
   Future<bool> _onWillPop() async {
     if (!_hasChanges) return true;
@@ -104,15 +99,10 @@ class _AddContactScreenState extends ConsumerState<AddContactScreen> {
   }
 
   Future<void> _submit() async {
-    if (!(_formKey.currentState?.validate() ?? false)) return;
-
     final name = _nameController.text.trim();
     final phone = _phoneController.text.trim();
 
-    if (name.isEmpty) {
-      setState(() => _error = 'Please enter a name.');
-      return;
-    }
+    if (name.isEmpty) return;
 
     setState(() {
       _loading = true;

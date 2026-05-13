@@ -113,7 +113,6 @@ class _Hero extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       width: double.infinity,
-      constraints: const BoxConstraints(minHeight: 180),
       decoration: const BoxDecoration(
         gradient: LinearGradient(
           begin: Alignment.topLeft,
@@ -121,11 +120,13 @@ class _Hero extends StatelessWidget {
           colors: [AppColors.highlights, AppColors.primary],
         ),
       ),
-      child: Stack(
+      child: SafeArea(
+        bottom: false,
+        child: Stack(
         children: [
           // Edit icon (top-right)
           Positioned(
-            top: 8,
+            top: 4,
             right: 8,
             child: IconButton(
               icon: const Icon(Icons.edit_rounded, color: Colors.white),
@@ -135,7 +136,7 @@ class _Hero extends StatelessWidget {
 
           // Centred content
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 32, 16, 24),
+            padding: const EdgeInsets.fromLTRB(16, 24, 16, 24),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -166,6 +167,7 @@ class _Hero extends StatelessWidget {
             ),
           ),
         ],
+      ),
       ),
     );
   }

@@ -47,7 +47,11 @@ class _ChangePhoneScreenState extends ConsumerState<ChangePhoneScreen> {
       }
     } catch (e) {
       if (mounted) {
-        setState(() => _error = e.toString());
+        // Extract just the meaningful part from verbose auth exceptions
+        final raw = e.toString();
+        final match = RegExp(r'message: (.+?)[,)]').firstMatch(raw);
+        setState(() => _error = match?.group(1) ??
+            'Failed to send code. Check the number is in international format (e.g. +91XXXXXXXXXX).');
       }
     } finally {
       if (mounted) setState(() => _loading = false);
