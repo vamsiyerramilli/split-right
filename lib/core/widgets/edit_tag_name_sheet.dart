@@ -34,7 +34,7 @@ class _EditTagNameSheetState extends State<EditTagNameSheet> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('Rename tag', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: AppColors.generalText)),
+            Text('Rename tag', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: context.appTextColor)),
             const SizedBox(height: 16),
             TextFormField(
               controller: _ctrl,
@@ -53,7 +53,7 @@ class _EditTagNameSheetState extends State<EditTagNameSheet> {
               child: ElevatedButton(
                 onPressed: () => Navigator.of(context).pop(_ctrl.text.trim().isEmpty ? null : _ctrl.text.trim()),
                 style: ElevatedButton.styleFrom(backgroundColor: AppColors.primary, foregroundColor: Colors.white, minimumSize: const Size(0, 52)),
-                child: const Text('Save'),
+                child: Text('Save'),
               ),
             ),
           ],

@@ -64,15 +64,15 @@ class _NotificationPrefsScreenState extends State<NotificationPrefsScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Notifications'),
+        title: Text('Notifications'),
         centerTitle: false,
       ),
       body: ListView(
         children: [
           // ── Master toggle ─────────────────────────────────────────────────
           SwitchListTile(
-            secondary: const Icon(Icons.notifications_rounded),
-            title: const Text(
+            secondary: Icon(Icons.notifications_rounded),
+            title: Text(
               'All notifications',
               style: TextStyle(fontSize: 18, fontWeight: FontWeight.w500),
             ),
@@ -82,7 +82,7 @@ class _NotificationPrefsScreenState extends State<NotificationPrefsScreen> {
                   : 'Choose which to receive',
               style: TextStyle(
                 fontSize: 12,
-                color: AppColors.generalText.withValues(alpha: 0.6),
+                color: context.appTextColor.withValues(alpha: 0.6),
               ),
             ),
             value: _masterOn,
@@ -101,8 +101,8 @@ class _NotificationPrefsScreenState extends State<NotificationPrefsScreen> {
               child: Column(
                 children: [
                   SwitchListTile(
-                    title: const Text('Expense added'),
-                    subtitle: const Text(
+                    title: Text('Expense added'),
+                    subtitle: Text(
                         'When someone adds an expense with you'),
                     value: _expenseAdded,
                     onChanged: (v) => _setIndividual(
@@ -111,8 +111,8 @@ class _NotificationPrefsScreenState extends State<NotificationPrefsScreen> {
                   ),
                   const Divider(height: 1, indent: 72),
                   SwitchListTile(
-                    title: const Text('Settlement recorded'),
-                    subtitle: const Text(
+                    title: Text('Settlement recorded'),
+                    subtitle: Text(
                         'When someone records a settlement with you'),
                     value: _settlement,
                     onChanged: (v) => _setIndividual(
@@ -121,8 +121,8 @@ class _NotificationPrefsScreenState extends State<NotificationPrefsScreen> {
                   ),
                   const Divider(height: 1, indent: 72),
                   SwitchListTile(
-                    title: const Text('Contact joined'),
-                    subtitle: const Text(
+                    title: Text('Contact joined'),
+                    subtitle: Text(
                         'When a contact of yours joins SplitRight'),
                     value: _contactJoined,
                     onChanged: (v) => _setIndividual(
@@ -131,8 +131,8 @@ class _NotificationPrefsScreenState extends State<NotificationPrefsScreen> {
                   ),
                   const Divider(height: 1, indent: 72),
                   SwitchListTile(
-                    title: const Text('Overdue reminders'),
-                    subtitle: const Text(
+                    title: Text('Overdue reminders'),
+                    subtitle: Text(
                         'Nudge when a balance is 30+ days outstanding'),
                     value: _reminders,
                     onChanged: (v) => _setIndividual(

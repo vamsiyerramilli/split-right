@@ -62,7 +62,7 @@ class _ChangePhoneScreenState extends ConsumerState<ChangePhoneScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Change phone number'),
+        title: Text('Change phone number'),
         centerTitle: false,
       ),
       body: SafeArea(
@@ -71,9 +71,9 @@ class _ChangePhoneScreenState extends ConsumerState<ChangePhoneScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
+              Text(
                 'Enter the new phone number you want to use for your account.',
-                style: TextStyle(fontSize: 16, color: AppColors.generalText),
+                style: TextStyle(fontSize: 16, color: context.appTextColor),
               ),
               const SizedBox(height: 24),
 
@@ -90,7 +90,7 @@ class _ChangePhoneScreenState extends ConsumerState<ChangePhoneScreen> {
                 'A verification code will be sent to this number.',
                 style: TextStyle(
                   fontSize: 14,
-                  color: AppColors.generalText.withValues(alpha: 0.6),
+                  color: context.appTextColor.withValues(alpha: 0.6),
                 ),
               ),
 
@@ -98,7 +98,7 @@ class _ChangePhoneScreenState extends ConsumerState<ChangePhoneScreen> {
                 const SizedBox(height: 12),
                 Text(
                   _error!,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 13,
                     color: AppColors.negative,
                   ),
@@ -110,7 +110,7 @@ class _ChangePhoneScreenState extends ConsumerState<ChangePhoneScreen> {
               SizedBox(
                 width: double.infinity,
                 child: _loading
-                    ? const Center(
+                    ? Center(
                         child: CircularProgressIndicator(
                             color: AppColors.primary))
                     : V2PrimaryButton(

@@ -50,6 +50,7 @@ class SplitRightApp extends ConsumerWidget {
         ).copyWith(
           surface: AppColors.darkSurface,
           primary: AppColors.darkPrimary,
+          onSurface: AppColors.darkGeneralText,
         ),
         scaffoldBackgroundColor: AppColors.darkSurface,
         appBarTheme: const AppBarTheme(

@@ -97,12 +97,12 @@ class _RecordSettlementScreenState
               ),
             ),
             const SizedBox(height: 20),
-            const Text(
+            Text(
               'Discard changes?',
               style: TextStyle(
                 fontSize: 17,
                 fontWeight: FontWeight.w600,
-                color: AppColors.generalText,
+                color: context.appTextColor,
               ),
             ),
             const SizedBox(height: 8),
@@ -110,7 +110,7 @@ class _RecordSettlementScreenState
               'Your edits won\'t be saved.',
               style: TextStyle(
                 fontSize: 14,
-                color: AppColors.generalText.withValues(alpha: 0.6),
+                color: context.appTextColor.withValues(alpha: 0.6),
               ),
             ),
             const SizedBox(height: 20),
@@ -243,7 +243,7 @@ class _RecordSettlementScreenState
         child: Scaffold(
           resizeToAvoidBottomInset: true,
           appBar: AppBar(
-            title: const Text(
+            title: Text(
               'Record settlement',
               style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
             ),
@@ -277,10 +277,10 @@ class _RecordSettlementScreenState
                                       name,
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
-                                      style: const TextStyle(
+                                      style: TextStyle(
                                         fontSize: 17,
                                         fontWeight: FontWeight.w600,
-                                        color: AppColors.generalText,
+                                        color: context.appTextColor,
                                       ),
                                     ),
                                     const SizedBox(height: 2),
@@ -288,7 +288,7 @@ class _RecordSettlementScreenState
                                       directionLabel,
                                       style: TextStyle(
                                         fontSize: 13,
-                                        color: AppColors.generalText
+                                        color: context.appTextColor
                                             .withValues(alpha: 0.6),
                                       ),
                                     ),
@@ -298,10 +298,10 @@ class _RecordSettlementScreenState
                               const SizedBox(width: 12),
                               Text(
                                 _fmt(_balance.absBalance),
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 26,
                                   fontWeight: FontWeight.bold,
-                                  color: AppColors.generalText,
+                                  color: context.appTextColor,
                                 ),
                               ),
                             ],
@@ -319,7 +319,7 @@ class _RecordSettlementScreenState
                             crossAxisAlignment: CrossAxisAlignment.center,
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
-                              const Text(
+                              Text(
                                 '₹',
                                 style: TextStyle(
                                   fontSize: 24,
@@ -338,7 +338,7 @@ class _RecordSettlementScreenState
                                     FilteringTextInputFormatter.allow(
                                         RegExp(r'^\d*\.?\d{0,2}')),
                                   ],
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontSize: 36,
                                     fontWeight: FontWeight.bold,
                                     color: AppColors.primary,
@@ -364,7 +364,7 @@ class _RecordSettlementScreenState
                             V2Input(
                               controller: _dateController,
                               label: 'Date',
-                              suffixIcon: const Icon(
+                              suffixIcon: Icon(
                                 Icons.calendar_today_rounded,
                                 size: 18,
                                 color: AppColors.primary,

@@ -47,7 +47,7 @@ class V2Input extends StatelessWidget {
       onChanged: onChanged,
       textCapitalization: textCapitalization,
       inputFormatters: inputFormatters,
-      style: const TextStyle(fontSize: 18, color: AppColors.generalText),
+      style: TextStyle(fontSize: 18, color: context.appTextColor),
       decoration: InputDecoration(
         labelText: label,
         hintText: hint,
@@ -74,7 +74,7 @@ class V2Input extends StatelessWidget {
         ),
         labelStyle: TextStyle(
           fontSize: 12,
-          color: AppColors.generalText.withValues(alpha: 0.7),
+          color: context.appTextColor.withValues(alpha: 0.7),
         ),
       ),
     );

@@ -58,7 +58,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       appBar: AppBar(
         surfaceTintColor: Colors.transparent,
         scrolledUnderElevation: 0,
-        title: const Text(
+        title: Text(
           'SplitRight',
           style: TextStyle(fontSize: 24, fontWeight: FontWeight.w600, color: AppColors.primary),
         ),
@@ -68,7 +68,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         backgroundColor: AppColors.primary,
         foregroundColor: Colors.white,
         onPressed: () => context.push('/expense/new'),
-        child: const Icon(Icons.add_rounded),
+        child: Icon(Icons.add_rounded),
       ),
       body: homeAsync.when(
         loading: () => const _LoadingBody(),
@@ -107,7 +107,7 @@ class _LoadingBody extends StatelessWidget {
               'Loading your balances...',
               style: TextStyle(
                 fontSize: 14,
-                color: AppColors.generalText.withValues(alpha: 0.6),
+                color: context.appTextColor.withValues(alpha: 0.6),
               ),
             ),
           ),
@@ -231,7 +231,7 @@ class _HomeBody extends StatelessWidget {
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    const Icon(
+                    Icon(
                       Icons.check_circle_outline_rounded,
                       size: 24,
                       color: AppColors.positive,
@@ -270,7 +270,7 @@ class _HomeBody extends StatelessWidget {
                 child: _DashedPlaceholderTile(label: 'No tags yet'),
               ),
             ),
-            const SliverToBoxAdapter(
+            SliverToBoxAdapter(
               child: Padding(
                 padding: EdgeInsets.only(top: 8),
                 child: Center(
@@ -278,7 +278,7 @@ class _HomeBody extends StatelessWidget {
                     'Add people to split expenses',
                     style: TextStyle(
                       fontSize: 14,
-                      color: AppColors.generalText,
+                      color: context.appTextColor,
                     ),
                   ),
                 ),
@@ -297,7 +297,7 @@ class _HomeBody extends StatelessWidget {
             ],
           ],
 
-          const SliverToBoxAdapter(child: SizedBox(height: 80)),
+          SliverToBoxAdapter(child: SizedBox(height: 80)),
         ],
       ),
     );
@@ -354,7 +354,7 @@ class _HomeBody extends StatelessWidget {
                       style: TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.w500,
-                        color: AppColors.generalText.withValues(alpha: 0.6),
+                        color: context.appTextColor.withValues(alpha: 0.6),
                       ),
                     ),
                     const SizedBox(width: 4),
@@ -363,7 +363,7 @@ class _HomeBody extends StatelessWidget {
                           ? Icons.keyboard_arrow_up_rounded
                           : Icons.keyboard_arrow_down_rounded,
                       size: 18,
-                      color: AppColors.generalText.withValues(alpha: 0.6),
+                      color: context.appTextColor.withValues(alpha: 0.6),
                     ),
                   ],
                 ),
@@ -462,7 +462,7 @@ class _PersonTile extends StatelessWidget {
                     style: TextStyle(
                       fontSize: 17,
                       fontWeight: FontWeight.w600,
-                      color: AppColors.generalText.withValues(alpha: 0.6),
+                      color: context.appTextColor.withValues(alpha: 0.6),
                     ),
                   ),
                 ),
@@ -473,7 +473,7 @@ class _PersonTile extends StatelessWidget {
                     color: AppColors.positiveLight,
                     borderRadius: BorderRadius.circular(12),
                   ),
-                  child: const Text(
+                  child: Text(
                     'Settled',
                     style: TextStyle(
                       fontSize: 12,
@@ -493,7 +493,7 @@ class _PersonTile extends StatelessWidget {
     final amountColor =
         balance.theyOweMe ? AppColors.positive : AppColors.negative;
     final directionLabel = balance.theyOweMe ? 'owes you' : 'you owe';
-    final metaLine = _metaLine(balance);
+    final metaLine = _metaLine(balance, context);
 
     return InkWell(
       onTap: id != null ? () => context.push('/person/$id') : null,
@@ -515,10 +515,10 @@ class _PersonTile extends StatelessWidget {
                       name,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 17,
                         fontWeight: FontWeight.w600,
-                        color: AppColors.generalText,
+                        color: context.appTextColor,
                       ),
                     ),
                     if (metaLine != null) ...[
@@ -543,7 +543,7 @@ class _PersonTile extends StatelessWidget {
                     directionLabel,
                     style: TextStyle(
                       fontSize: 12,
-                      color: AppColors.generalText.withValues(alpha: 0.6),
+                      color: context.appTextColor.withValues(alpha: 0.6),
                     ),
                   ),
                   const SizedBox(height: 2),
@@ -564,7 +564,7 @@ class _PersonTile extends StatelessWidget {
     );
   }
 
-  _MetaLine? _metaLine(BalanceSummary balance) {
+  _MetaLine? _metaLine(BalanceSummary balance, BuildContext context) {
     if (balance.oldestShareDate == null) return null;
     final days =
         DateTime.now().difference(balance.oldestShareDate!).inDays;
@@ -574,7 +574,7 @@ class _PersonTile extends StatelessWidget {
     if (days >= 7) {
       return _MetaLine('Overdue for ${days}d', AppColors.overdueAmber);
     }
-    return _MetaLine('${days}d', AppColors.generalText.withValues(alpha: 0.6));
+    return _MetaLine('${days}d', context.appTextColor.withValues(alpha: 0.6));
   }
 }
 
@@ -624,10 +624,10 @@ class _TagTile extends StatelessWidget {
                   tagBalance.tagName,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 17,
                     fontWeight: FontWeight.w600,
-                    color: AppColors.generalText,
+                    color: context.appTextColor,
                   ),
                 ),
               ),
@@ -640,7 +640,7 @@ class _TagTile extends StatelessWidget {
                     directionLabel,
                     style: TextStyle(
                       fontSize: 12,
-                      color: AppColors.generalText.withValues(alpha: 0.6),
+                      color: context.appTextColor.withValues(alpha: 0.6),
                     ),
                   ),
                   const SizedBox(height: 2),
@@ -682,14 +682,14 @@ class _SeeAllRow extends StatelessWidget {
             children: [
               Text(
                 label,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.w500,
                   color: AppColors.primary,
                 ),
               ),
               const SizedBox(width: 2),
-              const Icon(
+              Icon(
                 Icons.chevron_right_rounded,
                 size: 16,
                 color: AppColors.primary,
@@ -719,7 +719,7 @@ class _DashedPlaceholderTile extends StatelessWidget {
             label,
             style: TextStyle(
               fontSize: 14,
-              color: AppColors.generalText.withValues(alpha: 0.5),
+              color: context.appTextColor.withValues(alpha: 0.5),
             ),
           ),
         ),

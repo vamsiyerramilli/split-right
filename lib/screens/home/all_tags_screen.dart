@@ -29,7 +29,7 @@ class AllTagsScreen extends ConsumerWidget {
       appBar: AppBar(
         surfaceTintColor: Colors.transparent,
         scrolledUnderElevation: 0,
-        title: const Text(
+        title: Text(
           'Tags',
           style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
         ),
@@ -39,7 +39,7 @@ class AllTagsScreen extends ConsumerWidget {
         backgroundColor: AppColors.primary,
         foregroundColor: Colors.white,
         onPressed: () => context.push('/expense/new'),
-        child: const Icon(Icons.add_rounded),
+        child: Icon(Icons.add_rounded),
       ),
       body: homeAsync.when(
         loading: () => Column(
@@ -53,7 +53,7 @@ class AllTagsScreen extends ConsumerWidget {
                   'Loading your balances...',
                   style: TextStyle(
                     fontSize: 14,
-                    color: AppColors.generalText.withValues(alpha: 0.6),
+                    color: context.appTextColor.withValues(alpha: 0.6),
                   ),
                 ),
               ),
@@ -130,10 +130,10 @@ class _TagTile extends StatelessWidget {
                   tagBalance.tagName,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 17,
                     fontWeight: FontWeight.w600,
-                    color: AppColors.generalText,
+                    color: context.appTextColor,
                   ),
                 ),
               ),
@@ -146,7 +146,7 @@ class _TagTile extends StatelessWidget {
                     directionLabel,
                     style: TextStyle(
                       fontSize: 12,
-                      color: AppColors.generalText.withValues(alpha: 0.6),
+                      color: context.appTextColor.withValues(alpha: 0.6),
                     ),
                   ),
                   const SizedBox(height: 2),

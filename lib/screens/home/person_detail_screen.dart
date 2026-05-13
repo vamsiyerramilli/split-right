@@ -49,8 +49,8 @@ class PersonDetailScreen extends ConsumerWidget {
         centerTitle: false,
         actions: [
           IconButton(
-            icon: const Icon(Icons.edit_rounded),
-            color: AppColors.generalText.withValues(alpha: 0.6),
+            icon: Icon(Icons.edit_rounded),
+            color: context.appTextColor.withValues(alpha: 0.6),
             onPressed: () => context.push('/contacts/$personId/edit'),
           ),
         ],
@@ -63,7 +63,7 @@ class PersonDetailScreen extends ConsumerWidget {
               ExpensePrefill(prefillPersonId: personId);
           context.push('/expense/new');
         },
-        child: const Icon(Icons.add_rounded),
+        child: Icon(Icons.add_rounded),
       ),
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -95,14 +95,14 @@ class PersonDetailScreen extends ConsumerWidget {
                       Icon(
                         Icons.phone_rounded,
                         size: 18,
-                        color: AppColors.generalText.withValues(alpha: 0.6),
+                        color: context.appTextColor.withValues(alpha: 0.6),
                       ),
                       const SizedBox(width: 8),
                       Text(
                         phoneNumber,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 14,
-                          color: AppColors.generalText,
+                          color: context.appTextColor,
                         ),
                       ),
                     ],
@@ -119,14 +119,14 @@ class PersonDetailScreen extends ConsumerWidget {
           ],
 
           // ── "Shared expenses" header ──────────────────────────────────────
-          const Padding(
+          Padding(
             padding: EdgeInsets.fromLTRB(16, 16, 16, 8),
             child: Text(
               'Shared expenses',
               style: TextStyle(
                 fontSize: 17,
                 fontWeight: FontWeight.w600,
-                color: AppColors.generalText,
+                color: context.appTextColor,
               ),
             ),
           ),
@@ -234,13 +234,13 @@ class _BalanceCard extends StatelessWidget {
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const Icon(
+            Icon(
               Icons.check_circle_outline_rounded,
               color: AppColors.positive,
               size: 28,
             ),
             const SizedBox(width: 10),
-            const Text(
+            Text(
               'All settled up',
               style: TextStyle(
                 fontSize: 16,
@@ -276,10 +276,10 @@ class _BalanceCard extends StatelessWidget {
                       topLabel,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 17,
                         fontWeight: FontWeight.w600,
-                        color: AppColors.generalText,
+                        color: context.appTextColor,
                       ),
                     ),
                     Text(
@@ -288,7 +288,7 @@ class _BalanceCard extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         fontSize: 13,
-                        color: AppColors.generalText.withValues(alpha: 0.6),
+                        color: context.appTextColor.withValues(alpha: 0.6),
                       ),
                     ),
                   ],
@@ -297,10 +297,10 @@ class _BalanceCard extends StatelessWidget {
               const SizedBox(width: 12),
               Text(
                 _fmt(b.absBalance),
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 26,
                   fontWeight: FontWeight.bold,
-                  color: AppColors.generalText,
+                  color: context.appTextColor,
                 ),
               ),
             ],
@@ -386,29 +386,29 @@ class _EntryTile extends StatelessWidget {
               ),
             ),
             child: Icon(icon,
-                color: AppColors.generalText.withValues(alpha: 0.6), size: 22),
+                color: context.appTextColor.withValues(alpha: 0.6), size: 22),
           ),
           title: Text(
             title,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 17,
               fontWeight: FontWeight.w600,
-              color: AppColors.generalText,
+              color: context.appTextColor,
             ),
           ),
           subtitle: Text(
             subLabel,
             style: TextStyle(
               fontSize: 12,
-              color: AppColors.generalText.withValues(alpha: 0.6),
+              color: context.appTextColor.withValues(alpha: 0.6),
             ),
           ),
           trailing: Text(
             _fmt(entry.amount),
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 17,
               fontWeight: FontWeight.w600,
-              color: AppColors.generalText,
+              color: context.appTextColor,
             ),
           ),
         ),
@@ -442,17 +442,17 @@ class _EntryTile extends StatelessWidget {
           title,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 17,
             fontWeight: FontWeight.w600,
-            color: AppColors.generalText,
+            color: context.appTextColor,
           ),
         ),
         subtitle: Text(
           directionLabel,
           style: TextStyle(
             fontSize: 12,
-            color: AppColors.generalText.withValues(alpha: 0.6),
+            color: context.appTextColor.withValues(alpha: 0.6),
           ),
         ),
         trailing: Text(

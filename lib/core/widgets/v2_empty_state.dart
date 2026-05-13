@@ -17,12 +17,12 @@ class V2EmptyState extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 56, color: AppColors.generalText.withValues(alpha: 0.3)),
+            Icon(icon, size: 56, color: context.appTextColor.withValues(alpha: 0.3)),
             const SizedBox(height: 12),
-            Text(title, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: AppColors.generalText)),
+            Text(title, style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: context.appTextColor)),
             if (subtitle != null) ...[
               const SizedBox(height: 4),
-              Text(subtitle!, textAlign: TextAlign.center, style: TextStyle(fontSize: 14, color: AppColors.generalText.withValues(alpha: 0.6))),
+              Text(subtitle!, textAlign: TextAlign.center, style: TextStyle(fontSize: 14, color: context.appTextColor.withValues(alpha: 0.6))),
             ],
             if (actionLabel != null && onAction != null) ...[
               const SizedBox(height: 24),

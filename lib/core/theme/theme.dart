@@ -71,3 +71,13 @@ class AppColors {
   // ── Legacy alias (kept for any code still referencing AppColors.dark) ──
   static const dark = darkSurface;
 }
+
+/// Convenience extension — use `context.appTextColor` instead of
+/// manually checking brightness in every widget.
+extension AppTheme on BuildContext {
+  bool get isDark => Theme.of(this).brightness == Brightness.dark;
+  Color get appTextColor => isDark ? AppColors.darkGeneralText : AppColors.generalText;
+  Color get appHighlights => isDark ? AppColors.darkHighlights : AppColors.highlights;
+  Color get appBorder => isDark ? AppColors.darkBorder : AppColors.border;
+  Color get appSurfaceElevated => isDark ? AppColors.darkSurfaceElevated : AppColors.surfaceElevated;
+}

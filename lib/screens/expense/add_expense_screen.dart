@@ -238,13 +238,13 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
       final confirm = await showDialog<bool>(
         context: context,
         builder: (ctx) => AlertDialog(
-          title: const Text('Just you?'),
-          content: const Text(
+          title: Text('Just you?'),
+          content: Text(
               "You haven't added anyone else to split with. Continue solo, or go back to add people?"),
           actions: [
             TextButton(
               onPressed: () => Navigator.of(ctx).pop(false),
-              child: const Text('Add people'),
+              child: Text('Add people'),
             ),
             ElevatedButton(
               onPressed: () => Navigator.of(ctx).pop(true),
@@ -252,7 +252,7 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
                 backgroundColor: AppColors.primary,
                 foregroundColor: AppColors.onPrimary,
               ),
-              child: const Text('Continue'),
+              child: Text('Continue'),
             ),
           ],
         ),
@@ -309,9 +309,9 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
         child: Scaffold(
           resizeToAvoidBottomInset: true,
           appBar: AppBar(
-            title: const Text('New expense'),
+            title: Text('New expense'),
             leading: IconButton(
-              icon: const Icon(Icons.close_rounded),
+              icon: Icon(Icons.close_rounded),
               onPressed: () async {
                 final ok = await _confirmDiscard();
                 if (ok && mounted) {
@@ -339,7 +339,7 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
                             mainAxisAlignment: MainAxisAlignment.center,
                             crossAxisAlignment: CrossAxisAlignment.center,
                             children: [
-                              const Text(
+                              Text(
                                 '₹',
                                 style: TextStyle(
                                   fontSize: 24,
@@ -361,7 +361,7 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
                                         RegExp(r'^\d*\.?\d{0,2}')),
                                   ],
                                   textAlign: TextAlign.left,
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontSize: 36,
                                     fontWeight: FontWeight.bold,
                                     color: AppColors.primary,
@@ -371,7 +371,7 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
                                     hintStyle: TextStyle(
                                       fontSize: 36,
                                       fontWeight: FontWeight.bold,
-                                      color: AppColors.generalText
+                                      color: context.appTextColor
                                           .withValues(alpha: 0.3),
                                     ),
                                     border: InputBorder.none,
@@ -391,13 +391,13 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
                       TextField(
                         controller: _titleController,
                         keyboardType: TextInputType.text,
-                        style: const TextStyle(
-                            fontSize: 16, color: AppColors.generalText),
+                        style: TextStyle(
+                            fontSize: 16, color: context.appTextColor),
                         decoration: InputDecoration(
                           hintText: "What's this for?",
                           hintStyle: TextStyle(
                             fontSize: 16,
-                            color: AppColors.generalText.withValues(alpha: 0.4),
+                            color: context.appTextColor.withValues(alpha: 0.4),
                           ),
                           contentPadding: const EdgeInsets.symmetric(
                               horizontal: 16, vertical: 14),
@@ -507,12 +507,12 @@ class _DiscardSheet extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 20),
-          const Text(
+          Text(
             'Discard changes?',
             style: TextStyle(
               fontSize: 18,
               fontWeight: FontWeight.w600,
-              color: AppColors.generalText,
+              color: context.appTextColor,
             ),
             textAlign: TextAlign.center,
           ),
@@ -521,7 +521,7 @@ class _DiscardSheet extends StatelessWidget {
             'Your edits won\'t be saved.',
             style: TextStyle(
               fontSize: 14,
-              color: AppColors.generalText.withValues(alpha: 0.6),
+              color: context.appTextColor.withValues(alpha: 0.6),
             ),
             textAlign: TextAlign.center,
           ),
@@ -568,22 +568,22 @@ class _PickerRow extends StatelessWidget {
             const SizedBox(width: 12),
             Text(
               label,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 16,
-                color: AppColors.generalText,
+                color: context.appTextColor,
               ),
             ),
             const Spacer(),
             Text(
               trailingText,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 16,
                 color: AppColors.primary,
                 fontWeight: FontWeight.w500,
               ),
             ),
             const SizedBox(width: 4),
-            const Icon(
+            Icon(
               Icons.chevron_right_rounded,
               size: 18,
               color: AppColors.primary,
@@ -672,9 +672,9 @@ class _TagPill extends ConsumerWidget {
             if (hasTag) ...[
               V2TagChip(tagName: selectedTag!.name),
             ] else ...[
-              const Icon(Icons.label_rounded, size: 16, color: AppColors.primary),
+              Icon(Icons.label_rounded, size: 16, color: AppColors.primary),
               const SizedBox(width: 6),
-              const Text(
+              Text(
                 'Tag',
                 style: TextStyle(
                   fontSize: 14,
@@ -724,12 +724,12 @@ class _NotesPill extends StatelessWidget {
         child: Row(
           mainAxisAlignment: MainAxisAlignment.start,
           children: [
-            const Icon(Icons.notes_rounded, size: 16, color: AppColors.primary),
+            Icon(Icons.notes_rounded, size: 16, color: AppColors.primary),
             const SizedBox(width: 6),
             Expanded(
               child: Text(
                 hasNotes ? notes : 'Notes',
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.w500,
                   color: AppColors.primary,
@@ -798,12 +798,12 @@ class _NotesSheetState extends State<_NotesSheet> {
               ),
             ),
             const SizedBox(height: 16),
-            const Text(
+            Text(
               'Notes',
               style: TextStyle(
                 fontSize: 16,
                 fontWeight: FontWeight.w600,
-                color: AppColors.generalText,
+                color: context.appTextColor,
               ),
             ),
             const SizedBox(height: 12),
@@ -812,7 +812,7 @@ class _NotesSheetState extends State<_NotesSheet> {
               autofocus: true,
               maxLines: 4,
               style:
-                  const TextStyle(fontSize: 16, color: AppColors.generalText),
+                  TextStyle(fontSize: 16, color: context.appTextColor),
               decoration: InputDecoration(
                 hintText: 'Add a note…',
                 filled: true,
@@ -909,7 +909,7 @@ class _TagPickerSheetState extends ConsumerState<_TagPickerSheet> {
             textCapitalization: TextCapitalization.sentences,
             decoration: InputDecoration(
               hintText: 'Search or create tag…',
-              prefixIcon: const Icon(Icons.search_rounded, size: 18),
+              prefixIcon: Icon(Icons.search_rounded, size: 18),
               isDense: true,
               filled: true,
               fillColor: AppColors.surfaceElevated,
@@ -923,9 +923,9 @@ class _TagPickerSheetState extends ConsumerState<_TagPickerSheet> {
           if (widget.selectedTag != null)
             ListTile(
               dense: true,
-              leading: const Icon(Icons.close_rounded,
+              leading: Icon(Icons.close_rounded,
                   size: 16, color: AppColors.negative),
-              title: const Text('Remove tag',
+              title: Text('Remove tag',
                   style: TextStyle(color: AppColors.negative)),
               onTap: () {
                 widget.onTagChanged(null);
@@ -946,11 +946,11 @@ class _TagPickerSheetState extends ConsumerState<_TagPickerSheet> {
                         size: 16,
                         color: tag == widget.selectedTag
                             ? AppColors.primary
-                            : AppColors.generalText,
+                            : context.appTextColor,
                       ),
                       title: Text(tag.name),
                       trailing: tag == widget.selectedTag
-                          ? const Icon(Icons.check_rounded,
+                          ? Icon(Icons.check_rounded,
                               size: 16, color: AppColors.primary)
                           : null,
                       onTap: () {
@@ -961,10 +961,10 @@ class _TagPickerSheetState extends ConsumerState<_TagPickerSheet> {
                 if (showCreate)
                   ListTile(
                     dense: true,
-                    leading: const Icon(Icons.add_rounded,
+                    leading: Icon(Icons.add_rounded,
                         size: 16, color: AppColors.primary),
                     title: Text('Create "$query"',
-                        style: const TextStyle(color: AppColors.primary)),
+                        style: TextStyle(color: AppColors.primary)),
                     onTap: () async {
                       final name = query;
                       try {
@@ -1223,7 +1223,7 @@ class _SplitScreenState extends ConsumerState<_SplitScreen> {
       onTap: () => FocusScope.of(context).unfocus(),
       child: Scaffold(
         resizeToAvoidBottomInset: true,
-        appBar: AppBar(title: const Text('Split')),
+        appBar: AppBar(title: Text('Split')),
         body: Column(
           children: [
             Expanded(
@@ -1237,7 +1237,7 @@ class _SplitScreenState extends ConsumerState<_SplitScreen> {
                     Center(
                       child: Text(
                         _fmt(widget.totalAmount),
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 32,
                           fontWeight: FontWeight.bold,
                           color: AppColors.primary,
@@ -1295,7 +1295,7 @@ class _SplitScreenState extends ConsumerState<_SplitScreen> {
                             }
                           });
                         },
-                        child: const Text(
+                        child: Text(
                           'Split equally',
                           style: TextStyle(
                             fontSize: 14,
@@ -1399,7 +1399,7 @@ class _SplitPill extends StatelessWidget {
               style: TextStyle(
                 fontSize: 16,
                 fontWeight: FontWeight.w500,
-                color: active ? AppColors.onPrimary : AppColors.generalText,
+                color: active ? AppColors.onPrimary : context.appTextColor,
               ),
             ),
           ),
@@ -1460,10 +1460,10 @@ class _PersonRow extends StatelessWidget {
               Expanded(
                 child: Text(
                   participant.label,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 17,
                     fontWeight: FontWeight.w600,
-                    color: AppColors.generalText,
+                    color: context.appTextColor,
                   ),
                   overflow: TextOverflow.ellipsis,
                 ),
@@ -1480,9 +1480,9 @@ class _PersonRow extends StatelessWidget {
                         RegExp(r'^\d*\.?\d{0,2}')),
                   ],
                   textAlign: TextAlign.right,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 17,
-                    color: AppColors.generalText,
+                    color: context.appTextColor,
                   ),
                   decoration: InputDecoration(
                     prefixText: prefixText,
@@ -1521,7 +1521,7 @@ class _PersonRow extends StatelessWidget {
                   equiv,
                   style: TextStyle(
                     fontSize: 12,
-                    color: AppColors.generalText.withValues(alpha: 0.6),
+                    color: context.appTextColor.withValues(alpha: 0.6),
                   ),
                 ),
               ),
@@ -1590,7 +1590,7 @@ class _StickyValidationBar extends StatelessWidget {
       }
     } else {
       barColor = AppColors.highlights;
-      textColor = AppColors.generalText;
+      textColor = context.appTextColor;
       barIcon = Icons.info_rounded;
       if (splitMode == 'shares') {
         barText = 'Enter a weight for each person';
@@ -1675,7 +1675,7 @@ class _SinglePickerSheetState extends State<_SinglePickerSheet> {
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDialogState) => AlertDialog(
-          title: const Text('New contact'),
+          title: Text('New contact'),
           content: TextField(
             controller: nameController,
             autofocus: true,
@@ -1685,13 +1685,13 @@ class _SinglePickerSheetState extends State<_SinglePickerSheet> {
           actions: [
             TextButton(
               onPressed: () => Navigator.of(ctx).pop(false),
-              child: const Text('Cancel'),
+              child: Text('Cancel'),
             ),
             TextButton(
               onPressed: nameController.text.trim().isEmpty
                   ? null
                   : () => Navigator.of(ctx).pop(true),
-              child: const Text('Add'),
+              child: Text('Add'),
             ),
           ],
         ),
@@ -1743,7 +1743,7 @@ class _SinglePickerSheetState extends State<_SinglePickerSheet> {
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
               child: Text(widget.title,
-                  style: const TextStyle(
+                  style: TextStyle(
                       fontSize: 18, fontWeight: FontWeight.bold)),
             ),
             const SizedBox(height: 8),
@@ -1753,9 +1753,9 @@ class _SinglePickerSheetState extends State<_SinglePickerSheet> {
                 controller: scrollController,
                 children: [
                   ListTile(
-                    leading: const Icon(Icons.person_add_rounded,
+                    leading: Icon(Icons.person_add_rounded,
                         color: AppColors.primary),
-                    title: const Text('Add new contact',
+                    title: Text('Add new contact',
                         style: TextStyle(color: AppColors.primary)),
                     onTap: _addNewContact,
                   ),
@@ -1763,7 +1763,7 @@ class _SinglePickerSheetState extends State<_SinglePickerSheet> {
                   ..._participants.map((p) => ListTile(
                         title: Text(p.label),
                         trailing: widget.selected == p
-                            ? const Icon(Icons.check_rounded,
+                            ? Icon(Icons.check_rounded,
                                 color: AppColors.primary)
                             : null,
                         onTap: () => Navigator.of(context).pop(p),
@@ -1813,7 +1813,7 @@ class _MultiPickerSheetState extends State<_MultiPickerSheet> {
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDialogState) => AlertDialog(
-          title: const Text('New contact'),
+          title: Text('New contact'),
           content: TextField(
             controller: nameController,
             autofocus: true,
@@ -1823,13 +1823,13 @@ class _MultiPickerSheetState extends State<_MultiPickerSheet> {
           actions: [
             TextButton(
               onPressed: () => Navigator.of(ctx).pop(false),
-              child: const Text('Cancel'),
+              child: Text('Cancel'),
             ),
             TextButton(
               onPressed: nameController.text.trim().isEmpty
                   ? null
                   : () => Navigator.of(ctx).pop(true),
-              child: const Text('Add'),
+              child: Text('Add'),
             ),
           ],
         ),
@@ -1886,7 +1886,7 @@ class _MultiPickerSheetState extends State<_MultiPickerSheet> {
                 children: [
                   Expanded(
                     child: Text(widget.title,
-                        style: const TextStyle(
+                        style: TextStyle(
                             fontSize: 18, fontWeight: FontWeight.bold)),
                   ),
                   ElevatedButton(
@@ -1895,7 +1895,7 @@ class _MultiPickerSheetState extends State<_MultiPickerSheet> {
                       backgroundColor: AppColors.primary,
                       foregroundColor: Colors.white,
                     ),
-                    child: const Text('Done'),
+                    child: Text('Done'),
                   ),
                 ],
               ),
@@ -1907,9 +1907,9 @@ class _MultiPickerSheetState extends State<_MultiPickerSheet> {
                 controller: scrollController,
                 children: [
                   ListTile(
-                    leading: const Icon(Icons.person_add_rounded,
+                    leading: Icon(Icons.person_add_rounded,
                         color: AppColors.primary),
-                    title: const Text('Add new contact',
+                    title: Text('Add new contact',
                         style: TextStyle(color: AppColors.primary)),
                     onTap: _addNewContact,
                   ),

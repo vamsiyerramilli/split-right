@@ -79,11 +79,11 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               const SizedBox(height: 24),
-              const Text(
+              Text(
                 'What should we call you?',
                 style: TextStyle(
                   fontSize: 18,
-                  color: AppColors.generalText,
+                  color: context.appTextColor,
                 ),
                 textAlign: TextAlign.center,
               ),
@@ -98,7 +98,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                 const SizedBox(height: 8),
                 Text(
                   _error!,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 12,
                     color: AppColors.negative,
                   ),
@@ -114,7 +114,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
               ),
               if (_loading) ...[
                 const SizedBox(height: 16),
-                const Center(
+                Center(
                   child: SizedBox(
                     height: 22,
                     width: 22,

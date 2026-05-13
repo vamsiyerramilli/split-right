@@ -82,7 +82,7 @@ class _PhoneEntryScreenState extends ConsumerState<PhoneEntryScreen> {
                 'Enter your mobile number to get started.',
                 style: TextStyle(
                   fontSize: 16,
-                  color: AppColors.generalText.withValues(alpha: 0.7),
+                  color: context.appTextColor.withValues(alpha: 0.7),
                 ),
               ),
               const SizedBox(height: 40),
@@ -107,12 +107,12 @@ class _PhoneEntryScreenState extends ConsumerState<PhoneEntryScreen> {
                           right: BorderSide(color: AppColors.border),
                         ),
                       ),
-                      child: const Text(
+                      child: Text(
                         '+91',
                         style: TextStyle(
                           fontSize: 18,
                           fontWeight: FontWeight.w600,
-                          color: AppColors.generalText,
+                          color: context.appTextColor,
                         ),
                       ),
                     ),
@@ -127,9 +127,9 @@ class _PhoneEntryScreenState extends ConsumerState<PhoneEntryScreen> {
                             FilteringTextInputFormatter.digitsOnly,
                             LengthLimitingTextInputFormatter(10),
                           ],
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 18,
-                            color: AppColors.generalText,
+                            color: context.appTextColor,
                           ),
                           decoration: const InputDecoration(
                             hintText: '10-digit number',
@@ -171,7 +171,7 @@ class _PhoneEntryScreenState extends ConsumerState<PhoneEntryScreen> {
               ),
               if (_loading) ...[
                 const SizedBox(height: 16),
-                const Center(
+                Center(
                   child: SizedBox(
                     height: 22,
                     width: 22,

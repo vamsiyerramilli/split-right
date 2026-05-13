@@ -41,7 +41,7 @@ class SummaryPill extends StatelessWidget {
               style: TextStyle(
                 fontSize: 11,
                 fontWeight: FontWeight.w500,
-                color: (isDark ? AppColors.darkGeneralText : AppColors.generalText).withValues(alpha: 0.6),
+                color: (isDark ? AppColors.darkGeneralText : context.appTextColor).withValues(alpha: 0.6),
                 letterSpacing: 0.5,
               ),
             ),

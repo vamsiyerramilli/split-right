@@ -40,7 +40,7 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
               const Spacer(),
               Text(
                 'SplitRight',
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 32,
                   fontWeight: FontWeight.bold,
                   color: AppColors.primary,
@@ -52,9 +52,9 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
                 name.isNotEmpty
                     ? 'Welcome back, $name!'
                     : 'Split expenses, not friendships',
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 16,
-                  color: AppColors.generalText,
+                  color: context.appTextColor,
                 ),
                 textAlign: TextAlign.center,
               ),

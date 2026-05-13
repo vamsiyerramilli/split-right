@@ -69,7 +69,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
               ),
             ),
             const SizedBox(height: 16),
-            const Text(
+            Text(
               'Discard changes?',
               style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
             ),
@@ -78,12 +78,12 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
               "Your edits won't be saved.",
               style: TextStyle(
                 fontSize: 14,
-                color: AppColors.generalText.withValues(alpha: 0.6),
+                color: context.appTextColor.withValues(alpha: 0.6),
               ),
             ),
             const SizedBox(height: 16),
             ListTile(
-              title: const Text(
+              title: Text(
                 'Discard',
                 textAlign: TextAlign.center,
                 style: TextStyle(
@@ -95,13 +95,13 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
               onTap: () => Navigator.of(ctx).pop(true),
             ),
             ListTile(
-              title: const Text(
+              title: Text(
                 'Keep editing',
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   fontSize: 18,
                   fontWeight: FontWeight.w500,
-                  color: AppColors.generalText,
+                  color: context.appTextColor,
                 ),
               ),
               onTap: () => Navigator.of(ctx).pop(false),
@@ -151,11 +151,11 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
       },
       child: Scaffold(
         appBar: AppBar(
-          title: const Text('Edit profile'),
+          title: Text('Edit profile'),
           centerTitle: false,
         ),
         body: _initializing
-            ? const Center(
+            ? Center(
                 child: CircularProgressIndicator(color: AppColors.primary))
             : Column(
                 children: [
@@ -186,7 +186,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                             currentName.isNotEmpty
                                 ? currentName
                                 : 'Your account',
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 17,
                               fontWeight: FontWeight.w600,
                               color: Colors.white,
@@ -223,16 +223,16 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                             ),
                             child: Row(
                               children: [
-                                const Icon(Icons.phone_rounded,
+                                Icon(Icons.phone_rounded,
                                     size: 18,
-                                    color: AppColors.generalText),
+                                    color: context.appTextColor),
                                 const SizedBox(width: 10),
                                 Expanded(
                                   child: Text(
                                     _phone.isNotEmpty ? _phone : 'No phone',
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       fontSize: 16,
-                                      color: AppColors.generalText,
+                                      color: context.appTextColor,
                                     ),
                                   ),
                                 ),
@@ -241,7 +241,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                                       context.push('/account/change-phone'),
                                   style: TextButton.styleFrom(
                                     foregroundColor: AppColors.primary,
-                                    textStyle: const TextStyle(
+                                    textStyle: TextStyle(
                                       fontSize: 14,
                                       fontWeight: FontWeight.w500,
                                     ),
@@ -250,7 +250,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                                     tapTargetSize:
                                         MaterialTapTargetSize.shrinkWrap,
                                   ),
-                                  child: const Text('Change'),
+                                  child: Text('Change'),
                                 ),
                               ],
                             ),
@@ -262,7 +262,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                           SizedBox(
                             width: double.infinity,
                             child: _loading
-                                ? const Center(
+                                ? Center(
                                     child: CircularProgressIndicator(
                                         color: AppColors.primary))
                                 : V2PrimaryButton(

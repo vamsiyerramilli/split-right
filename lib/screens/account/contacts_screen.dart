@@ -55,18 +55,18 @@ class _ContactsScreenState extends ConsumerState<ContactsScreen> {
       appBar: _searchActive
           ? AppBar(
               leading: IconButton(
-                icon: const Icon(Icons.arrow_back_rounded),
+                icon: Icon(Icons.arrow_back_rounded),
                 onPressed: _closeSearch,
               ),
               title: TextField(
                 controller: _searchController,
                 autofocus: true,
-                style: const TextStyle(fontSize: 16),
+                style: TextStyle(fontSize: 16),
                 decoration: InputDecoration(
                   hintText: 'Search contacts',
                   hintStyle: TextStyle(
                     fontSize: 16,
-                    color: AppColors.generalText.withValues(alpha: 0.5),
+                    color: context.appTextColor.withValues(alpha: 0.5),
                   ),
                   border: InputBorder.none,
                 ),
@@ -75,16 +75,16 @@ class _ContactsScreenState extends ConsumerState<ContactsScreen> {
               actions: [
                 TextButton(
                   onPressed: _closeSearch,
-                  child: const Text('Cancel'),
+                  child: Text('Cancel'),
                 ),
               ],
             )
           : AppBar(
-              title: const Text('Contacts'),
+              title: Text('Contacts'),
               centerTitle: false,
               actions: [
                 IconButton(
-                  icon: const Icon(Icons.search_rounded),
+                  icon: Icon(Icons.search_rounded),
                   tooltip: 'Search',
                   onPressed: _openSearch,
                 ),
@@ -94,10 +94,10 @@ class _ContactsScreenState extends ConsumerState<ContactsScreen> {
         backgroundColor: AppColors.primary,
         foregroundColor: Colors.white,
         onPressed: () => context.push('/contacts/new'),
-        child: const Icon(Icons.add_rounded),
+        child: Icon(Icons.add_rounded),
       ),
       body: contactsAsync.when(
-        loading: () => const Padding(
+        loading: () => Padding(
           padding: EdgeInsets.only(top: 8),
           child: V2SkeletonList(count: 3),
         ),
@@ -185,8 +185,8 @@ class _ContactTile extends StatelessWidget {
             fontSize: 17,
             fontWeight: FontWeight.w600,
             color: name.isNotEmpty
-                ? AppColors.generalText
-                : AppColors.generalText.withValues(alpha: 0.6),
+                ? context.appTextColor
+                : context.appTextColor.withValues(alpha: 0.6),
           ),
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
@@ -196,11 +196,11 @@ class _ContactTile extends StatelessWidget {
                 contact.phoneNumber!,
                 style: TextStyle(
                   fontSize: 12,
-                  color: AppColors.generalText.withValues(alpha: 0.6),
+                  color: context.appTextColor.withValues(alpha: 0.6),
                 ),
               )
             : null,
-        trailing: const Icon(Icons.chevron_right_rounded,
+        trailing: Icon(Icons.chevron_right_rounded,
             color: AppColors.border),
       );
   }

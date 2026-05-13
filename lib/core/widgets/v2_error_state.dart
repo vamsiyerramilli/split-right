@@ -15,16 +15,16 @@ class V2ErrorState extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.wifi_off_rounded, size: 48, color: AppColors.generalText.withValues(alpha: 0.4)),
+            Icon(Icons.wifi_off_rounded, size: 48, color: context.appTextColor.withValues(alpha: 0.4)),
             const SizedBox(height: 12),
-            Text(title, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: AppColors.generalText)),
+            Text(title, style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: context.appTextColor)),
             const SizedBox(height: 4),
-            Text(subtitle, textAlign: TextAlign.center, style: TextStyle(fontSize: 14, color: AppColors.generalText.withValues(alpha: 0.6))),
+            Text(subtitle, textAlign: TextAlign.center, style: TextStyle(fontSize: 14, color: context.appTextColor.withValues(alpha: 0.6))),
             const SizedBox(height: 24),
             ElevatedButton(
               onPressed: onRetry,
               style: ElevatedButton.styleFrom(backgroundColor: AppColors.primary, foregroundColor: Colors.white),
-              child: const Text('Retry'),
+              child: Text('Retry'),
             ),
           ],
         ),

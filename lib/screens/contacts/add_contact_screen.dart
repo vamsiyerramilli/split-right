@@ -53,7 +53,7 @@ class _AddContactScreenState extends ConsumerState<AddContactScreen> {
               ),
             ),
             const SizedBox(height: 16),
-            const Text(
+            Text(
               'Discard changes?',
               style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
             ),
@@ -62,12 +62,12 @@ class _AddContactScreenState extends ConsumerState<AddContactScreen> {
               "Your edits won't be saved.",
               style: TextStyle(
                 fontSize: 14,
-                color: AppColors.generalText.withValues(alpha: 0.6),
+                color: context.appTextColor.withValues(alpha: 0.6),
               ),
             ),
             const SizedBox(height: 16),
             ListTile(
-              title: const Text(
+              title: Text(
                 'Discard',
                 textAlign: TextAlign.center,
                 style: TextStyle(
@@ -79,13 +79,13 @@ class _AddContactScreenState extends ConsumerState<AddContactScreen> {
               onTap: () => Navigator.of(ctx).pop(true),
             ),
             ListTile(
-              title: const Text(
+              title: Text(
                 'Keep editing',
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   fontSize: 18,
                   fontWeight: FontWeight.w500,
-                  color: AppColors.generalText,
+                  color: context.appTextColor,
                 ),
               ),
               onTap: () => Navigator.of(ctx).pop(false),
@@ -137,7 +137,7 @@ class _AddContactScreenState extends ConsumerState<AddContactScreen> {
       },
       child: Scaffold(
         appBar: AppBar(
-          title: const Text('Add contact'),
+          title: Text('Add contact'),
           centerTitle: false,
         ),
         body: SafeArea(
@@ -175,7 +175,7 @@ class _AddContactScreenState extends ConsumerState<AddContactScreen> {
                     const SizedBox(height: 12),
                     Text(
                       _error!,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 13,
                         color: AppColors.negative,
                       ),
@@ -187,7 +187,7 @@ class _AddContactScreenState extends ConsumerState<AddContactScreen> {
                   SizedBox(
                     width: double.infinity,
                     child: _loading
-                        ? const Center(
+                        ? Center(
                             child: CircularProgressIndicator(
                                 color: AppColors.primary))
                         : V2PrimaryButton(

@@ -20,7 +20,7 @@ class V2FilterChip extends StatelessWidget {
         label,
         style: TextStyle(
           fontSize: 14,
-          color: selected ? AppColors.textOnDark : AppColors.generalText,
+          color: selected ? AppColors.textOnDark : context.appTextColor,
         ),
       ),
       selected: selected,

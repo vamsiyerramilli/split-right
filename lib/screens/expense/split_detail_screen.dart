@@ -278,7 +278,7 @@ class _SplitDetailScreenState extends State<SplitDetailScreen> {
         },
         child: Scaffold(
           resizeToAvoidBottomInset: true,
-          appBar: AppBar(title: const Text('Split')),
+          appBar: AppBar(title: Text('Split')),
           body: Column(
             children: [
               Expanded(
@@ -291,7 +291,7 @@ class _SplitDetailScreenState extends State<SplitDetailScreen> {
                       Center(
                         child: Text(
                           _sdFmt(widget.totalAmount),
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 32,
                             fontWeight: FontWeight.bold,
                             color: AppColors.primary,
@@ -336,7 +336,7 @@ class _SplitDetailScreenState extends State<SplitDetailScreen> {
                               }
                             });
                           },
-                          child: const Text(
+                          child: Text(
                             'Split equally',
                             style: TextStyle(
                               fontSize: 14,
@@ -446,7 +446,7 @@ class _SplitPill extends StatelessWidget {
               style: TextStyle(
                 fontSize: 16,
                 fontWeight: FontWeight.w500,
-                color: active ? AppColors.onPrimary : AppColors.generalText,
+                color: active ? AppColors.onPrimary : context.appTextColor,
               ),
             ),
           ),
@@ -504,10 +504,10 @@ class _PersonRow extends StatelessWidget {
           Expanded(
             child: Text(
               participant.label,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 17,
                 fontWeight: FontWeight.w600,
-                color: AppColors.generalText,
+                color: context.appTextColor,
               ),
               overflow: TextOverflow.ellipsis,
             ),
@@ -528,9 +528,9 @@ class _PersonRow extends StatelessWidget {
                         RegExp(r'^\d*\.?\d{0,2}')),
                   ],
                   textAlign: TextAlign.right,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 17,
-                    color: AppColors.generalText,
+                    color: context.appTextColor,
                   ),
                   decoration: InputDecoration(
                     suffixText: suffix,
@@ -560,7 +560,7 @@ class _PersonRow extends StatelessWidget {
                     equiv,
                     style: TextStyle(
                       fontSize: 12,
-                      color: AppColors.generalText.withValues(alpha: 0.6),
+                      color: context.appTextColor.withValues(alpha: 0.6),
                     ),
                   ),
                 ],
@@ -627,7 +627,7 @@ class _StickyBar extends StatelessWidget {
           : 'Over by ${_sdFmt(-unassigned)}';
     } else {
       barColor = AppColors.highlights;
-      textColor = AppColors.generalText;
+      textColor = context.appTextColor;
       barIcon = Icons.info_rounded;
       if (splitMode == 'shares') {
         barText = 'Enter a weight for each person';

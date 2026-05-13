@@ -144,7 +144,7 @@ class _LedgerScreenState extends ConsumerState<LedgerScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text(
+        title: Text(
           'SplitRight',
           style: TextStyle(
             fontSize: 24,
@@ -254,12 +254,12 @@ class _LedgerScreenState extends ConsumerState<LedgerScreen> {
 
   Widget _buildList(List<_LedgerRow> filteredRows) {
     if (filteredRows.isEmpty) {
-      return const Center(
+      return Center(
         child: Text(
           'No entries for this filter',
           style: TextStyle(
             fontSize: 14,
-            color: AppColors.generalText,
+            color: context.appTextColor,
           ),
         ),
       );
@@ -375,10 +375,10 @@ class _DateHeader extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(16, 20, 16, 6),
       child: Text(
         label,
-        style: const TextStyle(
+        style: TextStyle(
           fontSize: 13,
           fontWeight: FontWeight.w600,
-          color: AppColors.generalText,
+          color: context.appTextColor,
           letterSpacing: 0.3,
         ),
       ),
@@ -433,16 +433,16 @@ class _RowTile extends StatelessWidget {
       amountText = '$sign ${_fmt(row.amount)}';
     } else if (row.isWriteOff) {
       icon = Icons.do_not_disturb_rounded;
-      iconColor = AppColors.generalText;
+      iconColor = context.appTextColor;
       subtitle = 'Forgiven';
-      amountColor = AppColors.generalText;
+      amountColor = context.appTextColor;
       amountText = _fmt(row.amount);
     } else {
       // settlement
       icon = Icons.handshake_rounded;
-      iconColor = AppColors.generalText;
+      iconColor = context.appTextColor;
       subtitle = 'Settled';
-      amountColor = AppColors.generalText;
+      amountColor = context.appTextColor;
       amountText = _fmt(row.amount);
     }
 
@@ -471,10 +471,10 @@ class _RowTile extends StatelessWidget {
                       row.title,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 17,
                         fontWeight: FontWeight.w600,
-                        color: AppColors.generalText,
+                        color: context.appTextColor,
                       ),
                     ),
                     const SizedBox(height: 2),
@@ -484,7 +484,7 @@ class _RowTile extends StatelessWidget {
                           subtitle,
                           style: TextStyle(
                             fontSize: 12,
-                            color: AppColors.generalText.withValues(alpha: 0.6),
+                            color: context.appTextColor.withValues(alpha: 0.6),
                           ),
                         ),
                         if (row.tagName != null) ...[
@@ -510,7 +510,7 @@ class _RowTile extends StatelessWidget {
                     DateFormat('d MMM').format(row.date),
                     style: TextStyle(
                       fontSize: 12,
-                      color: AppColors.generalText.withValues(alpha: 0.6),
+                      color: context.appTextColor.withValues(alpha: 0.6),
                     ),
                   ),
                   const SizedBox(height: 2),

@@ -55,7 +55,7 @@ class TagDetailScreen extends ConsumerWidget {
               ExpensePrefill(prefillTagId: tagId);
           context.push('/expense/new');
         },
-        child: const Icon(Icons.add_rounded),
+        child: Icon(Icons.add_rounded),
       ),
       body: RefreshIndicator(
         color: AppColors.primary,
@@ -82,14 +82,14 @@ class TagDetailScreen extends ConsumerWidget {
             const SizedBox(height: 16),
 
             // ── Members section ───────────────────────────────────────────
-            const Padding(
+            Padding(
               padding: EdgeInsets.fromLTRB(16, 0, 16, 8),
               child: Text(
                 'Members',
                 style: TextStyle(
                   fontSize: 17,
                   fontWeight: FontWeight.w600,
-                  color: AppColors.generalText,
+                  color: context.appTextColor,
                 ),
               ),
             ),
@@ -102,7 +102,7 @@ class TagDetailScreen extends ConsumerWidget {
                     ref.refresh(tagMemberBalancesProvider(tagId)),
               ),
               data: (members) => members.isEmpty
-                  ? const Padding(
+                  ? Padding(
                       padding: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                       child: Text(
                         'All settled up',
@@ -139,14 +139,14 @@ class TagDetailScreen extends ConsumerWidget {
             const SizedBox(height: 16),
 
             // ── Expenses section ──────────────────────────────────────────
-            const Padding(
+            Padding(
               padding: EdgeInsets.fromLTRB(16, 0, 16, 8),
               child: Text(
                 'Expenses',
                 style: TextStyle(
                   fontSize: 17,
                   fontWeight: FontWeight.w600,
-                  color: AppColors.generalText,
+                  color: context.appTextColor,
                 ),
               ),
             ),
@@ -201,13 +201,13 @@ class _TagBalanceCard extends StatelessWidget {
           children: [
             Icon(iconForTag(tagName), size: 24, color: tagColor),
             const SizedBox(width: 10),
-            const Icon(
+            Icon(
               Icons.check_circle_outline_rounded,
               color: AppColors.positive,
               size: 24,
             ),
             const SizedBox(width: 8),
-            const Text(
+            Text(
               'All settled up',
               style: TextStyle(
                 fontSize: 16,
@@ -251,17 +251,17 @@ class _TagBalanceCard extends StatelessWidget {
                   tagName,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 17,
                     fontWeight: FontWeight.w600,
-                    color: AppColors.generalText,
+                    color: context.appTextColor,
                   ),
                 ),
                 Text(
                   directionLabel,
                   style: TextStyle(
                     fontSize: 13,
-                    color: AppColors.generalText.withValues(alpha: 0.6),
+                    color: context.appTextColor.withValues(alpha: 0.6),
                   ),
                 ),
               ],
@@ -303,17 +303,17 @@ class _MemberTile extends StatelessWidget {
         leading: MonogramAvatar(displayName: member.displayName, size: 44),
         title: Text(
           member.displayName,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 17,
             fontWeight: FontWeight.w600,
-            color: AppColors.generalText,
+            color: context.appTextColor,
           ),
         ),
         subtitle: Text(
           label,
           style: TextStyle(
             fontSize: 12,
-            color: AppColors.generalText.withValues(alpha: 0.6),
+            color: context.appTextColor.withValues(alpha: 0.6),
           ),
         ),
         trailing: Text(
@@ -399,10 +399,10 @@ class _SimplifiedSettlementCardState
         padding: const EdgeInsets.all(16),
         child: Row(
           children: [
-            const Icon(Icons.auto_fix_high_rounded,
+            Icon(Icons.auto_fix_high_rounded,
                 color: AppColors.primary, size: 28),
             const SizedBox(width: 12),
-            const Expanded(
+            Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -411,7 +411,7 @@ class _SimplifiedSettlementCardState
                     style: TextStyle(
                       fontWeight: FontWeight.w600,
                       fontSize: 15,
-                      color: AppColors.generalText,
+                      color: context.appTextColor,
                     ),
                   ),
                   SizedBox(height: 2),
@@ -419,7 +419,7 @@ class _SimplifiedSettlementCardState
                     'Settle everyone with the fewest transfers',
                     style: TextStyle(
                       fontSize: 12,
-                      color: AppColors.generalText,
+                      color: context.appTextColor,
                     ),
                   ),
                 ],
@@ -435,7 +435,7 @@ class _SimplifiedSettlementCardState
                   )
                 : TextButton(
                     onPressed: _suggest,
-                    child: const Text(
+                    child: Text(
                       'View',
                       style: TextStyle(color: AppColors.primary),
                     ),
@@ -528,7 +528,7 @@ class _SettlementSheetState extends ConsumerState<_SettlementSheet> {
             ),
           ),
           const SizedBox(height: 16),
-          const Padding(
+          Padding(
             padding: EdgeInsets.symmetric(horizontal: 20),
             child: Row(
               children: [
@@ -539,7 +539,7 @@ class _SettlementSheetState extends ConsumerState<_SettlementSheet> {
                   style: TextStyle(
                     fontWeight: FontWeight.bold,
                     fontSize: 17,
-                    color: AppColors.generalText,
+                    color: context.appTextColor,
                   ),
                 ),
               ],
@@ -565,14 +565,14 @@ class _SettlementSheetState extends ConsumerState<_SettlementSheet> {
 
             return ListTile(
               leading:
-                  const Icon(Icons.arrow_forward, color: AppColors.primary),
+                  Icon(Icons.arrow_forward, color: AppColors.primary),
               title: Text(
                 '$fromName pays $toName',
-                style: const TextStyle(fontWeight: FontWeight.w500),
+                style: TextStyle(fontWeight: FontWeight.w500),
               ),
               trailing: Text(
                 _fmt(amount),
-                style: const TextStyle(
+                style: TextStyle(
                     fontWeight: FontWeight.bold, fontSize: 15),
               ),
             );
@@ -590,7 +590,7 @@ class _SettlementSheetState extends ConsumerState<_SettlementSheet> {
                       shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(10)),
                     ),
-                    child: const Text('Cancel'),
+                    child: Text('Cancel'),
                   ),
                 ),
                 const SizedBox(width: 12),
@@ -611,7 +611,7 @@ class _SettlementSheetState extends ConsumerState<_SettlementSheet> {
                             child: CircularProgressIndicator(
                                 color: Colors.white, strokeWidth: 2),
                           )
-                        : const Text('Confirm & settle'),
+                        : Text('Confirm & settle'),
                   ),
                 ),
               ],
@@ -647,32 +647,32 @@ class _ExpenseRow extends StatelessWidget {
               width: 1,
             ),
           ),
-          child: const Icon(Icons.receipt_rounded,
+          child: Icon(Icons.receipt_rounded,
               color: AppColors.primary, size: 22),
         ),
         title: Text(
           expense.title,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 17,
             fontWeight: FontWeight.w600,
-            color: AppColors.generalText,
+            color: context.appTextColor,
           ),
         ),
         subtitle: Text(
           dateFmt.format(expense.expenseDate),
           style: TextStyle(
             fontSize: 12,
-            color: AppColors.generalText.withValues(alpha: 0.6),
+            color: context.appTextColor.withValues(alpha: 0.6),
           ),
         ),
         trailing: Text(
           _fmt(expense.totalAmount),
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 17,
             fontWeight: FontWeight.w600,
-            color: AppColors.generalText,
+            color: context.appTextColor,
           ),
         ),
       ),

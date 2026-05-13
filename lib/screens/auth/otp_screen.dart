@@ -145,7 +145,7 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
         
         elevation: 0,
         leading: BackButton(
-          color: AppColors.generalText,
+          color: context.appTextColor,
           onPressed: () => context.pop(),
         ),
       ),
@@ -159,14 +159,14 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
                 'Enter OTP',
                 style: theme.textTheme.headlineSmall?.copyWith(
                   fontWeight: FontWeight.bold,
-                  color: AppColors.generalText,
+                  color: context.appTextColor,
                 ),
               ),
               const SizedBox(height: 8),
               Text(
                 'We sent a 6-digit code to ${widget.phone}',
                 style: theme.textTheme.bodyMedium?.copyWith(
-                  color: AppColors.generalText.withValues(alpha: 0.6),
+                  color: context.appTextColor.withValues(alpha: 0.6),
                 ),
               ),
               const SizedBox(height: 36),
@@ -189,10 +189,10 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
                         inputFormatters: [
                           FilteringTextInputFormatter.digitsOnly,
                         ],
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 20,
                           fontWeight: FontWeight.w600,
-                          color: AppColors.generalText,
+                          color: context.appTextColor,
                         ),
                         decoration: InputDecoration(
                           counterText: '',
@@ -254,7 +254,7 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
                       fontSize: 15,
                       fontWeight: FontWeight.w600,
                       color: _resendSeconds > 0
-                          ? AppColors.generalText.withValues(alpha: 0.4)
+                          ? context.appTextColor.withValues(alpha: 0.4)
                           : AppColors.primary,
                     ),
                   ),
@@ -272,7 +272,7 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
               ),
               if (_loading) ...[
                 const SizedBox(height: 16),
-                const Center(
+                Center(
                   child: SizedBox(
                     height: 22,
                     width: 22,

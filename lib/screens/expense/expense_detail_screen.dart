@@ -38,14 +38,14 @@ class ExpenseDetailScreen extends ConsumerWidget {
         body: Center(child: CircularProgressIndicator(color: AppColors.primary)),
       ),
       error: (e, _) => Scaffold(
-        appBar: AppBar(title: const Text('Expense')),
+        appBar: AppBar(title: Text('Expense')),
         body: Center(
           child: Padding(
             padding: const EdgeInsets.all(24),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(Icons.error_rounded,
+                Icon(Icons.error_rounded,
                     size: 48, color: AppColors.negative),
                 const SizedBox(height: 12),
                 Text('Failed to load',
@@ -54,7 +54,7 @@ class ExpenseDetailScreen extends ConsumerWidget {
                 Text('$e',
                     textAlign: TextAlign.center,
                     style: TextStyle(
-                        color: AppColors.generalText.withValues(alpha: 0.6))),
+                        color: context.appTextColor.withValues(alpha: 0.6))),
                 const SizedBox(height: 20),
                 V2PrimaryButton(
                   label: 'Go back',
@@ -93,12 +93,12 @@ class ExpenseDetailScreen extends ConsumerWidget {
                     ),
                   ),
                   const SizedBox(height: 20),
-                  const Text(
+                  Text(
                     'Delete expense?',
                     style: TextStyle(
                       fontSize: 18,
                       fontWeight: FontWeight.w600,
-                      color: AppColors.generalText,
+                      color: context.appTextColor,
                     ),
                     textAlign: TextAlign.center,
                   ),
@@ -107,7 +107,7 @@ class ExpenseDetailScreen extends ConsumerWidget {
                     'This cannot be undone.',
                     style: TextStyle(
                       fontSize: 14,
-                      color: AppColors.generalText.withValues(alpha: 0.6),
+                      color: context.appTextColor.withValues(alpha: 0.6),
                     ),
                     textAlign: TextAlign.center,
                   ),
@@ -197,12 +197,12 @@ class ExpenseDetailScreen extends ConsumerWidget {
             centerTitle: false,
             actions: [
               IconButton(
-                icon: const Icon(Icons.edit_rounded),
+                icon: Icon(Icons.edit_rounded),
                 tooltip: 'Edit',
                 onPressed: () => context.push('/expense/${expense.id}/edit'),
               ),
               IconButton(
-                icon: const Icon(Icons.delete_outline_rounded),
+                icon: Icon(Icons.delete_outline_rounded),
                 tooltip: 'Delete',
                 onPressed: handleDelete,
               ),
@@ -227,7 +227,7 @@ class ExpenseDetailScreen extends ConsumerWidget {
                     children: [
                       Text(
                         _fmtAmount(expense.totalAmount),
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 40,
                           fontWeight: FontWeight.bold,
                           color: Colors.white,
@@ -254,7 +254,7 @@ class ExpenseDetailScreen extends ConsumerWidget {
                           ),
                           Text(
                             resolvePaidByLabel(),
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 14,
                               fontWeight: FontWeight.w600,
                               color: Colors.white,
@@ -273,7 +273,7 @@ class ExpenseDetailScreen extends ConsumerWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       // Split breakdown
-                      const Text(
+                      Text(
                         'Split breakdown',
                         style: TextStyle(
                           fontSize: 13,
@@ -317,7 +317,7 @@ class ExpenseDetailScreen extends ConsumerWidget {
                                         fontWeight: isMe
                                             ? FontWeight.w600
                                             : FontWeight.w500,
-                                        color: AppColors.generalText,
+                                        color: context.appTextColor,
                                       ),
                                     ),
                                     if (share.sharePercentage != null)
@@ -325,7 +325,7 @@ class ExpenseDetailScreen extends ConsumerWidget {
                                         '${share.sharePercentage!.toStringAsFixed(1)}%',
                                         style: TextStyle(
                                           fontSize: 12,
-                                          color: AppColors.generalText
+                                          color: context.appTextColor
                                               .withValues(alpha: 0.5),
                                         ),
                                       ),
@@ -339,7 +339,7 @@ class ExpenseDetailScreen extends ConsumerWidget {
                                   fontWeight: FontWeight.w600,
                                   color: isMe
                                       ? AppColors.primary
-                                      : AppColors.generalText,
+                                      : context.appTextColor,
                                 ),
                               ),
                             ],
@@ -350,7 +350,7 @@ class ExpenseDetailScreen extends ConsumerWidget {
                       // Tag
                       if (tag != null) ...[
                         const SizedBox(height: 20),
-                        const Text(
+                        Text(
                           'Tag',
                           style: TextStyle(
                             fontSize: 13,
@@ -366,7 +366,7 @@ class ExpenseDetailScreen extends ConsumerWidget {
                       // Notes
                       if ((expense.notes ?? '').isNotEmpty) ...[
                         const SizedBox(height: 20),
-                        const Text(
+                        Text(
                           'Notes',
                           style: TextStyle(
                             fontSize: 13,
@@ -386,9 +386,9 @@ class ExpenseDetailScreen extends ConsumerWidget {
                           ),
                           child: Text(
                             expense.notes!,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 14,
-                              color: AppColors.generalText,
+                              color: context.appTextColor,
                             ),
                           ),
                         ),

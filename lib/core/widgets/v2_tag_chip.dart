@@ -22,7 +22,7 @@ class V2TagChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final dotColor = colourForTag(tagName);
     final bg = selected ? AppColors.primary : AppColors.highlights;
-    final textColor = selected ? AppColors.textOnDark : AppColors.generalText;
+    final textColor = selected ? AppColors.textOnDark : context.appTextColor;
     return GestureDetector(
       onTap: onTap,
       child: Container(
