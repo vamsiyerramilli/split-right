@@ -23,7 +23,11 @@ class _SwipeToSettleState extends State<SwipeToSettle> {
   bool _hapticFired = false;
 
   void _onDragUpdate(DragUpdateDetails d) {
-    if (_revealed) return;
+    if (_revealed) {
+      // Right-swipe closes the revealed button
+      if (d.delta.dx > 4) _close();
+      return;
+    }
     final next = (_offset + d.delta.dx).clamp(-_revealWidth, 0.0);
     if (next == _offset) return;
     setState(() => _offset = next);
@@ -33,7 +37,8 @@ class _SwipeToSettleState extends State<SwipeToSettle> {
     }
   }
 
-  void _onDragEnd(DragEndDetails _) {
+  void _onDragEnd(DragEndDetails d) {
+    if (_revealed) return;
     if (_offset.abs() >= _hapticThreshold) {
       setState(() {
         _revealed = true;
