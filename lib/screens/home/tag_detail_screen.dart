@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
@@ -18,10 +19,12 @@ import '../../models/settlement_context.dart';
 import '../../models/tag_member_balance.dart';
 import '../../providers/contact_provider.dart';
 import '../../providers/expense_prefill_provider.dart';
+import '../../providers/expense_provider.dart';
 import '../../providers/home_provider.dart';
 import '../../providers/ledger_provider.dart';
 import '../../providers/tags_provider.dart';
 import '../../repositories/tags_repository.dart';
+import '../../core/widgets/v2_bottom_sheet.dart';
 
 final _currencyFmt = NumberFormat.currency(locale: 'en_IN', symbol: '₹');
 String _fmt(double v) => _currencyFmt.format(v);
@@ -628,17 +631,158 @@ class _SettlementSheetState extends ConsumerState<_SettlementSheet> {
 
 // ── Expense row ────────────────────────────────────────────────────────────────
 
-class _ExpenseRow extends StatelessWidget {
+class _ExpenseRow extends ConsumerWidget {
   const _ExpenseRow({required this.expense});
   final Expense expense;
 
+  void _showExpenseActionSheet(BuildContext ctx, WidgetRef ref) {
+    HapticFeedback.selectionClick();
+    showV2BottomSheet<void>(
+      context: ctx,
+      heightFraction: 0.38,
+      builder: (_) => Column(
+        children: [
+          _SheetItem(
+            icon: Icons.edit_outlined,
+            label: 'Edit',
+            onTap: () {
+              Navigator.pop(ctx);
+              HapticFeedback.mediumImpact();
+              ctx.push('/expense/${expense.id}/edit');
+            },
+          ),
+          _SheetItem(
+            icon: Icons.copy_outlined,
+            label: 'Duplicate',
+            onTap: () {
+              Navigator.pop(ctx);
+              HapticFeedback.mediumImpact();
+              _duplicateExpense(ctx, ref);
+            },
+          ),
+          _SheetItem(
+            icon: Icons.delete_outline_rounded,
+            label: 'Delete',
+            color: AppColors.negative,
+            onTap: () {
+              Navigator.pop(ctx);
+              _showDeleteConfirm(ctx, ref);
+            },
+          ),
+          _SheetCancel(onTap: () => Navigator.pop(ctx)),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _duplicateExpense(BuildContext ctx, WidgetRef ref) async {
+    try {
+      final repo = ref.read(expensesRepositoryProvider);
+      final newId = await repo.createExpense({
+        if (expense.paidByUserId != null)
+          'paid_by_user_id': expense.paidByUserId,
+        if (expense.paidByContactId != null)
+          'paid_by_contact_id': expense.paidByContactId,
+        'title': expense.title,
+        'total_amount': expense.totalAmount,
+        'currency': expense.currency,
+        'split_type': expense.splitType,
+        'expense_date': DateTime.now().toIso8601String().substring(0, 10),
+        'shares': expense.shares
+            .map((s) => {
+                  if (s.userId != null) 'user_id': s.userId,
+                  if (s.contactId != null) 'contact_id': s.contactId,
+                  'share_amount': s.shareAmount,
+                })
+            .toList(),
+        if (expense.tagId != null) 'tag_id': expense.tagId,
+        if (expense.notes != null) 'notes': expense.notes,
+      });
+      ref.invalidate(sharesWithContextProvider);
+      ref.invalidate(homeDataProvider);
+      ref.invalidate(ledgerEntriesProvider);
+      ref.invalidate(contactLedgerProvider);
+      ref.invalidate(tagExpensesProvider(expense.tagId ?? ''));
+      if (ctx.mounted) ctx.push('/expense/$newId/edit');
+    } catch (e) {
+      if (ctx.mounted) {
+        ScaffoldMessenger.of(ctx)
+            .showSnackBar(SnackBar(content: Text('Failed to duplicate: $e')));
+      }
+    }
+  }
+
+  void _showDeleteConfirm(BuildContext ctx, WidgetRef ref) {
+    showV2BottomSheet<void>(
+      context: ctx,
+      heightFraction: 0.30,
+      builder: (_) => Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const SizedBox(height: 8),
+            Text(
+              'Delete expense?',
+              style: TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w600,
+                color: ctx.appTextColor,
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              "This can't be undone.",
+              style: TextStyle(
+                fontSize: 14,
+                color: ctx.appTextColor.withValues(alpha: 0.6),
+              ),
+            ),
+            const SizedBox(height: 20),
+            _SheetItem(
+              icon: Icons.delete_outline_rounded,
+              label: 'Delete expense',
+              color: AppColors.negative,
+              onTap: () async {
+                Navigator.pop(ctx);
+                HapticFeedback.heavyImpact();
+                try {
+                  await ref
+                      .read(expensesRepositoryProvider)
+                      .deleteExpense(expense.id);
+                  ref.invalidate(sharesWithContextProvider);
+                  ref.invalidate(homeDataProvider);
+                  ref.invalidate(ledgerEntriesProvider);
+                  ref.invalidate(contactLedgerProvider);
+                  ref.invalidate(tagExpensesProvider(expense.tagId ?? ''));
+                  if (ctx.mounted) {
+                    ctx.pop(); // pop detail screen back to tag screen
+                    ScaffoldMessenger.of(ctx).showSnackBar(
+                        const SnackBar(content: Text('Expense deleted')));
+                  }
+                } catch (e) {
+                  if (ctx.mounted) {
+                    ScaffoldMessenger.of(ctx).showSnackBar(
+                        SnackBar(content: Text('Failed to delete: $e')));
+                  }
+                }
+              },
+            ),
+            _SheetCancel(onTap: () => Navigator.pop(ctx)),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final dateFmt = DateFormat('d MMM');
     return SizedBox(
       height: 64,
       child: ListTile(
         onTap: () => context.push('/expense/${expense.id}'),
+        onLongPress: () => _showExpenseActionSheet(context, ref),
         leading: Container(
           width: 44,
           height: 44,
@@ -676,6 +820,64 @@ class _ExpenseRow extends StatelessWidget {
             fontSize: 17,
             fontWeight: FontWeight.w600,
             color: context.appTextColor,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+// ── Action sheet helpers ──────────────────────────────────────────────────────
+
+class _SheetItem extends StatelessWidget {
+  const _SheetItem(
+      {required this.icon,
+      required this.label,
+      required this.onTap,
+      this.color});
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = color ?? context.appTextColor;
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+        child: Row(
+          children: [
+            Icon(icon, size: 22, color: c),
+            const SizedBox(width: 16),
+            Text(label,
+                style: TextStyle(
+                    fontSize: 16, color: c, fontWeight: FontWeight.w400)),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _SheetCancel extends StatelessWidget {
+  const _SheetCancel({required this.onTap});
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 14),
+        child: Center(
+          child: Text(
+            'Cancel',
+            style: TextStyle(
+              fontSize: 16,
+              color: context.appTextColor.withValues(alpha: 0.5),
+            ),
           ),
         ),
       ),

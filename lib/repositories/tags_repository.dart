@@ -55,6 +55,11 @@ class TagsRepository {
     return (data['transfers'] as List).cast<Map<String, dynamic>>();
   }
 
+  /// Updates the name of a tag.
+  Future<void> updateTagName(String tagId, String name) async {
+    await supabase.from('tags').update({'name': name}).eq('id', tagId);
+  }
+
   /// Calls the confirm-settlement edge function with a list of transfers.
   /// [tagId] is required so the server can scope FIFO attribution to that tag.
   Future<void> confirmSettlement(
