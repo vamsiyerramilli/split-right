@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../theme/theme.dart';
 
 class V2FilterChip extends StatelessWidget {
@@ -15,22 +16,33 @@ class V2FilterChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return FilterChip(
-      label: Text(
-        label,
-        style: TextStyle(
-          fontSize: 14,
-          color: selected ? AppColors.textOnDark : context.appTextColor,
+    final bg = selected ? AppColors.primary : context.appHighlights;
+    final textColor = selected ? AppColors.textOnDark : context.appTextColor;
+
+    return GestureDetector(
+      onTap: () {
+        HapticFeedback.selectionClick();
+        onSelected(!selected);
+      },
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 180),
+        curve: Curves.easeInOut,
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+        decoration: BoxDecoration(
+          color: bg,
+          borderRadius: BorderRadius.circular(20),
+        ),
+        child: AnimatedDefaultTextStyle(
+          duration: const Duration(milliseconds: 180),
+          curve: Curves.easeInOut,
+          style: TextStyle(
+            fontSize: 14,
+            fontWeight: FontWeight.w500,
+            color: textColor,
+          ),
+          child: Text(label),
         ),
       ),
-      selected: selected,
-      onSelected: onSelected,
-      selectedColor: AppColors.primary,
-      backgroundColor: context.appHighlights,
-      checkmarkColor: AppColors.textOnDark,
-      showCheckmark: false,
-      labelPadding: const EdgeInsets.symmetric(horizontal: 2),
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 0),
     );
   }
 }
