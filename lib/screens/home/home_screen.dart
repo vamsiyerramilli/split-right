@@ -734,6 +734,8 @@ class _TagTile extends ConsumerWidget {
             onTap: () async {
               Navigator.pop(ctx);
               HapticFeedback.mediumImpact();
+              await Future.delayed(const Duration(milliseconds: 250));
+              if (!ctx.mounted) return;
               final newName =
                   await showEditTagNameSheet(ctx, tagBalance.tagName);
               if (newName != null && newName.isNotEmpty) {
