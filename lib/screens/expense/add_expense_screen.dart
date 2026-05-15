@@ -7,6 +7,7 @@ import 'package:intl/intl.dart';
 import '../../core/supabase/client.dart';
 import '../../core/theme/theme.dart';
 import '../../core/widgets/monogram_avatar.dart';
+import '../../core/widgets/shake_widget.dart';
 import '../../core/widgets/v2_buttons.dart';
 import '../../core/widgets/v2_tag_chip.dart';
 import '../../models/contact.dart';
@@ -54,6 +55,7 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
   final _amountController = TextEditingController();
   final _titleController = TextEditingController();
   final _amountFocusNode = FocusNode();
+  final _amountShakeKey = GlobalKey<ShakeWidgetState>();
   _Participant? _paidBy;
   List<_Participant> _splitWith = [];
   Tag? _pendingTag;
@@ -223,6 +225,10 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
   }
 
   Future<void> _proceed() async {
+    if (!_canProceed) {
+      _amountShakeKey.currentState?.shake();
+      return;
+    }
     final amount = double.parse(_amountController.text);
     final title = _titleController.text.trim().isNotEmpty
         ? _titleController.text.trim()
@@ -330,7 +336,9 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       // ── Amount area ─────────────────────────────────────
-                      GestureDetector(
+                      ShakeWidget(
+                        key: _amountShakeKey,
+                        child: GestureDetector(
                         behavior: HitTestBehavior.opaque,
                         onTap: () => _amountFocusNode.requestFocus(),
                         child: SizedBox(
@@ -383,6 +391,7 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
                             ],
                           ),
                         ),
+                      ),
                       ),
 
                       const SizedBox(height: 16),
@@ -467,7 +476,7 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
                     width: double.infinity,
                     child: V2PrimaryButton(
                       label: 'Next →',
-                      onPressed: _canProceed ? _proceed : null,
+                      onPressed: _proceed,
                     ),
                   ),
                 ),

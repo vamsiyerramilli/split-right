@@ -36,6 +36,9 @@ dependencies:
   # Contacts import — parked: contacts_service + flutter_contacts both crash on iOS 18 at startup
   # permission_handler: ^11.3.1
 
+  # Animations
+  animations: ^2.0.0
+
   # Loading skeletons
   shimmer: ^3.0.0
 

@@ -7,6 +7,7 @@ import 'package:intl/intl.dart';
 import '../../core/supabase/client.dart';
 import '../../core/theme/theme.dart';
 import '../../core/widgets/glass_container.dart';
+import '../../core/widgets/shake_widget.dart';
 import '../../core/widgets/v2_buttons.dart';
 import '../../core/widgets/v2_input.dart';
 import '../../models/balance_summary.dart';
@@ -33,6 +34,7 @@ class _RecordSettlementScreenState
   final _amountController = TextEditingController();
   final _dateController = TextEditingController();
   final _noteController = TextEditingController();
+  final _amountShakeKey = GlobalKey<ShakeWidgetState>();
 
   // 'settlement' = money changed hands outside the app
   // 'write_off'  = creditor forgives the debt (only when theyOweMe)
@@ -62,11 +64,6 @@ class _RecordSettlementScreenState
   bool get _isAmountChanged {
     final v = double.tryParse(_amountController.text) ?? 0;
     return (v - _originalAmount).abs() > 0.001;
-  }
-
-  bool get _canSubmit {
-    final v = double.tryParse(_amountController.text) ?? 0;
-    return v > 0 && !_submitting;
   }
 
   Future<bool> _onWillPop() async {
@@ -153,7 +150,11 @@ class _RecordSettlementScreenState
 
   Future<void> _submit() async {
     final amount = double.tryParse(_amountController.text) ?? 0;
-    if (amount <= 0 || _submitting) return;
+    if (_submitting) return;
+    if (amount <= 0) {
+      _amountShakeKey.currentState?.shake();
+      return;
+    }
 
     setState(() => _submitting = true);
 
@@ -313,46 +314,49 @@ class _RecordSettlementScreenState
                         // ── Amount input ─────────────────────────────────────
                         // Large amount display area backed by an invisible
                         // numeric text field
-                        GestureDetector(
-                          onTap: () {},
-                          child: Row(
-                            crossAxisAlignment: CrossAxisAlignment.center,
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Text(
-                                '₹',
-                                style: TextStyle(
-                                  fontSize: 24,
-                                  fontWeight: FontWeight.bold,
-                                  color: AppColors.primary,
-                                ),
-                              ),
-                              const SizedBox(width: 6),
-                              IntrinsicWidth(
-                                child: TextFormField(
-                                  controller: _amountController,
-                                  keyboardType:
-                                      const TextInputType.numberWithOptions(
-                                          decimal: true),
-                                  inputFormatters: [
-                                    FilteringTextInputFormatter.allow(
-                                        RegExp(r'^\d*\.?\d{0,2}')),
-                                  ],
+                        ShakeWidget(
+                          key: _amountShakeKey,
+                          child: GestureDetector(
+                            onTap: () {},
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.center,
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Text(
+                                  '₹',
                                   style: TextStyle(
-                                    fontSize: 36,
+                                    fontSize: 24,
                                     fontWeight: FontWeight.bold,
                                     color: AppColors.primary,
                                   ),
-                                  decoration: InputDecoration(
-                                    border: InputBorder.none,
-                                    contentPadding: EdgeInsets.zero,
-                                    isDense: true,
-                                    constraints: BoxConstraints(minWidth: 80),
-                                  ),
-                                  onChanged: (_) => setState(() {}),
                                 ),
-                              ),
-                            ],
+                                const SizedBox(width: 6),
+                                IntrinsicWidth(
+                                  child: TextFormField(
+                                    controller: _amountController,
+                                    keyboardType:
+                                        const TextInputType.numberWithOptions(
+                                            decimal: true),
+                                    inputFormatters: [
+                                      FilteringTextInputFormatter.allow(
+                                          RegExp(r'^\d*\.?\d{0,2}')),
+                                    ],
+                                    style: TextStyle(
+                                      fontSize: 36,
+                                      fontWeight: FontWeight.bold,
+                                      color: AppColors.primary,
+                                    ),
+                                    decoration: InputDecoration(
+                                      border: InputBorder.none,
+                                      contentPadding: EdgeInsets.zero,
+                                      isDense: true,
+                                      constraints: BoxConstraints(minWidth: 80),
+                                    ),
+                                    onChanged: (_) => setState(() {}),
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
                         ),
 
@@ -409,14 +413,14 @@ class _RecordSettlementScreenState
                   ),
                   child: SizedBox(
                     width: double.infinity,
-                    child: _submitting
-                        ? const V2PrimaryButton(label: 'Recording...')
-                        : V2PrimaryButton(
-                            label: _type == 'write_off'
-                                ? 'Write off'
-                                : 'Record settlement',
-                            onPressed: _canSubmit ? _submit : null,
-                          ),
+                    child: V2PrimaryButton(
+                      label: _submitting
+                          ? 'Recording...'
+                          : _type == 'write_off'
+                              ? 'Write off'
+                              : 'Record settlement',
+                      onPressed: _submitting ? null : _submit,
+                    ),
                   ),
                 ),
               ],

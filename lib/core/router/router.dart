@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:animations/animations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -134,6 +135,24 @@ class _AppShellState extends ConsumerState<_AppShell> {
   }
 }
 
+// ── Shared-axis Z page transition helper ─────────────────────────────────────
+
+Page<void> _scaledPage(GoRouterState state, Widget child) {
+  return CustomTransitionPage<void>(
+    key: state.pageKey,
+    child: child,
+    transitionDuration: const Duration(milliseconds: 280),
+    reverseTransitionDuration: const Duration(milliseconds: 250),
+    transitionsBuilder: (context, animation, secondaryAnimation, child) =>
+        SharedAxisTransition(
+          animation: animation,
+          secondaryAnimation: secondaryAnimation,
+          transitionType: SharedAxisTransitionType.scaled,
+          child: child,
+        ),
+  );
+}
+
 // ── Auth refresh listenable ───────────────────────────────────────────────────
 
 class _AuthChangeNotifier extends ChangeNotifier {
@@ -206,44 +225,46 @@ final routerProvider = Provider<GoRouter>((ref) {
       // ── Auth screens (no bottom nav) ──
       GoRoute(
         path: '/auth/phone',
-        builder: (context, state) => const PhoneEntryScreen(),
+        pageBuilder: (context, state) => _scaledPage(state, const PhoneEntryScreen()),
       ),
       GoRoute(
         path: '/auth/otp',
-        builder: (context, state) {
+        pageBuilder: (context, state) {
           final phone = state.uri.queryParameters['phone'] ?? '';
-          return OtpScreen(phone: phone);
+          return _scaledPage(state, OtpScreen(phone: phone));
         },
       ),
       GoRoute(
         path: '/auth/onboarding',
-        builder: (context, state) => const OnboardingScreen(),
+        pageBuilder: (context, state) => _scaledPage(state, const OnboardingScreen()),
       ),
       GoRoute(
         path: '/auth/welcome',
-        builder: (context, state) => const WelcomeScreen(),
+        pageBuilder: (context, state) => _scaledPage(state, const WelcomeScreen()),
       ),
 
       // ── Full-screen routes (no bottom nav) ──
       GoRoute(
         path: '/person/:id',
-        builder: (context, state) => PersonDetailScreen(
-          personId: state.pathParameters['id']!,
+        pageBuilder: (context, state) => _scaledPage(
+          state,
+          PersonDetailScreen(personId: state.pathParameters['id']!),
         ),
       ),
       GoRoute(
         path: '/tag/:id',
-        builder: (context, state) => TagDetailScreen(
-          tagId: state.pathParameters['id']!,
+        pageBuilder: (context, state) => _scaledPage(
+          state,
+          TagDetailScreen(tagId: state.pathParameters['id']!),
         ),
       ),
       GoRoute(
         path: '/account/contacts',
-        builder: (context, state) => const ContactsScreen(),
+        pageBuilder: (context, state) => _scaledPage(state, const ContactsScreen()),
       ),
       GoRoute(
         path: '/contacts/new',
-        builder: (context, state) => const AddContactScreen(),
+        pageBuilder: (context, state) => _scaledPage(state, const AddContactScreen()),
       ),
       GoRoute(
         path: '/contacts/:id',
@@ -251,50 +272,63 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: '/contacts/:id/edit',
-        builder: (context, state) => EditContactScreen(
-          contactId: state.pathParameters['id']!,
+        pageBuilder: (context, state) => _scaledPage(
+          state,
+          EditContactScreen(contactId: state.pathParameters['id']!),
         ),
       ),
-      GoRoute(path: '/people/all', builder: (context, _) => const AllPeopleScreen()),
-      GoRoute(path: '/tags/all', builder: (context, _) => const AllTagsScreen()),
-      GoRoute(path: '/account/change-phone', builder: (context, _) => const ChangePhoneScreen()),
+      GoRoute(
+        path: '/people/all',
+        pageBuilder: (context, state) => _scaledPage(state, const AllPeopleScreen()),
+      ),
+      GoRoute(
+        path: '/tags/all',
+        pageBuilder: (context, state) => _scaledPage(state, const AllTagsScreen()),
+      ),
+      GoRoute(
+        path: '/account/change-phone',
+        pageBuilder: (context, state) => _scaledPage(state, const ChangePhoneScreen()),
+      ),
       GoRoute(
         path: '/expense/new',
-        builder: (context, state) => const AddExpenseScreen(),
+        pageBuilder: (context, state) => _scaledPage(state, const AddExpenseScreen()),
       ),
       GoRoute(
         path: '/expense/:id',
-        builder: (context, state) => ExpenseDetailScreen(
-          expenseId: state.pathParameters['id']!,
+        pageBuilder: (context, state) => _scaledPage(
+          state,
+          ExpenseDetailScreen(expenseId: state.pathParameters['id']!),
         ),
       ),
       GoRoute(
         path: '/expense/:id/edit',
-        builder: (context, state) => EditExpenseScreen(
-          expenseId: state.pathParameters['id']!,
+        pageBuilder: (context, state) => _scaledPage(
+          state,
+          EditExpenseScreen(expenseId: state.pathParameters['id']!),
         ),
       ),
       GoRoute(
         path: '/settle',
         redirect: (context, state) =>
             state.extra is SettlementContext ? null : '/',
-        builder: (context, state) => RecordSettlementScreen(
-          context: state.extra as SettlementContext,
+        pageBuilder: (context, state) => _scaledPage(
+          state,
+          RecordSettlementScreen(context: state.extra as SettlementContext),
         ),
       ),
       GoRoute(
         path: '/account/edit-profile',
-        builder: (context, state) => const EditProfileScreen(),
+        pageBuilder: (context, state) => _scaledPage(state, const EditProfileScreen()),
       ),
       GoRoute(
         path: '/account/notifications',
-        builder: (context, state) => const NotificationPrefsScreen(),
+        pageBuilder: (context, state) => _scaledPage(state, const NotificationPrefsScreen()),
       ),
 
       // ── Invite deep link ──
       GoRoute(
         path: '/invite/:referrerId',
-        builder: (context, state) => const _InviteLandingScreen(),
+        pageBuilder: (context, state) => _scaledPage(state, const _InviteLandingScreen()),
       ),
     ],
   );
