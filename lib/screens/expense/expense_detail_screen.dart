@@ -278,7 +278,7 @@ class ExpenseDetailScreen extends ConsumerWidget {
                         style: TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w600,
-                          color: AppColors.primary,
+                          color: context.isDark ? AppColors.darkPrimary : AppColors.primary,
                           letterSpacing: 0.5,
                         ),
                       ),
@@ -338,7 +338,7 @@ class ExpenseDetailScreen extends ConsumerWidget {
                                   fontSize: 15,
                                   fontWeight: FontWeight.w600,
                                   color: isMe
-                                      ? AppColors.primary
+                                      ? (context.isDark ? AppColors.darkPrimary : AppColors.primary)
                                       : context.appTextColor,
                                 ),
                               ),
@@ -355,7 +355,7 @@ class ExpenseDetailScreen extends ConsumerWidget {
                           style: TextStyle(
                             fontSize: 13,
                             fontWeight: FontWeight.w600,
-                            color: AppColors.primary,
+                            color: context.isDark ? AppColors.darkPrimary : AppColors.primary,
                             letterSpacing: 0.5,
                           ),
                         ),
@@ -371,7 +371,7 @@ class ExpenseDetailScreen extends ConsumerWidget {
                           style: TextStyle(
                             fontSize: 13,
                             fontWeight: FontWeight.w600,
-                            color: AppColors.primary,
+                            color: context.isDark ? AppColors.darkPrimary : AppColors.primary,
                             letterSpacing: 0.5,
                           ),
                         ),

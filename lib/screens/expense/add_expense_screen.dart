@@ -564,7 +564,7 @@ class _PickerRow extends StatelessWidget {
         height: 52,
         child: Row(
           children: [
-            Icon(icon, size: 20, color: AppColors.primary),
+            Icon(icon, size: 20, color: context.isDark ? AppColors.darkPrimary : AppColors.primary),
             const SizedBox(width: 12),
             Text(
               label,
@@ -578,7 +578,7 @@ class _PickerRow extends StatelessWidget {
               trailingText,
               style: TextStyle(
                 fontSize: 16,
-                color: AppColors.primary,
+                color: context.isDark ? AppColors.darkPrimary : AppColors.primary,
                 fontWeight: FontWeight.w500,
               ),
             ),
@@ -586,7 +586,7 @@ class _PickerRow extends StatelessWidget {
             Icon(
               Icons.chevron_right_rounded,
               size: 18,
-              color: AppColors.primary,
+              color: context.isDark ? AppColors.darkPrimary : AppColors.primary,
             ),
           ],
         ),
@@ -662,7 +662,7 @@ class _TagPill extends ConsumerWidget {
         height: 44,
         padding: const EdgeInsets.symmetric(horizontal: 12),
         decoration: BoxDecoration(
-          border: Border.all(color: AppColors.primary),
+          border: Border.all(color: context.isDark ? AppColors.darkPrimary : AppColors.primary),
           borderRadius: BorderRadius.circular(22),
           color: hasTag ? context.appHighlights : Colors.transparent,
         ),
@@ -672,14 +672,14 @@ class _TagPill extends ConsumerWidget {
             if (hasTag) ...[
               V2TagChip(tagName: selectedTag!.name),
             ] else ...[
-              Icon(Icons.label_rounded, size: 16, color: AppColors.primary),
+              Icon(Icons.label_rounded, size: 16, color: context.isDark ? AppColors.darkPrimary : AppColors.primary),
               const SizedBox(width: 6),
               Text(
                 'Tag',
                 style: TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.w500,
-                  color: AppColors.primary,
+                  color: context.isDark ? AppColors.darkPrimary : AppColors.primary,
                 ),
               ),
             ],
@@ -716,7 +716,7 @@ class _NotesPill extends StatelessWidget {
       child: Container(
         height: 44,
         decoration: BoxDecoration(
-          border: Border.all(color: AppColors.primary),
+          border: Border.all(color: context.isDark ? AppColors.darkPrimary : AppColors.primary),
           borderRadius: BorderRadius.circular(22),
           color: hasNotes ? context.appHighlights : Colors.transparent,
         ),
@@ -724,7 +724,7 @@ class _NotesPill extends StatelessWidget {
         child: Row(
           mainAxisAlignment: MainAxisAlignment.start,
           children: [
-            Icon(Icons.notes_rounded, size: 16, color: AppColors.primary),
+            Icon(Icons.notes_rounded, size: 16, color: context.isDark ? AppColors.darkPrimary : AppColors.primary),
             const SizedBox(width: 6),
             Expanded(
               child: Text(
@@ -732,7 +732,7 @@ class _NotesPill extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.w500,
-                  color: AppColors.primary,
+                  color: context.isDark ? AppColors.darkPrimary : AppColors.primary,
                 ),
                 overflow: TextOverflow.ellipsis,
                 maxLines: 1,
@@ -1240,7 +1240,7 @@ class _SplitScreenState extends ConsumerState<_SplitScreen> {
                         style: TextStyle(
                           fontSize: 32,
                           fontWeight: FontWeight.bold,
-                          color: AppColors.primary,
+                          color: context.isDark ? AppColors.darkPrimary : AppColors.primary,
                         ),
                       ),
                     ),
@@ -1300,7 +1300,7 @@ class _SplitScreenState extends ConsumerState<_SplitScreen> {
                           style: TextStyle(
                             fontSize: 14,
                             fontWeight: FontWeight.w500,
-                            color: AppColors.primary,
+                            color: context.isDark ? AppColors.darkPrimary : AppColors.primary,
                           ),
                         ),
                       ),

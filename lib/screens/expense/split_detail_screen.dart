@@ -294,7 +294,7 @@ class _SplitDetailScreenState extends State<SplitDetailScreen> {
                           style: TextStyle(
                             fontSize: 32,
                             fontWeight: FontWeight.bold,
-                            color: AppColors.primary,
+                            color: context.isDark ? AppColors.darkPrimary : AppColors.primary,
                           ),
                         ),
                       ),
@@ -341,7 +341,7 @@ class _SplitDetailScreenState extends State<SplitDetailScreen> {
                             style: TextStyle(
                               fontSize: 14,
                               fontWeight: FontWeight.w500,
-                              color: AppColors.primary,
+                              color: context.isDark ? AppColors.darkPrimary : AppColors.primary,
                             ),
                           ),
                         ),
@@ -547,8 +547,9 @@ class _PersonRow extends StatelessWidget {
                     ),
                     focusedBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(8),
-                      borderSide:
-                          BorderSide(color: AppColors.primary, width: 2),
+                      borderSide: BorderSide(
+                          color: context.isDark ? AppColors.darkPrimary : AppColors.primary,
+                          width: 2),
                     ),
                     contentPadding: const EdgeInsets.symmetric(
                         horizontal: 8, vertical: 8),
