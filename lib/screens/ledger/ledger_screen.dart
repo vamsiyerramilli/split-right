@@ -17,6 +17,7 @@ import '../../models/ledger_entry.dart';
 import '../../providers/expense_provider.dart';
 import '../../providers/home_provider.dart';
 import '../../providers/ledger_provider.dart';
+import '../../providers/shell_provider.dart';
 import '../../repositories/ledger_repository.dart';
 
 final _currencyFmt = NumberFormat.currency(locale: 'en_IN', symbol: '₹');
@@ -130,6 +131,13 @@ class LedgerScreen extends ConsumerStatefulWidget {
 class _LedgerScreenState extends ConsumerState<LedgerScreen> {
   String? _selectedTag; // null = "All"
   _SummaryFilter _activeFilter = _SummaryFilter.none;
+  final _scrollCtrl = ScrollController();
+
+  @override
+  void dispose() {
+    _scrollCtrl.dispose();
+    super.dispose();
+  }
 
   static Map<DateTime, List<_LedgerRow>> _groupByMonth(List<_LedgerRow> rows) {
     final groups = <DateTime, List<_LedgerRow>>{};
@@ -142,6 +150,16 @@ class _LedgerScreenState extends ConsumerState<LedgerScreen> {
 
   @override
   Widget build(BuildContext context) {
+    ref.listen(tabResetSignalProvider, (prev, next) {
+      if (prev == next) return;
+      if (_scrollCtrl.hasClients) {
+        _scrollCtrl.animateTo(
+          0,
+          duration: const Duration(milliseconds: 300),
+          curve: Curves.easeOutCubic,
+        );
+      }
+    });
     final ledgerAsync = ref.watch(ledgerEntriesProvider);
     // Totals come from homeDataProvider (expense_shares.settled_amount) — the
     // same source as the home screen — so both screens always show the same numbers.
@@ -307,6 +325,7 @@ class _LedgerScreenState extends ConsumerState<LedgerScreen> {
       color: AppColors.primary,
       onRefresh: () => ref.refresh(ledgerEntriesProvider.future),
       child: ListView.builder(
+        controller: _scrollCtrl,
         physics: const AlwaysScrollableScrollPhysics(),
         itemCount: items.length,
         itemBuilder: (context, i) {

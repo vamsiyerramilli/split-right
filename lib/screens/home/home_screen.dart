@@ -19,6 +19,7 @@ import '../../models/balance_summary.dart';
 import '../../models/settlement_context.dart';
 import '../../providers/expense_prefill_provider.dart';
 import '../../providers/home_provider.dart';
+import '../../providers/shell_provider.dart';
 import '../../repositories/tags_repository.dart';
 
 // ── Formatters ────────────────────────────────────────────────────────────────
@@ -51,6 +52,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   _HomeFilter? _activeFilter;
   bool _showSettled = false;
   bool _showSettledTags = false;
+  final _scrollCtrl = ScrollController();
+
+  @override
+  void dispose() {
+    _scrollCtrl.dispose();
+    super.dispose();
+  }
 
   void _toggleFilter(_HomeFilter filter) {
     setState(() {
@@ -60,6 +68,16 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
+    ref.listen(tabResetSignalProvider, (prev, next) {
+      if (prev == next) return;
+      if (_scrollCtrl.hasClients) {
+        _scrollCtrl.animateTo(
+          0,
+          duration: const Duration(milliseconds: 300),
+          curve: Curves.easeOutCubic,
+        );
+      }
+    });
     final homeAsync = ref.watch(homeDataProvider);
 
     return Scaffold(
@@ -87,6 +105,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           onToggleSettled: () => setState(() => _showSettled = !_showSettled),
           onToggleSettledTags: () => setState(() => _showSettledTags = !_showSettledTags),
           onRefresh: () => ref.refresh(homeDataProvider.future),
+          scrollController: _scrollCtrl,
         ),
       ),
     );
@@ -133,6 +152,7 @@ class _HomeBody extends StatelessWidget {
     required this.onToggleSettled,
     required this.onToggleSettledTags,
     required this.onRefresh,
+    required this.scrollController,
   });
 
   final HomeData data;
@@ -143,6 +163,7 @@ class _HomeBody extends StatelessWidget {
   final VoidCallback onToggleSettled;
   final VoidCallback onToggleSettledTags;
   final Future<void> Function() onRefresh;
+  final ScrollController scrollController;
 
   /// Whether the tags section should appear first (§13.1).
   bool get _tagsFirst => data.tagBalances.any((t) => t.netBalance.abs() >= 0.01);
@@ -178,6 +199,7 @@ class _HomeBody extends StatelessWidget {
       color: AppColors.primary,
       onRefresh: onRefresh,
       child: CustomScrollView(
+        controller: scrollController,
         physics: const AlwaysScrollableScrollPhysics(),
         slivers: [
           // ── Summary pills ────────────────────────────────────────────────

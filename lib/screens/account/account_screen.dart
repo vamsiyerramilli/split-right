@@ -6,13 +6,37 @@ import '../../core/theme/theme.dart';
 import '../../core/widgets/monogram_avatar.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/theme_provider.dart';
+import '../../providers/shell_provider.dart';
 import '../../repositories/auth_repository.dart';
 
-class AccountScreen extends ConsumerWidget {
+class AccountScreen extends ConsumerStatefulWidget {
   const AccountScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<AccountScreen> createState() => _AccountScreenState();
+}
+
+class _AccountScreenState extends ConsumerState<AccountScreen> {
+  final _scrollCtrl = ScrollController();
+
+  @override
+  void dispose() {
+    _scrollCtrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    ref.listen(tabResetSignalProvider, (prev, next) {
+      if (prev == next) return;
+      if (_scrollCtrl.hasClients) {
+        _scrollCtrl.animateTo(
+          0,
+          duration: const Duration(milliseconds: 300),
+          curve: Curves.easeOutCubic,
+        );
+      }
+    });
     final nameAsync = ref.watch(userNameProvider);
     final isDark = ref.watch(themeModeProvider) == ThemeMode.dark;
     final phone = authRepository.getCurrentUser()?.phone ?? '';
@@ -21,6 +45,7 @@ class AccountScreen extends ConsumerWidget {
 
     return Scaffold(
       body: ListView(
+        controller: _scrollCtrl,
         children: [
           // ── Hero ──────────────────────────────────────────────────────────
           _Hero(userName: userName, phone: phone),
