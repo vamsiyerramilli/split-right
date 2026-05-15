@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
@@ -6,13 +7,19 @@ import 'package:intl/intl.dart';
 import '../../core/theme/theme.dart';
 import '../../core/utils/tag_colour.dart';
 import '../../core/utils/tag_icon.dart';
+import '../../core/widgets/edit_tag_name_sheet.dart';
 import '../../core/widgets/monogram_avatar.dart';
 import '../../core/widgets/summary_pill.dart';
+import '../../core/widgets/swipe_to_settle.dart';
+import '../../core/widgets/v2_bottom_sheet.dart';
 import '../../core/widgets/v2_error_state.dart';
 import '../../core/widgets/v2_section_header.dart';
 import '../../core/widgets/v2_skeleton.dart';
 import '../../models/balance_summary.dart';
+import '../../models/settlement_context.dart';
+import '../../providers/expense_prefill_provider.dart';
 import '../../providers/home_provider.dart';
+import '../../repositories/tags_repository.dart';
 
 // ── Formatters ────────────────────────────────────────────────────────────────
 
@@ -477,29 +484,70 @@ class _HomeBody extends StatelessWidget {
 
 // ── Person tile ───────────────────────────────────────────────────────────────
 
-class _PersonTile extends StatelessWidget {
+class _PersonTile extends ConsumerWidget {
   const _PersonTile({required this.balance, this.isSettled = false});
   final BalanceSummary balance;
   final bool isSettled;
 
+  void _showActionSheet(BuildContext ctx, WidgetRef ref) {
+    HapticFeedback.selectionClick();
+    final id = balance.contactId ?? balance.userId;
+    showV2BottomSheet<void>(
+      context: ctx,
+      heightFraction: 0.36,
+      builder: (_) => Column(
+        children: [
+          _SheetItem(
+            icon: Icons.edit_outlined,
+            label: 'Edit contact',
+            onTap: () {
+              Navigator.pop(ctx);
+              HapticFeedback.mediumImpact();
+              if (id != null) ctx.push('/contacts/$id/edit');
+            },
+          ),
+          _SheetItem(
+            icon: Icons.handshake_outlined,
+            label: 'Settle now',
+            onTap: () {
+              Navigator.pop(ctx);
+              HapticFeedback.mediumImpact();
+              ctx.push('/settle', extra: SettlementContext(balance: balance));
+            },
+          ),
+          _SheetItem(
+            icon: Icons.add_circle_outline,
+            label: 'Record new expense',
+            onTap: () {
+              Navigator.pop(ctx);
+              HapticFeedback.mediumImpact();
+              ref.read(expensePrefillProvider.notifier).state =
+                  ExpensePrefill(prefillPersonId: id);
+              ctx.push('/expense/new');
+            },
+          ),
+          _SheetCancel(onTap: () => Navigator.pop(ctx)),
+        ],
+      ),
+    );
+  }
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final id = balance.contactId ?? balance.userId;
     final name = balance.displayName;
 
     if (isSettled) {
       return InkWell(
         onTap: id != null ? () => context.push('/person/$id') : null,
+        onLongPress: () => _showActionSheet(context, ref),
         child: SizedBox(
           height: 64,
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
             child: Row(
               children: [
-                MonogramAvatar(
-                  displayName: name,
-                  size: 44,
-                ),
+                MonogramAvatar(displayName: name, size: 44),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Text(
@@ -515,7 +563,8 @@ class _PersonTile extends StatelessWidget {
                 ),
                 const SizedBox(width: 8),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                   decoration: BoxDecoration(
                     color: context.appPositiveLight,
                     borderRadius: BorderRadius.circular(12),
@@ -536,14 +585,15 @@ class _PersonTile extends StatelessWidget {
       );
     }
 
-    // Outstanding tile
+    // Outstanding tile — swipeable
     final amountColor =
         balance.theyOweMe ? AppColors.positive : AppColors.negative;
     final directionLabel = balance.theyOweMe ? 'owes you' : 'you owe';
     final metaLine = _metaLine(balance, context);
 
-    return InkWell(
+    final tile = InkWell(
       onTap: id != null ? () => context.push('/person/$id') : null,
+      onLongPress: () => _showActionSheet(context, ref),
       child: SizedBox(
         height: 64,
         child: Padding(
@@ -572,10 +622,7 @@ class _PersonTile extends StatelessWidget {
                       const SizedBox(height: 2),
                       Text(
                         metaLine.text,
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: metaLine.color,
-                        ),
+                        style: TextStyle(fontSize: 12, color: metaLine.color),
                       ),
                     ],
                   ],
@@ -609,12 +656,17 @@ class _PersonTile extends StatelessWidget {
         ),
       ),
     );
+
+    return SwipeToSettle(
+      onSettle: () =>
+          context.push('/settle', extra: SettlementContext(balance: balance)),
+      child: tile,
+    );
   }
 
   _MetaLine? _metaLine(BalanceSummary balance, BuildContext context) {
     if (balance.oldestShareDate == null) return null;
-    final days =
-        DateTime.now().difference(balance.oldestShareDate!).inDays;
+    final days = DateTime.now().difference(balance.oldestShareDate!).inDays;
     if (days >= 30) {
       return _MetaLine('Overdue for 30+ days', AppColors.negative);
     }
@@ -633,18 +685,59 @@ class _MetaLine {
 
 // ── Tag tile ──────────────────────────────────────────────────────────────────
 
-class _TagTile extends StatelessWidget {
+class _TagTile extends ConsumerWidget {
   const _TagTile({required this.tagBalance, this.isSettled = false});
   final TagBalance tagBalance;
   final bool isSettled;
 
+  void _showActionSheet(BuildContext ctx, WidgetRef ref) {
+    HapticFeedback.selectionClick();
+    showV2BottomSheet<void>(
+      context: ctx,
+      heightFraction: 0.30,
+      builder: (_) => Column(
+        children: [
+          _SheetItem(
+            icon: Icons.add_circle_outline,
+            label: 'Record expense',
+            onTap: () {
+              Navigator.pop(ctx);
+              HapticFeedback.mediumImpact();
+              ref.read(expensePrefillProvider.notifier).state =
+                  ExpensePrefill(prefillTagId: tagBalance.tagId);
+              ctx.push('/expense/new');
+            },
+          ),
+          _SheetItem(
+            icon: Icons.edit_outlined,
+            label: 'Edit tag name',
+            onTap: () async {
+              Navigator.pop(ctx);
+              HapticFeedback.mediumImpact();
+              final newName =
+                  await showEditTagNameSheet(ctx, tagBalance.tagName);
+              if (newName != null && newName.isNotEmpty) {
+                await TagsRepository()
+                    .updateTagName(tagBalance.tagId, newName);
+                ref.invalidate(homeDataProvider);
+                ref.invalidate(sharesWithContextProvider);
+              }
+            },
+          ),
+          _SheetCancel(onTap: () => Navigator.pop(ctx)),
+        ],
+      ),
+    );
+  }
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final tagColor = colourForTag(tagBalance.tagName);
     final icon = iconForTag(tagBalance.tagName);
 
     return InkWell(
       onTap: () => context.push('/tag/${tagBalance.tagId}'),
+      onLongPress: () => _showActionSheet(context, ref),
       child: SizedBox(
         height: 64,
         child: Padding(
@@ -720,6 +813,62 @@ class _TagTile extends StatelessWidget {
                   ],
                 ),
             ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+// ── Action sheet item widgets ─────────────────────────────────────────────────
+
+class _SheetItem extends StatelessWidget {
+  const _SheetItem(
+      {required this.icon,
+      required this.label,
+      required this.onTap});
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.appTextColor;
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+        child: Row(
+          children: [
+            Icon(icon, size: 22, color: c),
+            const SizedBox(width: 16),
+            Text(label,
+                style: TextStyle(
+                    fontSize: 16, color: c, fontWeight: FontWeight.w400)),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _SheetCancel extends StatelessWidget {
+  const _SheetCancel({required this.onTap});
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 14),
+        child: Center(
+          child: Text(
+            'Cancel',
+            style: TextStyle(
+              fontSize: 16,
+              color: context.appTextColor.withValues(alpha: 0.5),
+            ),
           ),
         ),
       ),
