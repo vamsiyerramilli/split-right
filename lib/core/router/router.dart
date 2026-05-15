@@ -29,10 +29,12 @@ import '../../screens/home/person_detail_screen.dart';
 import '../../screens/home/tag_detail_screen.dart';
 import '../../screens/ledger/ledger_screen.dart';
 import '../../screens/settlement/record_settlement_screen.dart';
+import '../../core/widgets/v2_nav_bar.dart';
 import '../../providers/contact_provider.dart';
 import '../../providers/home_provider.dart';
 import '../../providers/ledger_provider.dart';
 import '../../providers/realtime_provider.dart';
+import '../../providers/shell_provider.dart';
 
 // ── Bottom-nav shell ──────────────────────────────────────────────────────────
 
@@ -105,30 +107,41 @@ class _AppShellState extends ConsumerState<_AppShell> {
         onPressed: () => context.push('/expense/new'),
         child: const Icon(Icons.add),
       ),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: currentIndex,
-        onDestinationSelected: (i) {
-          if (i == 0) context.go('/');
-          if (i == 1) context.go('/ledger');
-          if (i == 2) context.go('/account');
-        },
+      bottomNavigationBar: V2NavBar(
+        currentIndex: currentIndex,
         destinations: const [
-          NavigationDestination(
-            icon: Icon(Icons.home_outlined),
-            selectedIcon: Icon(Icons.home),
+          V2NavDestination(
+            icon: Icons.home_outlined,
+            selectedIcon: Icons.home,
             label: 'Home',
           ),
-          NavigationDestination(
-            icon: Icon(Icons.receipt_long_outlined),
-            selectedIcon: Icon(Icons.receipt_long),
+          V2NavDestination(
+            icon: Icons.receipt_long_outlined,
+            selectedIcon: Icons.receipt_long,
             label: 'Ledger',
           ),
-          NavigationDestination(
-            icon: Icon(Icons.person_outline),
-            selectedIcon: Icon(Icons.person),
+          V2NavDestination(
+            icon: Icons.person_outline,
+            selectedIcon: Icons.person,
             label: 'Account',
           ),
         ],
+        onChanged: (i) {
+          const roots = ['/', '/ledger', '/account'];
+          if (i != currentIndex) {
+            context.go(roots[i]);
+          } else {
+            final loc = GoRouterState.of(context).uri.toString();
+            if (loc != roots[i]) context.go(roots[i]);
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (mounted) {
+                ref
+                    .read(tabResetSignalProvider.notifier)
+                    .update((s) => s + 1);
+              }
+            });
+          }
+        },
       ),
     );
   }
