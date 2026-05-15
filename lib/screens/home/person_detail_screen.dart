@@ -368,7 +368,6 @@ class _EntryTile extends ConsumerWidget {
     final expenseId = entry.expenseId!;
     showV2BottomSheet<void>(
       context: ctx,
-      heightFraction: 0.38,
       builder: (_) => Column(
         children: [
           _SheetItem(
@@ -445,7 +444,6 @@ class _EntryTile extends ConsumerWidget {
   void _showDeleteConfirm(BuildContext ctx, WidgetRef ref, String expenseId) {
     showV2BottomSheet<void>(
       context: ctx,
-      heightFraction: 0.30,
       builder: (_) => Padding(
         padding: const EdgeInsets.symmetric(horizontal: 20),
         child: Column(

@@ -177,7 +177,6 @@ class _PersonTile extends ConsumerWidget {
     final id = balance.contactId ?? balance.userId;
     showV2BottomSheet<void>(
       context: ctx,
-      heightFraction: 0.36,
       builder: (_) => Column(
         children: [
           _SheetItem(

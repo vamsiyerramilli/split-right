@@ -639,7 +639,6 @@ class _ExpenseRow extends ConsumerWidget {
     HapticFeedback.selectionClick();
     showV2BottomSheet<void>(
       context: ctx,
-      heightFraction: 0.38,
       builder: (_) => Column(
         children: [
           _SheetItem(
@@ -715,7 +714,6 @@ class _ExpenseRow extends ConsumerWidget {
   void _showDeleteConfirm(BuildContext ctx, WidgetRef ref) {
     showV2BottomSheet<void>(
       context: ctx,
-      heightFraction: 0.30,
       builder: (_) => Padding(
         padding: const EdgeInsets.symmetric(horizontal: 20),
         child: Column(

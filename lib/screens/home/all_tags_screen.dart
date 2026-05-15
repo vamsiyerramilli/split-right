@@ -107,7 +107,6 @@ class _TagTile extends ConsumerWidget {
     HapticFeedback.selectionClick();
     showV2BottomSheet<void>(
       context: ctx,
-      heightFraction: 0.30,
       builder: (_) => Column(
         children: [
           _SheetItem(
