@@ -48,6 +48,7 @@ class TagDetailScreen extends ConsumerWidget {
         centerTitle: false,
       ),
       floatingActionButton: FloatingActionButton(
+        heroTag: null,
         backgroundColor: AppColors.primary,
         foregroundColor: Colors.white,
         onPressed: () {
@@ -303,6 +304,8 @@ class _MemberTile extends StatelessWidget {
         leading: MonogramAvatar(displayName: member.displayName, size: 44),
         title: Text(
           member.displayName,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
           style: TextStyle(
             fontSize: 17,
             fontWeight: FontWeight.w600,
