@@ -4,6 +4,7 @@
 class ShareWithContext {
   const ShareWithContext({
     required this.id,
+    this.expenseId,
     this.participantUserId,
     this.participantContactId,
     required this.shareAmount,
@@ -15,6 +16,7 @@ class ShareWithContext {
   });
 
   final String id;
+  final String? expenseId;
 
   /// Who owes (the participant, not the payer).
   final String? participantUserId;
@@ -36,6 +38,7 @@ class ShareWithContext {
     final expense = json['expenses'] as Map<String, dynamic>?;
     return ShareWithContext(
       id: json['id'] as String,
+      expenseId: json['expense_id'] as String?,
       participantUserId: json['user_id'] as String?,
       participantContactId: json['contact_id'] as String?,
       shareAmount: (json['share_amount'] as num).toDouble(),

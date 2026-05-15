@@ -14,6 +14,7 @@ import '../../core/widgets/v2_tag_chip.dart';
 import '../../models/ledger_entry.dart';
 import '../../providers/home_provider.dart';
 import '../../providers/ledger_provider.dart';
+import '../../repositories/ledger_repository.dart';
 
 final _currencyFmt = NumberFormat.currency(locale: 'en_IN', symbol: '₹');
 String _fmt(double v) => _currencyFmt.format(v);
@@ -38,6 +39,7 @@ class _LedgerRow {
     this.expenseId,
     this.tagName,
     this.note,
+    this.isExpenseSettled = false,
   });
 
   final String title;
@@ -49,6 +51,7 @@ class _LedgerRow {
   final String? expenseId;
   final String? tagName;
   final String? note;
+  final bool isExpenseSettled;
 }
 
 // Collapses ledger_entries into one row per expense (summing amounts) and
@@ -140,7 +143,13 @@ class _LedgerScreenState extends ConsumerState<LedgerScreen> {
     // Totals come from homeDataProvider (expense_shares.settled_amount) — the
     // same source as the home screen — so both screens always show the same numbers.
     final homeAsync = ref.watch(homeDataProvider);
+    final sharesAsync = ref.watch(sharesWithContextProvider);
     final myId = supabase.auth.currentUser?.id ?? '';
+
+    final settledExpenseIds = sharesAsync.valueOrNull == null
+        ? const <String>{}
+        : LedgerRepository.computeSettledExpenseIdsFromShares(
+            sharesAsync.valueOrNull!, myId);
 
     return Scaffold(
       appBar: AppBar(
@@ -162,7 +171,24 @@ class _LedgerScreenState extends ConsumerState<LedgerScreen> {
           onRetry: () => ref.refresh(ledgerEntriesProvider),
         ),
         data: (entries) {
-          final rows = _buildRows(entries, myId);
+          final rawRows = _buildRows(entries, myId);
+          final rows = rawRows.map((r) {
+            if (r.expenseId != null && settledExpenseIds.contains(r.expenseId)) {
+              return _LedgerRow(
+                title: r.title,
+                amount: r.amount,
+                iOwe: r.iOwe,
+                date: r.date,
+                isSettlement: r.isSettlement,
+                isWriteOff: r.isWriteOff,
+                expenseId: r.expenseId,
+                tagName: r.tagName,
+                note: r.note,
+                isExpenseSettled: true,
+              );
+            }
+            return r;
+          }).toList();
 
           if (rows.isEmpty) {
             return V2EmptyState(
@@ -417,6 +443,7 @@ class _RowTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isExpense = !row.isSettlement && !row.isWriteOff;
+    final dimmed = isExpense && row.isExpenseSettled;
 
     final IconData icon;
     final Color iconColor;
@@ -426,9 +453,12 @@ class _RowTile extends StatelessWidget {
 
     if (isExpense) {
       icon = Icons.receipt_rounded;
-      iconColor = row.iOwe ? AppColors.negative : AppColors.positive;
+      final baseColor = row.iOwe ? AppColors.negative : AppColors.positive;
+      iconColor = dimmed ? baseColor.withValues(alpha: 0.4) : baseColor;
       subtitle = row.iOwe ? 'You owe' : 'Owed to you';
-      amountColor = row.iOwe ? AppColors.negative : AppColors.positive;
+      amountColor = dimmed
+          ? context.appTextColor.withValues(alpha: 0.4)
+          : baseColor;
       final sign = row.iOwe ? '−' : '+';
       amountText = '$sign ${_fmt(row.amount)}';
     } else if (row.isWriteOff) {
@@ -474,7 +504,8 @@ class _RowTile extends StatelessWidget {
                       style: TextStyle(
                         fontSize: 17,
                         fontWeight: FontWeight.w600,
-                        color: context.appTextColor,
+                        color: context.appTextColor.withValues(
+                            alpha: dimmed ? 0.45 : 1.0),
                       ),
                     ),
                     const SizedBox(height: 2),
@@ -484,14 +515,47 @@ class _RowTile extends StatelessWidget {
                           subtitle,
                           style: TextStyle(
                             fontSize: 12,
-                            color: context.appTextColor.withValues(alpha: 0.6),
+                            color: context.appTextColor.withValues(
+                                alpha: dimmed ? 0.35 : 0.6),
                           ),
                         ),
-                        if (row.tagName != null) ...[
+                        if (dimmed) ...[
+                          const SizedBox(width: 6),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 6, vertical: 2),
+                            decoration: BoxDecoration(
+                              color: context.appPositiveLight,
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: Text(
+                              'Settled',
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w500,
+                                color: AppColors.positive,
+                              ),
+                            ),
+                          ),
+                        ] else if (row.tagName != null) ...[
                           const SizedBox(width: 6),
                           V2TagChip(
                             tagName: row.tagName!,
                             showRemove: false,
+                          ),
+                        ],
+                        if (!dimmed && row.tagName == null && row.note != null) ...[
+                          const SizedBox(width: 6),
+                          Flexible(
+                            child: Text(
+                              row.note!,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: context.appTextColor.withValues(alpha: 0.5),
+                              ),
+                            ),
                           ),
                         ],
                       ],
