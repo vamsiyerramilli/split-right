@@ -56,6 +56,7 @@ class PersonDetailScreen extends ConsumerWidget {
         ],
       ),
       floatingActionButton: FloatingActionButton(
+        heroTag: null,
         backgroundColor: AppColors.primary,
         foregroundColor: Colors.white,
         onPressed: () {

@@ -99,6 +99,7 @@ class _AppShellState extends ConsumerState<_AppShell> {
     return Scaffold(
       body: widget.child,
       floatingActionButton: FloatingActionButton(
+        heroTag: 'shell-add-expense',
         backgroundColor: _primary,
         foregroundColor: Colors.white,
         onPressed: () => context.push('/expense/new'),

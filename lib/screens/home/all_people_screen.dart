@@ -43,6 +43,7 @@ class _AllPeopleScreenState extends ConsumerState<AllPeopleScreen> {
         centerTitle: false,
       ),
       floatingActionButton: FloatingActionButton(
+        heroTag: null,
         backgroundColor: AppColors.primary,
         foregroundColor: Colors.white,
         onPressed: () => context.push('/expense/new'),

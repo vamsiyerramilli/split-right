@@ -91,6 +91,7 @@ class _ContactsScreenState extends ConsumerState<ContactsScreen> {
               ],
             ),
       floatingActionButton: FloatingActionButton(
+        heroTag: null,
         backgroundColor: AppColors.primary,
         foregroundColor: Colors.white,
         onPressed: () => context.push('/contacts/new'),
