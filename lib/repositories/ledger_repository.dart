@@ -617,6 +617,56 @@ class LedgerRepository {
     return tagNet;
   }
 
+  /// Tag IDs where the user was involved (as payer or participant) but the
+  /// outstanding net balance is now ~0. These are "settled" tags.
+  static Set<String> computeSettledTagIdsFromShares(
+    List<ShareWithContext> shares,
+    String myUserId,
+  ) {
+    final Set<String> allTagIds = {};
+    final Map<String, double> tagNet = {};
+
+    for (final s in shares) {
+      if (s.tagId == null) continue;
+      if (s.payerUserId == myUserId) {
+        if (s.participantUserId == myUserId) continue;
+        allTagIds.add(s.tagId!);
+        final o = s.outstanding;
+        if (o >= 0.01) tagNet[s.tagId!] = (tagNet[s.tagId!] ?? 0) + o;
+      } else if (s.participantUserId == myUserId) {
+        allTagIds.add(s.tagId!);
+        final o = s.outstanding;
+        if (o >= 0.01) tagNet[s.tagId!] = (tagNet[s.tagId!] ?? 0) - o;
+      }
+    }
+
+    return allTagIds.where((id) => (tagNet[id] ?? 0).abs() < 0.01).toSet();
+  }
+
+  /// Expense IDs where the user's involvement is fully settled (outstanding ~0
+  /// across all relevant shares). Used to mark rows in the ledger.
+  static Set<String> computeSettledExpenseIdsFromShares(
+    List<ShareWithContext> shares,
+    String myUserId,
+  ) {
+    final Set<String> allIds = {};
+    final Set<String> activeIds = {};
+
+    for (final s in shares) {
+      if (s.expenseId == null) continue;
+      // Skip self-shares — payer's own portion is never settled via settlement
+      // entries, so its outstanding is always > 0 and must not count as active.
+      if (s.payerUserId == myUserId && s.participantUserId == myUserId) continue;
+      final relevant = (s.payerUserId == myUserId && s.participantUserId != myUserId) ||
+          s.participantUserId == myUserId;
+      if (!relevant) continue;
+      allIds.add(s.expenseId!);
+      if (s.outstanding >= 0.01) activeIds.add(s.expenseId!);
+    }
+
+    return allIds.difference(activeIds);
+  }
+
   /// Per-person net balance within a specific tag from shares.
   static List<TagMemberBalance> computeTagMemberBalancesFromShares(
     List<ShareWithContext> shares,

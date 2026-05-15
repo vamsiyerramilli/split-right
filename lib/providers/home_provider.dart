@@ -25,11 +25,13 @@ class HomeData {
     required this.totalOwedToMe,
     required this.totalIOwe,
     this.settledBalances = const [],
+    this.settledTagBalances = const [],
   });
 
   final List<BalanceSummary> balances;
   final List<BalanceSummary> settledBalances;
   final List<TagBalance> tagBalances;
+  final List<TagBalance> settledTagBalances;
   final double totalOwedToMe;
   final double totalIOwe;
   final double totalNet;
@@ -54,27 +56,38 @@ final homeDataProvider = FutureProvider<HomeData>((ref) async {
       LedgerRepository.computeSettledBalancesFromShares(shares, myId, contacts);
   final tagNetMap = LedgerRepository.computeTagBalancesFromShares(shares, myId);
 
-  // Fetch tag names for any tags with outstanding balance
-  List<TagBalance> tagBalances = [];
-  if (tagNetMap.isNotEmpty) {
-    final tagIds = tagNetMap.keys.toList();
+  // Compute settled tag IDs (involved but net outstanding = 0)
+  final settledTagIds = LedgerRepository.computeSettledTagIdsFromShares(shares, myId);
+  final activeTagIds = tagNetMap.keys.toSet();
+  final pureSettledTagIds = settledTagIds.difference(activeTagIds).toList();
+
+  // Fetch tag names for all tags needing a name (active + settled together)
+  final allTagIdsNeedingNames = {...tagNetMap.keys, ...pureSettledTagIds}.toList();
+  Map<String, String> nameById = {};
+  if (allTagIdsNeedingNames.isNotEmpty) {
     final tagRows = await supabase
         .from('tags')
         .select('id, name')
-        .inFilter('id', tagIds);
-    final nameById = {
+        .inFilter('id', allTagIdsNeedingNames);
+    nameById = {
       for (final r in (tagRows as List).cast<Map<String, dynamic>>())
         r['id'] as String: r['name'] as String,
     };
-    tagBalances = tagNetMap.entries
-        .map((kv) => TagBalance(
-              tagId: kv.key,
-              tagName: nameById[kv.key] ?? kv.key,
-              netBalance: kv.value,
-            ))
-        .toList()
-      ..sort((a, b) => b.absBalance.compareTo(a.absBalance));
   }
+
+  final tagBalances = tagNetMap.entries
+      .map((kv) => TagBalance(
+            tagId: kv.key,
+            tagName: nameById[kv.key] ?? kv.key,
+            netBalance: kv.value,
+          ))
+      .toList()
+    ..sort((a, b) => b.absBalance.compareTo(a.absBalance));
+
+  final settledTagBalances = pureSettledTagIds
+      .map((id) => TagBalance(tagId: id, tagName: nameById[id] ?? id, netBalance: 0))
+      .toList()
+    ..sort((a, b) => a.tagName.compareTo(b.tagName));
 
   final owedToMe = balances.where((b) => b.theyOweMe).fold(0.0, (s, b) => s + b.netBalance);
   final iOwe = balances.where((b) => b.iOweThem).fold(0.0, (s, b) => s + b.absBalance);
@@ -83,6 +96,7 @@ final homeDataProvider = FutureProvider<HomeData>((ref) async {
     balances: balances,
     settledBalances: settledBalances,
     tagBalances: tagBalances,
+    settledTagBalances: settledTagBalances,
     totalOwedToMe: owedToMe,
     totalIOwe: iOwe,
     totalNet: owedToMe - iOwe,

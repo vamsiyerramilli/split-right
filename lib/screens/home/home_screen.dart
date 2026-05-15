@@ -43,6 +43,7 @@ class HomeScreen extends ConsumerStatefulWidget {
 class _HomeScreenState extends ConsumerState<HomeScreen> {
   _HomeFilter? _activeFilter;
   bool _showSettled = false;
+  bool _showSettledTags = false;
 
   void _toggleFilter(_HomeFilter filter) {
     setState(() {
@@ -64,12 +65,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         ),
         centerTitle: false,
       ),
-      floatingActionButton: FloatingActionButton(
-        backgroundColor: AppColors.primary,
-        foregroundColor: Colors.white,
-        onPressed: () => context.push('/expense/new'),
-        child: Icon(Icons.add_rounded),
-      ),
       body: homeAsync.when(
         loading: () => const _LoadingBody(),
         error: (e, _) => V2ErrorState(
@@ -80,8 +75,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           data: data,
           activeFilter: _activeFilter,
           showSettled: _showSettled,
+          showSettledTags: _showSettledTags,
           onToggleFilter: _toggleFilter,
           onToggleSettled: () => setState(() => _showSettled = !_showSettled),
+          onToggleSettledTags: () => setState(() => _showSettledTags = !_showSettledTags),
           onRefresh: () => ref.refresh(homeDataProvider.future),
         ),
       ),
@@ -124,16 +121,20 @@ class _HomeBody extends StatelessWidget {
     required this.data,
     required this.activeFilter,
     required this.showSettled,
+    required this.showSettledTags,
     required this.onToggleFilter,
     required this.onToggleSettled,
+    required this.onToggleSettledTags,
     required this.onRefresh,
   });
 
   final HomeData data;
   final _HomeFilter? activeFilter;
   final bool showSettled;
+  final bool showSettledTags;
   final ValueChanged<_HomeFilter> onToggleFilter;
   final VoidCallback onToggleSettled;
+  final VoidCallback onToggleSettledTags;
   final Future<void> Function() onRefresh;
 
   /// Whether the tags section should appear first (§13.1).
@@ -159,7 +160,8 @@ class _HomeBody extends StatelessWidget {
   Widget build(BuildContext context) {
     final noContacts = data.balances.isEmpty &&
         data.settledBalances.isEmpty &&
-        data.tagBalances.isEmpty;
+        data.tagBalances.isEmpty &&
+        data.settledTagBalances.isEmpty;
 
     final filteredPeople = _filteredPeople;
     final filteredTags = _filteredTags;
@@ -287,13 +289,13 @@ class _HomeBody extends StatelessWidget {
           ] else ...[
             // ── Dynamic section order ────────────────────────────────────
             if (_tagsFirst) ...[
-              ..._buildTagsSection(context, filteredTags, isFiltered),
+              ..._buildTagsSection(context, filteredTags, isFiltered, data.settledTagBalances),
               ..._buildPeopleSection(
                   context, filteredPeople, isFiltered, data.settledBalances),
             ] else ...[
               ..._buildPeopleSection(
                   context, filteredPeople, isFiltered, data.settledBalances),
-              ..._buildTagsSection(context, filteredTags, isFiltered),
+              ..._buildTagsSection(context, filteredTags, isFiltered, data.settledTagBalances),
             ],
           ],
 
@@ -394,15 +396,17 @@ class _HomeBody extends StatelessWidget {
     BuildContext context,
     List<TagBalance> tags,
     bool isFiltered,
+    List<TagBalance> settledTags,
   ) {
     final show3 = tags.take(3).toList();
     final hasMore = tags.length > 3;
+    final visibleSettled = isFiltered ? <TagBalance>[] : settledTags;
 
     return [
       SliverToBoxAdapter(
         child: V2SectionHeader(label: 'Tags'),
       ),
-      if (tags.isEmpty)
+      if (tags.isEmpty && visibleSettled.isEmpty)
         SliverToBoxAdapter(
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
@@ -423,6 +427,49 @@ class _HomeBody extends StatelessWidget {
               onTap: () => context.push('/tags/all'),
             ),
           ),
+        if (visibleSettled.isNotEmpty) ...[
+          SliverToBoxAdapter(
+            child: GestureDetector(
+              onTap: onToggleSettledTags,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                child: Row(
+                  children: [
+                    Text(
+                      'Settled (${visibleSettled.length})',
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w500,
+                        color: context.appTextColor.withValues(alpha: 0.6),
+                      ),
+                    ),
+                    const SizedBox(width: 4),
+                    Icon(
+                      showSettledTags
+                          ? Icons.keyboard_arrow_up_rounded
+                          : Icons.keyboard_arrow_down_rounded,
+                      size: 18,
+                      color: context.appTextColor.withValues(alpha: 0.6),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          SliverToBoxAdapter(
+            child: AnimatedSize(
+              duration: const Duration(milliseconds: 300),
+              curve: Curves.easeInOutCubic,
+              child: showSettledTags
+                  ? Column(
+                      children: visibleSettled
+                          .map((t) => _TagTile(tagBalance: t, isSettled: true))
+                          .toList(),
+                    )
+                  : const SizedBox.shrink(),
+            ),
+          ),
+        ],
       ],
     ];
   }
@@ -587,16 +634,14 @@ class _MetaLine {
 // ── Tag tile ──────────────────────────────────────────────────────────────────
 
 class _TagTile extends StatelessWidget {
-  const _TagTile({required this.tagBalance});
+  const _TagTile({required this.tagBalance, this.isSettled = false});
   final TagBalance tagBalance;
+  final bool isSettled;
 
   @override
   Widget build(BuildContext context) {
     final tagColor = colourForTag(tagBalance.tagName);
     final icon = iconForTag(tagBalance.tagName);
-    final amountColor =
-        tagBalance.theyOweMe ? AppColors.positive : AppColors.negative;
-    final directionLabel = tagBalance.theyOweMe ? 'owed to you' : 'you owe';
 
     return InkWell(
       onTap: () => context.push('/tag/${tagBalance.tagId}'),
@@ -607,16 +652,16 @@ class _TagTile extends StatelessWidget {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              // Tag icon container: 44pt circle, tag colour bg at 15% + icon
               Container(
                 width: 44,
                 height: 44,
                 decoration: BoxDecoration(
-                  color: tagColor.withValues(alpha: 0.15),
+                  color: tagColor.withValues(alpha: isSettled ? 0.08 : 0.15),
                   shape: BoxShape.circle,
                 ),
                 alignment: Alignment.center,
-                child: Icon(icon, size: 20, color: tagColor),
+                child: Icon(icon, size: 20,
+                    color: tagColor.withValues(alpha: isSettled ? 0.5 : 1.0)),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -627,33 +672,53 @@ class _TagTile extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 17,
                     fontWeight: FontWeight.w600,
-                    color: context.appTextColor,
+                    color: context.appTextColor.withValues(
+                        alpha: isSettled ? 0.6 : 1.0),
                   ),
                 ),
               ),
               const SizedBox(width: 8),
-              Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  Text(
-                    directionLabel,
+              if (isSettled)
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: context.appPositiveLight,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Text(
+                    'Settled',
                     style: TextStyle(
                       fontSize: 12,
-                      color: context.appTextColor.withValues(alpha: 0.6),
+                      fontWeight: FontWeight.w500,
+                      color: AppColors.positive,
                     ),
                   ),
-                  const SizedBox(height: 2),
-                  Text(
-                    _fmt(tagBalance.absBalance),
-                    style: TextStyle(
-                      fontSize: 17,
-                      fontWeight: FontWeight.w600,
-                      color: amountColor,
+                )
+              else
+                Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Text(
+                      tagBalance.theyOweMe ? 'owed to you' : 'you owe',
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: context.appTextColor.withValues(alpha: 0.6),
+                      ),
                     ),
-                  ),
-                ],
-              ),
+                    const SizedBox(height: 2),
+                    Text(
+                      _fmt(tagBalance.absBalance),
+                      style: TextStyle(
+                        fontSize: 17,
+                        fontWeight: FontWeight.w600,
+                        color: tagBalance.theyOweMe
+                            ? AppColors.positive
+                            : AppColors.negative,
+                      ),
+                    ),
+                  ],
+                ),
             ],
           ),
         ),
