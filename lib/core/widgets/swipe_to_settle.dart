@@ -93,13 +93,16 @@ class _SwipeToSettleState extends State<SwipeToSettle> {
                 ),
               ),
             ),
-            // Tile (slides left on swipe)
+            // Tile (slides left on swipe) — solid bg covers the button until revealed
             Transform.translate(
               offset: Offset(_offset, 0),
               child: GestureDetector(
                 behavior: HitTestBehavior.opaque,
                 onTap: _revealed ? _close : null,
-                child: widget.child,
+                child: ColoredBox(
+                  color: Theme.of(context).scaffoldBackgroundColor,
+                  child: widget.child,
+                ),
               ),
             ),
           ],

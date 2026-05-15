@@ -20,7 +20,9 @@ Future<T?> showV2BottomSheet<T>({
         ),
         child: Container(
           height: height,
-          color: AppColors.glass,
+          color: Theme.of(ctx).brightness == Brightness.dark
+              ? AppColors.darkGlass
+              : AppColors.glass,
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -30,7 +32,9 @@ Future<T?> showV2BottomSheet<T>({
                   height: 4,
                   margin: const EdgeInsets.only(top: 12, bottom: 8),
                   decoration: BoxDecoration(
-                    color: AppColors.glassBorder,
+                    color: Theme.of(ctx).brightness == Brightness.dark
+                        ? AppColors.darkGlassBorder
+                        : AppColors.glassBorder,
                     borderRadius: BorderRadius.circular(2),
                   ),
                 ),
